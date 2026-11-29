@@ -927,6 +927,27 @@ function AppContent() {
     }
   };
 
+  const signInWithGoogle = async () => {
+    setAuthLoading(true);
+    setAuthMessage('');
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: 'imsiya://',
+          skipBrowserRedirect: true,
+        },
+      });
+      if (error) throw error;
+      if (!data?.url) throw new Error(tr('Google login link lama helin.', 'Google sign-in link was not returned.'));
+      await Linking.openURL(data.url);
+    } catch (e: any) {
+      setAuthMessage(e?.message || tr('Google laguma geli karin. Mar kale isku day.', 'Google sign-in could not start. Please try again.'));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const saveRecoveredPassword = async () => {
     if (password.length < 8) {
       setAuthMessage(tr('Password-ku waa inuu ahaadaa ugu yaraan 8 xaraf.', 'Password must be at least 8 characters.'));
@@ -1880,6 +1901,14 @@ function AppContent() {
             <TouchableOpacity style={[styles.authSubmit, authLoading && styles.disabledButton]} onPress={signInOrSignUp} disabled={authLoading}>
               {authLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{authMode === 'signup' ? tr("Samee akoon", "Register") : tr("Gal akoonka", "Login")}</Text>}
             </TouchableOpacity>
+            <View style={styles.authOrRow}>
+              <View style={styles.authOrLine} />
+              <Text style={styles.authOrText}>OR</Text>
+              <View style={styles.authOrLine} />
+            </View>
+            <TouchableOpacity style={[styles.googleAuthButton, authLoading && styles.disabledButton]} onPress={signInWithGoogle} disabled={authLoading} accessibilityRole="button">
+              {authLoading ? <ActivityIndicator color="#4D376B" /> : <><Text style={styles.googleLogo}>G</Text><Text style={styles.googleAuthText}>{authMode === 'signup' ? tr('Google ku samee akoon', 'Sign up with Google') : tr('Ku sii wad Google', 'Continue with Google')}</Text></>}
+            </TouchableOpacity>
             <Text style={styles.authBottomText}>{authMode === 'signup' ? tr("Akoon ma leedahay?", "Already have an account?") : tr("Akoon ma lihid?", "Don't have an account?")} <Text style={styles.authBottomLink} onPress={() => setAuthMode(current => current === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? tr("Gal", "Login") : tr("Isdiiwaangeli", "Sign Up")}</Text></Text>
           </View>
         </View>
@@ -2540,6 +2569,12 @@ const styles = StyleSheet.create({
   authForgot: { alignSelf: 'flex-end', paddingVertical: 5, paddingHorizontal: 2 },
   authForgotText: { color: '#6B4AA0', fontWeight: '800', fontSize: 12 },
   authSubmit: { backgroundColor: '#6B4AA0', minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 13, marginBottom: 14, elevation: 2 },
+  authOrRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  authOrLine: { flex: 1, height: 1, backgroundColor: '#DCCFEA' },
+  authOrText: { color: '#7A1BB1', fontSize: 13, fontWeight: '800' },
+  googleAuthButton: { minHeight: 54, borderRadius: 15, borderWidth: 1, borderColor: '#D8D4E1', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13, marginBottom: 16, elevation: 1 },
+  googleLogo: { color: '#4285F4', fontSize: 27, fontWeight: '900' },
+  googleAuthText: { color: '#30283A', fontSize: 15, fontWeight: '800' },
   authBottomText: { color: '#766D82', textAlign: 'center', fontSize: 13, marginTop: 3 },
   authBottomLink: { color: '#6B4AA0', fontWeight: '900' },
   authSwitch: {
