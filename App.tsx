@@ -1790,7 +1790,7 @@ function AppContent() {
             {rewardsLoading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>↻ {tr('Cusboonaysii', 'Refresh')}</Text>}
           </TouchableOpacity>
         </View>
-        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900', marginBottom: 5 }}>{tr('Iibso, dadaal, hadiyad ku guuleyso!', 'Shop, shine & win a surprise gift!')}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900', marginBottom: 5 }}>{tr('iibso, dadaal, hadiyad ku guuleyso!', 'Shop, shine & win a surprise gift!')}</Text>
         <Text style={{ color: '#E8DFF0', fontSize: 13, lineHeight: 19, marginBottom: 16 }}>{tr('Bil kasta waxaan abaalmarin siinnaa dukaanka ugu iibka fiican iyo macmiilka ugu wax iibsiga badan.', 'Every month, we reward the top-selling shop and the customer with the highest verified purchases.')}</Text>
         {(['shop', 'customer'] as const).map((kind) => {
           const rows = monthlyRewards.filter((item: any) => item.award_type === kind);
