@@ -765,23 +765,49 @@ function AppContent() {
 
     try {
       const parsed = new URL(url);
+      const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
       const code = parsed.searchParams.get('code');
+      const authError = parsed.searchParams.get('error_description') || hashParams.get('error_description') || parsed.searchParams.get('error') || hashParams.get('error');
 
+      if (authError) {
+        throw new Error(decodeURIComponent(authError.replace(/\+/g, ' ')));
+      }
+
+      let authSession = null;
       if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) throw error;
-        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-        const authType = parsed.searchParams.get('type') || hashParams.get('type');
-        if (authType === 'recovery') {
-          setPasswordRecoveryMode(true);
-          setAuthMode('login');
-          setPassword('');
-          setAuthMessage(tr('Geli password cusub oo ugu yaraan 8 xaraf ah.', 'Enter a new password with at least 8 characters.'));
-          setScreen('profile');
+        authSession = data.session;
+      } else {
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        if (accessToken && refreshToken) {
+          const { data, error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) throw error;
+          authSession = data.session;
         }
       }
+
+      const authType = parsed.searchParams.get('type') || hashParams.get('type');
+      if (authType === 'recovery') {
+        setPasswordRecoveryMode(true);
+        setAuthMode('login');
+        setPassword('');
+        setAuthMessage(tr('Geli password cusub oo ugu yaraan 8 xaraf ah.', 'Enter a new password with at least 8 characters.'));
+        setScreen('profile');
+      } else if (authSession?.user) {
+        setSession(authSession);
+        setAuthMessage('');
+        setScreen('home');
+      }
     } catch (e: any) {
+      setAuthMessage(e?.message || tr('Link-ga lama xaqiijin karin.', 'Could not verify the link.'));
       Alert.alert('IMSIYA', e.message || tr('Link-ga lama xaqiijin karin.', 'Could not verify the link.'));
+    } finally {
+      setAuthLoading(false);
     }
   };
 
