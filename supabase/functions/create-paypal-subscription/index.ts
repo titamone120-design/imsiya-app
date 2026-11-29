@@ -33,15 +33,22 @@ Deno.serve(async(req)=>{
     if(profile?.role!=="super_admin") return out({error:"Admin access required"},403);
     if((Deno.env.get("PAYPAL_ENV")??"").toLowerCase()!=="live") throw new Error("PayPal LIVE is not configured; no plan was created.");
     const base="https://api-m.paypal.com", t=await token(base,id,secret);
-    let productId="", planId=Deno.env.get("PAYPAL_SUBSCRIPTION_PLAN_ID")??"";
+    let productId="", planId="";
     const {data:cfg,error:cfgError}=await admin.from("paypal_billing_config").select("config_key,config_value");
     if(cfgError) throw new Error("Could not read PayPal billing configuration");
     for(const row of (cfg??[])){ if(row.config_key==="live_product_id") productId=row.config_value; if(row.config_key==="live_plan_id"&&!planId) planId=row.config_value; }
     if(planId){
       const verified=await pp(base,t,"/v1/billing/plans/"+encodeURIComponent(planId));
       if(verified.status!=="ACTIVE") throw new Error("Configured PayPal LIVE plan is not ACTIVE");
-      await saveConfig(admin,"live_plan_id",planId);
-      return out({success:true,created:false,plan_id:planId,status:verified.status,amount:"20.00",currency:"USD"});
+      const regularCycle=verified.billing_cycles?.find((cycle:any)=>cycle.tenure_type==="REGULAR");
+      const configuredAmount=regularCycle?.pricing_scheme?.fixed_price?.value;
+      if(configuredAmount==="5.00") {
+        await saveConfig(admin,"live_plan_id",planId);
+        return out({success:true,created:false,plan_id:planId,status:verified.status,amount:"5.00",currency:"USD"});
+      }
+      // The saved plan is an older price. Create and save a new $5 plan;
+      // existing seller subscriptions remain on their original PayPal terms.
+      planId="";
     }
     if(!productId){
       const product=await pp(base,t,"/v1/catalogs/products","POST",{name:"IMSIYA Seller Shop Subscription",description:"Monthly IMSIYA shop access",type:"SERVICE",category:"SOFTWARE"});
@@ -50,14 +57,14 @@ Deno.serve(async(req)=>{
       await saveConfig(admin,"live_product_id",productId);
     }
     const plan=await pp(base,t,"/v1/billing/plans","POST",{
-      product_id:productId,name:"IMSIYA Shop - $20 monthly",description:"Monthly subscription to keep an IMSIYA seller shop active",status:"ACTIVE",
-      billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:"20.00",currency_code:"USD"}}}],
+      product_id:productId,name:"IMSIYA Shop - $5 monthly",description:"Monthly subscription to keep an IMSIYA seller shop active",status:"ACTIVE",
+      billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:"5.00",currency_code:"USD"}}}],
       payment_preferences:{auto_bill_outstanding:true,setup_fee_failure_action:"CONTINUE",payment_failure_threshold:3}
     });
     planId=plan.id;
     if(!planId) throw new Error("PayPal did not return a subscription plan ID");
     await saveConfig(admin,"live_plan_id",planId);
-    return out({success:true,created:true,plan_id:planId,product_id:productId,status:plan.status,amount:"20.00",currency:"USD"});
+    return out({success:true,created:true,plan_id:planId,product_id:productId,status:plan.status,amount:"5.00",currency:"USD"});
   }
   const shopId=body.shop_id;
   if(typeof shopId!=="string") return out({error:"shop_id is required"},400);
@@ -101,7 +108,7 @@ Deno.serve(async(req)=>{
     if(existing?.status==="APPROVAL_PENDING") {
       const existingApproval=(existing.links??[]).find((x:any)=>x.rel==="approve")?.href;
       if(existingApproval) {
-        return out({success:true,approval_url:existingApproval,subscription_id:existing.id,amount:"20.00",currency:"USD",reused:true});
+        return out({success:true,approval_url:existingApproval,subscription_id:existing.id,amount:"5.00",currency:"USD",reused:true});
       }
       return out({error:"PayPal is still waiting for approval. Please try again shortly or contact IMSIYA support.",pending:true},409);
     }
@@ -118,7 +125,7 @@ Deno.serve(async(req)=>{
       return out({error:"Your PayPal subscription is being checked. Please wait for confirmation before trying again.",pending:true},409);
     }
   }
-  let planId=Deno.env.get("PAYPAL_SUBSCRIPTION_PLAN_ID")??"";
+  let planId="";
   if(!planId){
     const {data:cfg,error:cfgError}=await admin.from("paypal_billing_config").select("config_value").eq("config_key",sandbox?"sandbox_plan_id":"live_plan_id").maybeSingle();
     if(cfgError) throw new Error("Could not read PayPal billing configuration");
@@ -136,8 +143,8 @@ Deno.serve(async(req)=>{
       await saveConfig(admin,sandbox?"sandbox_product_id":"live_product_id",productId);
     }
     const plan=await pp(base,t,"/v1/billing/plans","POST",{
-      product_id:productId,name:"IMSIYA Shop - $20 monthly",description:"Monthly subscription to keep an IMSIYA seller shop active",status:"ACTIVE",
-      billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:"20.00",currency_code:"USD"}}}],
+      product_id:productId,name:"IMSIYA Shop - $5 monthly",description:"Monthly subscription to keep an IMSIYA seller shop active",status:"ACTIVE",
+      billing_cycles:[{frequency:{interval_unit:"MONTH",interval_count:1},tenure_type:"REGULAR",sequence:1,total_cycles:0,pricing_scheme:{fixed_price:{value:"5.00",currency_code:"USD"}}}],
       payment_preferences:{auto_bill_outstanding:true,setup_fee_failure_action:"CONTINUE",payment_failure_threshold:3}
     });
     planId=plan.id;
@@ -151,10 +158,10 @@ Deno.serve(async(req)=>{
   const approve=(sub.links??[]).find((x:any)=>x.rel==="approve")?.href;
   if(!sub.id||!approve) throw new Error("PayPal did not return subscription approval link");
   const {error:insertError}=await admin.from("shop_subscriptions").insert({
-    shop_id:shopId,amount:20,currency:"USD",status:"pending",payment_reference:sub.id,
+    shop_id:shopId,amount:5,currency:"USD",status:"pending",payment_reference:sub.id,
     paypal_subscription_id:sub.id,paypal_plan_id:planId
   });
   if(insertError) throw insertError;
-  return out({success:true,approval_url:approve,subscription_id:sub.id,amount:"20.00",currency:"USD"});
+  return out({success:true,approval_url:approve,subscription_id:sub.id,amount:"5.00",currency:"USD"});
  }catch(e){console.error("PayPal subscription creation error",e);return out({error:e instanceof Error?e.message:"Could not create PayPal subscription"},500);}
 });
