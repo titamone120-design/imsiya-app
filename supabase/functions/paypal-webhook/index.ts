@@ -193,7 +193,7 @@ Deno.serve(async (req: Request) => {
       if (type === "PAYMENT.SALE.COMPLETED") {
         const saleAmount = resource.amount?.total ?? resource.amount?.value;
         const saleCurrency = resource.amount?.currency;
-        if (saleCurrency !== "USD" || Number(saleAmount).toFixed(2) !== "20.00") {
+        if (saleCurrency !== "USD" || Number(saleAmount).toFixed(2) !== "5.00") {
           console.error("PayPal subscription sale amount rejected", {
             eventId: event.id,
             currency: saleCurrency,
