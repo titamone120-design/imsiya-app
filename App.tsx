@@ -1281,10 +1281,14 @@ function AppContent() {
     }
 
     if (!myShop.active) {
-      Alert.alert(
-        'IMSIYA',
-        tr('Dukaankaagu weli ma shaqaynayo. Sug xaqiijinta lacagta iyo oggolaanshaha maamulka.', 'Your shop is not active yet. Wait for payment verification and administrator approval.')
-      );
+      const approvalMessage = language === 'so'
+        ? 'Dukaanka waa inuu marka hore maamulka oggolaadaa.'
+        : language === 'sw'
+          ? 'Duka lazima kwanza liidhinishwe na msimamizi.'
+          : language === 'ar'
+            ? 'يجب أن يوافق المسؤول على المتجر أولاً.'
+            : 'The shop must be approved by the administrator first.';
+      Alert.alert('IMSIYA', approvalMessage);
       return;
     }
 
