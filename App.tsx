@@ -2270,6 +2270,17 @@ function AppContent() {
                   <Text style={[styles.myShopStatusPillText, myShop.active ? styles.myShopStatusOpenText : styles.myShopStatusPendingText]}>{myShop.active ? tr("● Furan", "● Open") : tr("● Sugaya", "● Pending")}</Text>
                 </View>
               </View>
+              {!myShop.active && (
+                <Text style={styles.myShopHint}>
+                  {language === 'so'
+                    ? 'Dukaanka waa inuu marka hore maamulka oggolaadaa.'
+                    : language === 'sw'
+                      ? 'Duka lazima kwanza liidhinishwe na msimamizi.'
+                      : language === 'ar'
+                        ? 'يجب أن يوافق المسؤول على المتجر أولاً.'
+                        : 'The shop must be approved by the administrator first.'}
+                </Text>
+              )}
               <Text style={styles.myShopHint}>{tr("Qiimaha adeegga dukaanka", "Shop subscription")}</Text>
               <Text style={styles.myShopSubscription}>$5 <Text style={styles.myShopSubscriptionPeriod}>{tr("USD / bishii", "USD / month")}</Text></Text>
               <TouchableOpacity style={styles.myShopOutlineButton} onPress={loadMyShop} disabled={shopLoading}>
