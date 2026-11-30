@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -232,14 +232,22 @@ const CORE_TRANSLATIONS: Record<string, Record<string, string>> = {
 function AppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [language, setLanguage] = useState<string>('en');
+  const languageChangedByUser = useRef(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [accountDeletionModalOpen, setAccountDeletionModalOpen] = useState(false);
   const [accountDeletionSubmitting, setAccountDeletionSubmitting] = useState(false);
   const [accountDeletionMessage, setAccountDeletionMessage] = useState('');
   const selectedLanguage = IMSIYA_LANGUAGES.find(item => item[0] === language) || IMSIYA_LANGUAGES[0];
   const tr = (somali: string, english: string) => language === 'so' ? (CORE_TRANSLATIONS.so?.[english] || SHOP_WALLET_TRANSLATIONS.so?.[english] || somali) : (CORE_TRANSLATIONS[language]?.[english] || SHOP_WALLET_TRANSLATIONS[language]?.[english] || english);
-  useEffect(() => { AsyncStorage.getItem('imsiya:language').then(saved => { if (saved && IMSIYA_LANGUAGES.some(item => item[0] === saved)) setLanguage(saved); }).catch(error => console.log('Language preference restore failed:', error?.message || error)); }, []);
-  const chooseLanguage = async (code: string) => { setLanguage(code); setLanguagePickerOpen(false); try { await AsyncStorage.setItem('imsiya:language', code); } catch (error: any) { console.log('Language preference save failed:', error?.message || error); } };
+  const shopApprovalMessage = language === 'so'
+    ? 'Dukaanka waa inuu marka hore maamulka oggolaadaa.'
+    : language === 'sw'
+      ? 'Duka lazima kwanza liidhinishwe na msimamizi.'
+      : language === 'ar'
+        ? 'يجب أن يوافق المسؤول على المتجر أولاً.'
+        : 'The shop must be approved by the administrator first.';
+  useEffect(() => { AsyncStorage.getItem('imsiya:language').then(saved => { if (!languageChangedByUser.current && saved && IMSIYA_LANGUAGES.some(item => item[0] === saved)) setLanguage(saved); }).catch(error => console.log('Language preference restore failed:', error?.message || error)); }, []);
+  const chooseLanguage = async (code: string) => { languageChangedByUser.current = true; setLanguage(code); setLanguagePickerOpen(false); try { await AsyncStorage.setItem('imsiya:language', code); } catch (error: any) { console.log('Language preference save failed:', error?.message || error); } };
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -1281,14 +1289,7 @@ function AppContent() {
     }
 
     if (!myShop.active) {
-      const approvalMessage = language === 'so'
-        ? 'Dukaanka waa inuu marka hore maamulka oggolaadaa.'
-        : language === 'sw'
-          ? 'Duka lazima kwanza liidhinishwe na msimamizi.'
-          : language === 'ar'
-            ? 'يجب أن يوافق المسؤول على المتجر أولاً.'
-            : 'The shop must be approved by the administrator first.';
-      Alert.alert('IMSIYA', approvalMessage);
+      Alert.alert('IMSIYA', shopApprovalMessage);
       return;
     }
 
@@ -2276,13 +2277,7 @@ function AppContent() {
               </View>
               {!myShop.active && (
                 <Text style={styles.myShopHint}>
-                  {language === 'so'
-                    ? 'Dukaanka waa inuu marka hore maamulka oggolaadaa.'
-                    : language === 'sw'
-                      ? 'Duka lazima kwanza liidhinishwe na msimamizi.'
-                      : language === 'ar'
-                        ? 'يجب أن يوافق المسؤول على المتجر أولاً.'
-                        : 'The shop must be approved by the administrator first.'}
+                  {shopApprovalMessage}
                 </Text>
               )}
               <Text style={styles.myShopHint}>{tr("Qiimaha adeegga dukaanka", "Shop subscription")}</Text>
