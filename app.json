@@ -7,12 +7,17 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "owner": "imsiyas-team",
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.imsiya.app"
     },
     "android": {
-      "package": "com.imsiya.app"
+      "package": "com.imsiya.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#6B00C8"
+      }
     },
     "web": {
       "bundler": "metro"
