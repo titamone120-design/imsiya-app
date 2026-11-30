@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "owner": "imsiyas-team",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon.jpg",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.imsiya.app"
@@ -15,7 +15,7 @@
     "android": {
       "package": "com.imsiya.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/adaptive-icon.jpg",
         "backgroundColor": "#6B00C8"
       }
     },
