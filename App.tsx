@@ -130,8 +130,19 @@ const translateSweetName = (value: string, language: string) => {
   return translated;
 };
 
-const money = (amount: number) =>
-  `KSh ${Number(amount || 0).toLocaleString('en-KE')}`;
+const currencyLabel = (currency: string, language = 'en') => {
+  const labels: Record<string, Record<string, string>> = {
+    KSh: { so: 'Shilin Kenya', en: 'Kenyan Shillings', sw: 'Shilingi ya Kenya', ar: 'شلن كيني' },
+    USDT: { so: 'Doolarka dijitaalka ah (USDT)', en: 'Digital dollar (USDT)', sw: 'Dola ya kidijitali (USDT)', ar: 'دولار رقمي (USDT)' },
+    SAR: { so: 'Riyaalka Sacuudiga', en: 'Saudi Riyal', sw: 'Riyal ya Saudia', ar: 'ريال سعودي' },
+  };
+  return labels[currency]?.[language] || currency;
+};
+
+const money = (amount: number, language = 'en') => {
+  const locale = language === 'ar' ? 'ar-SA' : language === 'sw' ? 'sw-KE' : 'en-KE';
+  return `${Number(amount || 0).toLocaleString(locale)} ${currencyLabel('KSh', language)}`;
+};
 
 const orderStatusLabel = (status: unknown, paymentStatus: unknown, language = 'en') => {
   const payment = String(paymentStatus || '').toLowerCase();
@@ -1401,7 +1412,7 @@ function AppContent() {
       <TouchableOpacity onPress={() => { setSelectedProduct(product); setScreen('product'); }} style={styles.secondaryButton}>
         <Text style={styles.secondaryButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>
-      <Text style={styles.productPrice}>{money(product.price)}</Text>
+      <Text style={styles.productPrice}>{money(product.price, language)}</Text>
       <Text style={styles.stockText}>
         {product.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${product.stock}` : tr('Waa dhammaatay', 'Out of stock')}
       </Text>
@@ -1662,7 +1673,7 @@ function AppContent() {
         </View>
         {walletLoading ? <ActivityIndicator size="large" color="#FFFFFF" /> : (
           <>
-            <Text style={styles.walletBalance}>{money(Number(sellerWallet?.balance || 0))}</Text>
+            <Text style={styles.walletBalance}>{money(Number(sellerWallet?.balance || 0), language)}</Text>
             <Text style={styles.walletHeroNote}>{tr("100% lacagta iibka la xaqiijiyey adigaa leh.", "You keep 100% of your verified sales.")}</Text>
             <Text style={styles.walletUpdated}>{tr("La cusboonaysiiyey:", "Last updated:")} {sellerWallet?.updated_at ? new Date(sellerWallet.updated_at).toLocaleString() : '—'}</Text>
           </>
@@ -1693,7 +1704,7 @@ function AppContent() {
               {tx.order_id ? <Text style={styles.walletMuted}>{tr("Dalab:", "Order:")} {String(tx.order_id).slice(0, 12)}</Text> : null}
               <Text style={styles.walletDate}>{tx.created_at ? new Date(tx.created_at).toLocaleString() : '—'}</Text>
             </View>
-            <Text style={styles.walletTransactionAmount}>{money(Number(tx.amount || 0))}</Text>
+            <Text style={styles.walletTransactionAmount}>{money(Number(tx.amount || 0), language)}</Text>
           </View>
         ))}
       </View>
@@ -1734,7 +1745,7 @@ function AppContent() {
         ) : payoutRequests.map(req => (
           <View key={req.id} style={styles.walletTransaction}>
             <View style={styles.walletTransactionInfo}>
-              <Text style={styles.walletTransactionTitle}>{money(Number(req.amount || 0))} · PayPal</Text>
+              <Text style={styles.walletTransactionTitle}>{money(Number(req.amount || 0), language)} · PayPal</Text>
               <Text style={styles.walletMuted}>{tr("Xaalad:", "Status:")} {req.status === 'paid' ? tr("La bixiyey", "Paid") : req.status === 'rejected' ? tr("La diiday", "Rejected") : req.status === 'processing' ? tr("La shaqaynayo", "Processing") : tr("Sugaya maamulka", "Awaiting review")}</Text>
               <Text style={styles.walletDate}>{req.created_at ? new Date(req.created_at).toLocaleString() : '—'}</Text>
             </View>
@@ -1761,7 +1772,7 @@ function AppContent() {
         return (
           <View key={item.id} style={styles.shopStatusCard}>
             <Text style={styles.shopStatusTitle}>{product?.name || tr('Alaabta IMSIYA', 'IMSIYA Product')}</Text>
-            <Text style={styles.shopStatusText}>{tr('Tirada:', 'Quantity:')} {item.quantity} · {tr('Qiimaha:', 'Price:')} {money(Number(item.unit_price || 0) * Number(item.quantity || 0))}</Text>
+            <Text style={styles.shopStatusText}>{tr('Tirada:', 'Quantity:')} {item.quantity} · {tr('Qiimaha:', 'Price:')} {money(Number(item.unit_price || 0) * Number(item.quantity || 0), language)}</Text>
             <Text style={styles.shopStatusText}>{tr('Wadarta dalabka:', 'Order total:')} {order.currency || 'KES'} {Number(order.total_amount || 0).toLocaleString('en-KE')}</Text>
             <Text style={styles.shopStatusText}>{orderStatusLabel(order.status, order.payment_status, language)}</Text>
             <Text style={styles.shopStatusText}>{tr('Bixinta:', 'Payment:')} {String(order.payment_status || '—')} · {tr('Habka:', 'Method:')} {order.payment_method || '—'}</Text>
@@ -1983,7 +1994,7 @@ function AppContent() {
         {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <Image key={selectedProduct.id + '-image-' + index} source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10 }} resizeMode="cover" />)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🍬</Text></View>}
         <Text style={styles.sectionTitle}>{translateSweetName(selectedProduct.name, language)}</Text>
         <Text style={styles.productCategory}>{translateSweetName(selectedProduct.category, language)}</Text>
-        <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price)}</Text>
+        <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
         <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
         <TouchableOpacity style={[styles.primaryButton, selectedProduct.stock <= 0 && styles.disabledButton]} disabled={selectedProduct.stock <= 0} onPress={() => addToCart(selectedProduct)}>
@@ -2006,7 +2017,7 @@ function AppContent() {
               <View style={styles.cartInfo}>
                 <Text style={styles.productName} >{translateSweetName(item.name, language)}</Text>
                 <Text style={styles.productPrice}>
-                  {money(item.price * item.quantity)}
+                  {money(item.price * item.quantity, language)}
                 </Text>
               </View>
 
@@ -2038,7 +2049,7 @@ function AppContent() {
 
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>{tr("Wadarta", "Total")}</Text>
-            <Text style={styles.totalAmount}>{money(cartTotal)}</Text>
+            <Text style={styles.totalAmount}>{money(cartTotal, language)}</Text>
           </View>
 
           <View style={styles.checkoutPaymentCard}>
@@ -2177,7 +2188,7 @@ function AppContent() {
       <Text style={styles.sectionTitle}>{tr("Codsiyada lacag-bixinta iibiyeyaasha", "Seller Payout Requests")}</Text>
       {adminPayoutRequests.length === 0 ? <Text style={styles.emptyText}>{tr('Weli codsi lacag-bixin ma jiro.', 'No payout requests yet.')}</Text> : adminPayoutRequests.map(req => (
         <View key={req.id} style={styles.shopStatusCard}>
-          <Text style={styles.shopStatusTitle}>{money(Number(req.amount || 0))} KSh · PayPal</Text>
+          <Text style={styles.shopStatusTitle}>{money(Number(req.amount || 0), language)} KSh · PayPal</Text>
           <Text style={styles.shopStatusText}>Seller ID: {req.seller_id}</Text>
           <Text style={styles.shopStatusText}>{tr('Akoonka PayPal:', 'PayPal account:')} {req.payout_account || '—'}</Text>
           {req.paypal_payout_amount ? <Text style={styles.shopStatusText}>{tr('Lacagta PayPal:', 'PayPal amount:')} {req.paypal_payout_currency || 'USD'} {Number(req.paypal_payout_amount).toFixed(2)} · {tr('Sarifka KES/USD:', 'KES/USD rate:')} {Number(req.paypal_fx_rate || 0).toFixed(6)}</Text> : null}
@@ -2208,7 +2219,7 @@ function AppContent() {
       <Text style={styles.sectionTitle}>{tr("Dhaqdhaqaaqa wallet-ka iibiyeyaasha", "Seller Wallet Activity")}</Text>
       {adminWallet.length === 0 ? <Text style={styles.emptyText}>{tr('Weli dhaqdhaqaaq wallet ma jiro.', 'No wallet activity yet.')}</Text> : adminWallet.map(tx => (
         <View key={tx.id} style={styles.shopStatusCard}>
-          <Text style={styles.shopStatusTitle}>{money(Number(tx.amount || 0))} · {tx.transaction_type}</Text>
+          <Text style={styles.shopStatusTitle}>{money(Number(tx.amount || 0), language)} · {tx.transaction_type}</Text>
           <Text style={styles.shopStatusText}>{tx.description || tr('Faahfaahin ma jirto', 'No details provided')}</Text>
           <Text style={styles.shopStatusText}>Seller ID: {tx.seller_id}</Text>
           <Text style={styles.shopStatusText}>Order ID: {tx.order_id || '—'}</Text>
@@ -2311,7 +2322,7 @@ function AppContent() {
               {item.image_url ? <Image source={{ uri: item.image_url }} style={styles.myShopProductImage} resizeMode="cover" /> : <View style={styles.myShopProductPlaceholder}><Text style={{ fontSize: 27 }}>🍰</Text></View>}
               <View style={styles.myShopProductInfo}>
                 <Text style={styles.myShopProductName}>{translateSweetName(item.name, language)}</Text>
-                <Text style={styles.myShopProductPrice}>{money(item.price)}</Text>
+                <Text style={styles.myShopProductPrice}>{money(item.price, language)}</Text>
                 <Text style={styles.myShopHint}>{tr("Kaydka", "Stock")}: {item.stock}</Text>
                 <View style={styles.myShopProductActions}>
                   <TouchableOpacity style={styles.myShopEditButton} onPress={() => beginEditProduct(item)}><Text style={styles.myShopEditText}>{tr("Tafatir", "Edit")}</Text></TouchableOpacity>
