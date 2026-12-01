@@ -250,7 +250,7 @@ function AppContent() {
         : 'The shop must be approved by the administrator first.';
   const shopApprovalMessage = shopApprovalMessageFor(language);
   useEffect(() => { AsyncStorage.getItem('imsiya:language').then(saved => { if (!languageChangedByUser.current && saved && IMSIYA_LANGUAGES.some(item => item[0] === saved)) setLanguage(saved); }).catch(error => console.log('Language preference restore failed:', error?.message || error)); }, []);
-  const chooseLanguage = async (code: string) => { languageChangedByUser.current = true; setLanguage(code); setLanguagePickerOpen(false); try { await AsyncStorage.setItem('imsiya:language', code); } catch (error: any) { console.log('Language preference save failed:', error?.message || error); } };
+  const chooseLanguage = async (code: string) => { languageChangedByUser.current = true; languageRef.current = code; setLanguage(code); setLanguagePickerOpen(false); try { await AsyncStorage.setItem('imsiya:language', code); } catch (error: any) { console.log('Language preference save failed:', error?.message || error); } };
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -2280,7 +2280,7 @@ function AppContent() {
               </View>
               {!myShop.active && (
                 <Text style={styles.myShopHint}>
-                  {shopApprovalMessage}
+                  {shopApprovalMessageFor(languageRef.current)}
                 </Text>
               )}
               <Text style={styles.myShopHint}>{tr("Qiimaha adeegga dukaanka", "Shop subscription")}</Text>
