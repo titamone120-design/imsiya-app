@@ -239,13 +239,16 @@ function AppContent() {
   const [accountDeletionMessage, setAccountDeletionMessage] = useState('');
   const selectedLanguage = IMSIYA_LANGUAGES.find(item => item[0] === language) || IMSIYA_LANGUAGES[0];
   const tr = (somali: string, english: string) => language === 'so' ? (CORE_TRANSLATIONS.so?.[english] || SHOP_WALLET_TRANSLATIONS.so?.[english] || somali) : (CORE_TRANSLATIONS[language]?.[english] || SHOP_WALLET_TRANSLATIONS[language]?.[english] || english);
-  const shopApprovalMessage = language === 'so'
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const shopApprovalMessageFor = (code: string) => code === 'so'
     ? 'Dukaanka waa inuu marka hore maamulka oggolaadaa.'
-    : language === 'sw'
+    : code === 'sw'
       ? 'Duka lazima kwanza liidhinishwe na msimamizi.'
-      : language === 'ar'
+      : code === 'ar'
         ? 'يجب أن يوافق المسؤول على المتجر أولاً.'
         : 'The shop must be approved by the administrator first.';
+  const shopApprovalMessage = shopApprovalMessageFor(language);
   useEffect(() => { AsyncStorage.getItem('imsiya:language').then(saved => { if (!languageChangedByUser.current && saved && IMSIYA_LANGUAGES.some(item => item[0] === saved)) setLanguage(saved); }).catch(error => console.log('Language preference restore failed:', error?.message || error)); }, []);
   const chooseLanguage = async (code: string) => { languageChangedByUser.current = true; setLanguage(code); setLanguagePickerOpen(false); try { await AsyncStorage.setItem('imsiya:language', code); } catch (error: any) { console.log('Language preference save failed:', error?.message || error); } };
 
@@ -1289,7 +1292,7 @@ function AppContent() {
     }
 
     if (!myShop.active) {
-      Alert.alert('IMSIYA', shopApprovalMessage);
+      Alert.alert('IMSIYA', shopApprovalMessageFor(languageRef.current));
       return;
     }
 
