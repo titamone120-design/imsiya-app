@@ -8,6 +8,8 @@ on:
     paths:
       - "App.tsx"
       - "app.json"
+      - "assets/icon.jpg"
+      - "assets/adaptive-icon.jpg"
       - "package.json"
       - "package-lock.json"
       - "supabase.ts"
