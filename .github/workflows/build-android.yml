@@ -8,8 +8,8 @@ on:
     paths:
       - "App.tsx"
       - "app.json"
-      - "assets/icon.jpg"
-      - "assets/adaptive-icon.jpg"
+      - "assets/icon.png"
+      - "assets/adaptive-icon.png"
       - "package.json"
       - "package-lock.json"
       - "supabase.ts"
@@ -54,7 +54,9 @@ jobs:
         run: npm ci
 
       - name: Generate native Android project
-        run: npx expo prebuild --platform android --non-interactive
+        env:
+          CI: "1"
+        run: npx expo prebuild --platform android
 
       - name: Build standalone release APK with embedded JavaScript bundle
         working-directory: android

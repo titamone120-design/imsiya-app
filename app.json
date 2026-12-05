@@ -3,11 +3,11 @@
     "name": "IMSIYA",
     "slug": "imsiya-app",
     "scheme": "imsiya",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "owner": "imsiyas-team",
-    "icon": "./assets/icon.jpg",
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.imsiya.app"
@@ -15,7 +15,7 @@
     "android": {
       "package": "com.imsiya.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.jpg",
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#6B00C8"
       }
     },
