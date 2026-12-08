@@ -1049,35 +1049,27 @@ function AppContent() {
 
       if (sellerError) throw sellerError;
 
-      if (myShop) {
-        const { data, error } = await supabase
-          .from('shops')
-          .update({
-            shop_name: shopName.trim(),
-            description: shopDescription.trim(),
-          })
-          .eq('id', myShop.id)
-          .eq('owner_id', session.user.id)
-          .select('id, shop_name, description, active')
-          .single();
-
-        if (error) throw error;
-        setMyShop(data as Shop);
-      } else {
-        const { data, error } = await supabase
-          .from('shops')
-          .insert({
+      // Upsert by the unique owner_id so an existing shop is updated,
+      // even if the local myShop state has not finished loading yet.
+      // Do not send active here: preserve the current approval/activation state.
+      const { data, error } = await supabase
+        .from('shops')
+        .upsert(
+          {
             owner_id: session.user.id,
             shop_name: shopName.trim(),
             description: shopDescription.trim(),
-            active: false,
-          })
-          .select('id, shop_name, description, active')
-          .single();
+          },
+          {
+            onConflict: 'owner_id',
+            ignoreDuplicates: false,
+          }
+        )
+        .select('id, shop_name, description, active')
+        .single();
 
-        if (error) throw error;
-        setMyShop(data as Shop);
-      }
+      if (error) throw error;
+      setMyShop(data as Shop);
 
       Alert.alert(
         'IMSIYA',
