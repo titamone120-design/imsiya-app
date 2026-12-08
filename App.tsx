@@ -1519,7 +1519,7 @@ function AppContent() {
           <Text style={styles.walletMuted}>{tr("Cyzora waxay marka hore hubinaysaa hadhaaga IMSIYA iyo khidmadda. Lacagta waxaa la xaqiijinayaa marka M-Pesa gaarto.", "Cyzora checks the IMSIYA balance and fee first. The payout is marked complete only after M-Pesa confirms delivery.")}</Text>
         </View>
         <TouchableOpacity style={[styles.walletSubmitButton, payoutSubmitting && styles.disabledButton]} disabled={payoutSubmitting || walletLoading} onPress={requestSellerPayout}>
-          {payoutSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.walletSubmitText}>{tr("Gudbi codsiga", "Submit request")}</Text>}
+          {payoutSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.walletSubmitText}>{tr("Lacagta la bax", "Withdraw to M-Pesa")}</Text>}
         </TouchableOpacity>
       </View>
 
