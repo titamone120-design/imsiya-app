@@ -621,8 +621,8 @@ function AppContent() {
 
   const requestSellerPayout = async () => {
     const amount = Number(payoutAmount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert('IMSIYA Wallet', tr('Geli lacag sax ah.', 'Enter a valid amount.'));
+    if (!Number.isFinite(amount) || amount < 30 || !Number.isInteger(amount)) {
+      Alert.alert('IMSIYA Wallet', tr('Lacagta ugu yar waa KSh 30, waana inay noqotaa tiro dhan.', 'The minimum payout is KSh 30 and the amount must be a whole number.'));
       return;
     }
     if (!payoutAccount.trim()) {
@@ -646,7 +646,11 @@ function AppContent() {
         rawMessage.includes('Lacagta la codsaday way ka badan tahay hadhaaga la heli karo') ||
         rawMessage.includes('Hadhaaga wallet-ka kuma filna')
           ? tr('Hadhaagaagu kuguma filna. Fadlan geli lacag ka yar hadhaaga la heli karo.', 'Your available balance is not enough. Please enter a smaller amount.')
-          : rawMessage || tr('Codsiga lacag-bixinta lama gudbin karin.', 'Could not submit payout request.');
+          : rawMessage.includes('Lacagta ugu yar')
+            ? tr('Lacagta ugu yar ee la bixin karo waa KSh 30.', 'The minimum payout is KSh 30.')
+            : rawMessage.includes('Geli lambar M-Pesa Kenya oo sax ah')
+              ? tr('Geli lambar M-Pesa Kenya oo sax ah (07… ama 254…).', 'Enter a valid Kenyan M-Pesa number (07… or 254…).')
+              : rawMessage || tr('Codsiga lacag-bixinta lama gudbin karin.', 'Could not submit payout request.');
       Alert.alert('IMSIYA Wallet', friendlyMessage);
     } finally {
       setPayoutSubmitting(false);
@@ -1471,6 +1475,7 @@ function AppContent() {
         <Text style={styles.walletSectionTitle}>{tr("Codso lacag-bixin", "Request a payout")}</Text>
         <Text style={styles.walletMuted}>{tr("Maamulka IMSIYA ayaa codsiga hubinaya, kadibna lacagta gacanta ayuu ugu dirayaa M-Pesa.", "IMSIYA will review your request and send the money manually through M-Pesa.")}</Text>
         <Text style={styles.walletFieldLabel}>{tr("Lacagta (KSh)", "Amount (KSh)")}</Text>
+        <Text style={styles.walletMuted}>{tr("Ugu yaraan KSh 30. Codsiyada sugaya waxay xannibayaan lacagtaas ilaa la bixiyo ama la diido.", "Minimum KSh 30. Pending requests reserve that amount until paid or rejected.")}</Text>
         <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} value={payoutAmount} onChangeText={setPayoutAmount} />
         <Text style={styles.walletFieldLabel}>{tr("Habka lacag-bixinta", "Payout method")}</Text>
         <View style={styles.walletMethodSelected}>
