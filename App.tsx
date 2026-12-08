@@ -250,6 +250,20 @@ function AppContent() {
         : 'The shop must be approved by the administrator first.';
   const shopApprovalMessage = shopApprovalMessageFor(language);
   useEffect(() => { AsyncStorage.getItem('imsiya:language').then(saved => { if (!languageChangedByUser.current && saved && IMSIYA_LANGUAGES.some(item => item[0] === saved)) setLanguage(saved); }).catch(error => console.log('Language preference restore failed:', error?.message || error)); }, []);
+
+  // Restore the persisted Supabase session whenever the app starts or returns from the background.
+  useEffect(() => {
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      if (nextSession) setScreen('home');
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
   const chooseLanguage = async (code: string) => { languageChangedByUser.current = true; languageRef.current = code; setLanguage(code); setLanguagePickerOpen(false); try { await AsyncStorage.setItem('imsiya:language', code); } catch (error: any) { console.log('Language preference save failed:', error?.message || error); } };
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
