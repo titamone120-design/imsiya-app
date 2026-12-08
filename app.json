@@ -3,7 +3,7 @@
     "name": "IMSIYA",
     "slug": "imsiya-app",
     "scheme": "imsiya",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "owner": "imsiyas-team",
@@ -18,7 +18,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#6B00C8"
       },
-      "versionCode": 7
+      "versionCode": 8
     },
     "web": {
       "bundler": "metro"
@@ -39,9 +39,5 @@
         }
       ]
     ]
-  },
-  "version": "1.0.7",
-  "android": {
-    "versionCode": 7
   }
 }
