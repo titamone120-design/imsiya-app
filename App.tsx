@@ -254,10 +254,17 @@ function AppContent() {
   // Restore the persisted Supabase session whenever the app starts or returns from the background.
   useEffect(() => {
     let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
       setSession(nextSession);
-      if (nextSession) setScreen('home');
+      // Only navigation-changing auth events should redirect the user.
+      // Token refreshes must not unexpectedly kick someone out of their current screen.
+      if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+        if (nextSession) setScreen('home');
+      } else if (event === 'SIGNED_OUT') {
+        setProfileRole('');
+        setScreen('home');
+      }
     });
     return () => {
       active = false;
@@ -508,41 +515,62 @@ function AppContent() {
     if (!isAdmin) return;
     setAdminLoading(true);
     try {
+      // Load each dashboard section independently. A missing/denied table must
+      // not hide valid seller applications or the rest of the admin dashboard.
       const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, deletionRequestsResult] = await Promise.all([
-        supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').eq('approved', false).order('created_at', { ascending: false }).limit(50),
+        // Include approved applications too, so an application does not disappear
+        // from the dashboard immediately after approval.
+        supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').order('created_at', { ascending: false }).limit(100),
         supabase.from('orders').select('id, customer_id, total_amount, currency, usd_total_amount, status, payment_status, payment_method, delivery_full_name, delivery_phone, delivery_county, delivery_town, delivery_address, delivery_notes, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('shop_subscriptions').select('id, shop_id, amount, currency, status, started_at, expires_at, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('wallet_transactions').select('id, seller_id, amount, transaction_type, description, order_id, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('payout_requests').select('id, seller_id, amount, status, payout_method, payout_account, created_at, processed_at, admin_note').order('created_at', { ascending: false }).limit(100),
         supabase.from('account_deletion_requests').select('id, requester_id, requester_email, status, requested_at, processed_at, admin_note').order('requested_at', { ascending: false }).limit(100),
       ]);
-      if (sellersResult.error) throw sellersResult.error;
-      if (ordersResult.error) throw ordersResult.error;
-      if (subscriptionsResult.error) throw subscriptionsResult.error;
-      if (walletResult.error) throw walletResult.error;
-      if (payoutsResult.error) throw payoutsResult.error;
-      if (deletionRequestsResult.error) throw deletionRequestsResult.error;
-      setPendingSellers(sellersResult.data || []);
-      setAdminOrders(ordersResult.data || []);
-      setAdminSubscriptions(subscriptionsResult.data || []);
-      setAdminWallet(walletResult.data || []);
-      setAdminPayoutRequests(payoutsResult.data || []);
-      setAdminDeletionRequests(deletionRequestsResult.data || []);
+
+      const errors: string[] = [];
+      const applyResult = (label: string, result: any, setter: (value: any[]) => void) => {
+        if (result.error) {
+          errors.push(label + ': ' + result.error.message);
+          return;
+        }
+        setter(result.data || []);
+      };
+
+      applyResult('Seller applications', sellersResult, setPendingSellers);
+      applyResult('Customer orders', ordersResult, setAdminOrders);
+      applyResult('Shop subscriptions', subscriptionsResult, setAdminSubscriptions);
+      applyResult('Seller wallet', walletResult, setAdminWallet);
+      applyResult('Payout requests', payoutsResult, setAdminPayoutRequests);
+      applyResult('Account deletion requests', deletionRequestsResult, setAdminDeletionRequests);
+
+      if (errors.length) {
+        console.log('Some IMSIYA admin dashboard sections could not load:', errors);
+        Alert.alert(
+          'IMSIYA Admin',
+          tr('Qaybo ka mid ah dashboard-ka lama soo rari karin: ', 'Some dashboard sections could not load: ') + errors.join(' · ')
+        );
+      }
     } catch (e: any) {
-      Alert.alert('IMSIYA Admin', e.message || tr('Codsiyada lama soo qaadi karin.', 'Could not load applications.'));
+      console.log('Admin dashboard load failed:', e?.message || e);
+      Alert.alert('IMSIYA Admin', e.message || tr('Dashboard-ka maamulka lama soo rari karin.', 'Could not load the admin dashboard.'));
     } finally {
       setAdminLoading(false);
     }
   };
 
   const approveSeller = async (sellerId: string) => {
+    if (!isAdmin) return;
     try {
-      const { error } = await supabase
-        .from('seller_profiles')
-        .update({ approved: true })
-        .eq('id', sellerId);
+      // This protected RPC approves the seller and activates the shop only if
+      // Cyzora has already verified a current $5 subscription.
+      const { data: shopActivated, error } = await supabase.rpc('admin_approve_seller', {
+        p_seller_id: sellerId,
+      });
       if (error) throw error;
-      Alert.alert('IMSIYA Admin', tr('Iibiyaha waa la ansixiyey. Dukaanku wuxuu furmayaa marka subscription-ka $5 la xaqiijiyo.', 'Seller approved. The shop will open after the $5 subscription is verified.'));
+      Alert.alert('IMSIYA Admin', shopActivated
+        ? tr('Iibiyaha waa la ansixiyey, lacagtiisana waa la xaqiijiyey. Dukaanku hadda wuu furmay.', 'Seller approved and payment verified. The shop is now active.')
+        : tr('Iibiyaha waa la ansixiyey. Dukaanku wuxuu furmi doonaa marka lacagta $5 la xaqiijiyo.', 'Seller approved. The shop will open after the $5 subscription is verified.'));
       await loadAdminData();
     } catch (e: any) {
       Alert.alert('IMSIYA Admin', e.message || tr('Ansixinta way fashilantay.', 'Approval failed.'));
@@ -2053,15 +2081,16 @@ function AppContent() {
       ))}
 
       <Text style={styles.sectionTitle}>{tr("Codsiyada iibiyeyaasha", "Seller Applications")} ({pendingSellers.length})</Text>
-      {pendingSellers.length === 0 ? <Text style={styles.emptyText}>{tr('Ma jiraan codsiyo ansixin sugaya.', 'There are no applications awaiting approval.')}</Text> : pendingSellers.map(seller => (
+      {pendingSellers.length === 0 ? <Text style={styles.emptyText}>{tr('Weli codsiyo dukaamo lama diiwaangelin.', 'No seller applications have been recorded yet.')}</Text> : pendingSellers.map(seller => (
         <View key={seller.id} style={styles.shopStatusCard}>
           <Text style={styles.shopStatusTitle}>{seller.shop_name || tr('Dukaan aan magac lahayn', 'Unnamed shop')}</Text>
           <Text style={styles.shopStatusText}>{seller.description || tr('Sharaxaad lama bixin', 'No description provided')}</Text>
+          <Text style={styles.shopStatusText}>{seller.approved ? tr('Xaalad: La ansixiyey', 'Status: Approved') : tr('Xaalad: Ansixin sugaya', 'Status: Awaiting approval')}</Text>
           <Text style={styles.shopStatusText}>Seller ID: {seller.id}</Text>
           <Text style={styles.shopStatusText}>{tr('La codsaday:', 'Applied:')} {seller.created_at ? new Date(seller.created_at).toLocaleString() : '—'}</Text>
-          <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => approveSeller(seller.id)}>
+          {!seller.approved && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => approveSeller(seller.id)}>
             <Text style={styles.secondaryButtonText}>{tr('Ansixi iibiyahan', 'Approve this seller')}</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </View>
       ))}
 
