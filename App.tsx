@@ -770,7 +770,66 @@ function AppContent() {
     }
   };
 
-  const handleIncomingLink = async (_url: string | null) => {};
+  const handleIncomingLink = async (url: string | null) => {
+    if (!url) return;
+    try {
+      const queryPart = url.includes('#')
+        ? url.slice(url.indexOf('#') + 1)
+        : url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
+      const params = new URLSearchParams(queryPart);
+      const linkError = params.get('error_description') || params.get('error');
+      if (linkError) {
+        setAuthMessage(decodeURIComponent(linkError.replace(/\+/g, ' ')));
+        return;
+      }
+
+      const code = params.get('code');
+      let authData: any = null;
+      let authError: any = null;
+
+      if (code) {
+        const result = await supabase.auth.exchangeCodeForSession(code);
+        authData = result.data;
+        authError = result.error;
+      } else {
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+        if (!accessToken || !refreshToken) return;
+        const result = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        authData = result.data;
+        authError = result.error;
+      }
+
+      if (authError) throw authError;
+      if (authData?.session) {
+        setSession(authData.session);
+        setScreen('home');
+        setAuthMessage(tr('Iimaylka waa la xaqiijiyey. Ku soo dhowow IMSIYA!', 'Email verified. Welcome to IMSIYA!'));
+      }
+    } catch (error: any) {
+      setAuthMessage(error?.message || tr('Xaqiijinta iimaylka lama dhammaystiri karin.', 'Email verification could not be completed.'));
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const receiveUrl = (url: string | null) => {
+      if (active && url) void handleIncomingLink(url);
+    };
+
+    Linking.getInitialURL().then(receiveUrl).catch(error => {
+      console.log('Initial auth link could not be read:', error?.message || error);
+    });
+    const subscription = Linking.addEventListener('url', event => receiveUrl(event.url));
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
 
   const signInOrSignUp = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -1976,6 +2035,19 @@ function AppContent() {
               {order.status === 'delivered' && <Text style={styles.shopStatusText}>{tr('Dalabkan waa la gaarsiiyey.', 'This order has been delivered.')}</Text>}
             </View>
           )}
+        </View>
+      ))}
+
+      <Text style={styles.sectionTitle}>{tr("Codsiyada iibiyeyaasha", "Seller Applications")} ({pendingSellers.length})</Text>
+      {pendingSellers.length === 0 ? <Text style={styles.emptyText}>{tr('Ma jiraan codsiyo ansixin sugaya.', 'There are no applications awaiting approval.')}</Text> : pendingSellers.map(seller => (
+        <View key={seller.id} style={styles.shopStatusCard}>
+          <Text style={styles.shopStatusTitle}>{seller.shop_name || tr('Dukaan aan magac lahayn', 'Unnamed shop')}</Text>
+          <Text style={styles.shopStatusText}>{seller.description || tr('Sharaxaad lama bixin', 'No description provided')}</Text>
+          <Text style={styles.shopStatusText}>Seller ID: {seller.id}</Text>
+          <Text style={styles.shopStatusText}>{tr('La codsaday:', 'Applied:')} {seller.created_at ? new Date(seller.created_at).toLocaleString() : '—'}</Text>
+          <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => approveSeller(seller.id)}>
+            <Text style={styles.secondaryButtonText}>{tr('Ansixi iibiyahan', 'Approve this seller')}</Text>
+          </TouchableOpacity>
         </View>
       ))}
 
