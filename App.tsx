@@ -308,6 +308,8 @@ function AppContent() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutMethod, setCheckoutMethod] = useState<'cyzora' | 'paypal'>('cyzora');
+  const [subscriptionPhone, setSubscriptionPhone] = useState('');
 
   const [productName, setProductName] = useState('');
   const [productDescription, setProductDescription] = useState('');
@@ -1285,6 +1287,46 @@ function AppContent() {
     }
   };
 
+  const payShopSubscriptionCyzora = async () => {
+    if (!session?.user?.id || !myShop?.id) {
+      Alert.alert('IMSIYA', tr('Marka hore samee dukaankaaga.', 'Please create your shop first.'));
+      return;
+    }
+    if (!subscriptionPhone.trim() || subscriptionPhone.replace(/[^0-9+]/g, '').length < 9) {
+      Alert.alert('IMSIYA', tr('Geli lambarka M-Pesa ee Kenya.', 'Enter a valid Kenyan M-Pesa number.'));
+      return;
+    }
+    setPaymentError('');
+    setPaymentLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('create-cyzora-subscription', {
+        body: { shop_id: myShop.id, phone: subscriptionPhone.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.success || !data?.charge_id) throw new Error(tr('Cyzora ma bilaabin lacag-bixinta.', 'Cyzora did not start the payment.'));
+      Alert.alert(
+        'IMSIYA',
+        tr('Codsiga M-Pesa waa la diray. Geli PIN-ka marka prompt-ku yimaado. Dukaanku wuxuu furmayaa kaliya marka lacagta la xaqiijiyo.', 'M-Pesa prompt sent. Enter your PIN when prompted. Your shop opens only after the payment is verified.')
+        + '\n$5 USD = KES ' + Number(data.amount_kes).toLocaleString('en-KE')
+      );
+    } catch (e: any) {
+      let message = e?.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payment.');
+      const status = e?.context?.status;
+      if (status) {
+        try {
+          const response = typeof e.context.clone === 'function' ? e.context.clone() : e.context;
+          const payload = await response.json();
+          if (payload?.error && typeof payload.error === 'string') message = payload.error;
+        } catch {}
+      }
+      setPaymentError(message);
+      Alert.alert('IMSIYA', message);
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
   const addProduct = async () => {
     if (!session?.user?.id || !myShop?.id) {
       Alert.alert('IMSIYA', tr('Marka hore samee dukaankaaga.', 'Please create your shop first.'));
@@ -1540,12 +1582,10 @@ function AppContent() {
       Alert.alert('IMSIYA', tr('Marka hore akoonka gal.', 'Please sign in first.'));
       return;
     }
-
     if (cart.length === 0) {
       Alert.alert('IMSIYA', tr("Cart-kaagu waa madhan yahay.", "Your cart is empty."));
       return;
     }
-
     if (!deliveryName.trim() || !deliveryPhone.trim() || !deliveryCounty.trim() || !deliveryTown.trim() || !deliveryAddress.trim()) {
       Alert.alert('IMSIYA', tr('Fadlan buuxi magaca, telefoonka, county-ga, magaalada iyo cinwaanka gaarsiinta.', 'Please complete your name, phone, county, town and delivery address.'));
       return;
@@ -1554,11 +1594,11 @@ function AppContent() {
       Alert.alert('IMSIYA', tr('Geli telefoon sax ah.', 'Enter a valid phone number.'));
       return;
     }
-
     setCheckoutLoading(true);
     try {
+      const isCyzora = checkoutMethod === 'cyzora';
       const { data, error } = await supabase.functions.invoke(
-        'create-paypal-order',
+        isCyzora ? 'create-cyzora-order' : 'create-paypal-order',
         {
           body: {
             platform: Platform.OS === 'web' ? 'web' : 'native',
@@ -1570,21 +1610,25 @@ function AppContent() {
               address: deliveryAddress.trim(),
               notes: deliveryNotes.trim() || null,
             },
-            items: cart.map(item => ({
-              product_id: item.id,
-              quantity: item.quantity,
-            })),
+            items: cart.map(item => ({ product_id: item.id, quantity: item.quantity })),
           },
         }
       );
-
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (isCyzora) {
+        if (!data?.success || !data?.charge_id) throw new Error(tr('Cyzora ma bilaabin lacag-bixinta.', 'Cyzora did not start the payment.'));
+        Alert.alert(
+          'IMSIYA',
+          tr('Codsiga M-Pesa waa la diray. Ka eeg telefoonkaaga, geli PIN-ka haddii prompt-ku yimaado. Dalabka waxaa la xaqiijinayaa marka Cyzora ay lacagta xaqiijiso.', 'M-Pesa prompt sent. Check your phone and enter your PIN if prompted. Your order is confirmed only after Cyzora verifies the payment.')
+          + '\n' + tr('Wadarta:', 'Total:') + ' KES ' + Number(data.amount_kes).toLocaleString('en-KE')
+        );
+        return;
+      }
       if (!data?.checkout_url || !data?.usd_amount) {
         throw new Error('PayPal ma soo celin link-ga lacag-bixinta.');
       }
-
       if (Platform.OS === 'web') {
-        // Browser checkout must navigate directly; native Alert button callbacks are not reliable on web.
         await Linking.openURL(data.checkout_url);
       } else {
         Alert.alert(
@@ -1597,12 +1641,20 @@ function AppContent() {
         );
       }
     } catch (e: any) {
-      Alert.alert('IMSIYA', e.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payment.'));
+      let message = e?.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payment.');
+      const status = e?.context?.status;
+      if (status) {
+        try {
+          const response = typeof e.context.clone === 'function' ? e.context.clone() : e.context;
+          const payload = await response.json();
+          if (payload?.error && typeof payload.error === 'string') message = payload.error;
+        } catch {}
+      }
+      Alert.alert('IMSIYA', message);
     } finally {
       setCheckoutLoading(false);
     }
   };
-
 
   const loadMyOrders = async () => {
     if (!session?.user?.id) return;
@@ -2072,17 +2124,25 @@ function AppContent() {
 
           <View style={styles.checkoutPaymentCard}>
             <Text style={styles.checkoutSectionTitle}>{tr("Habka lacag-bixinta", "Payment Method")}</Text>
-            <View style={styles.checkoutPaypalRow}>
+            <TouchableOpacity onPress={() => setCheckoutMethod('cyzora')} style={[styles.checkoutPaypalRow, { borderColor: checkoutMethod === 'cyzora' ? '#6B4AA0' : '#E9E2F1', marginBottom: 9 }]}>
+              <View style={[styles.checkoutPaypalMark, { backgroundColor: '#E8F7EF' }]}><Text style={{ color: '#16834A', fontWeight: '900', fontSize: 13 }}>M-P</Text></View>
+              <View style={styles.checkoutPaypalInfo}>
+                <Text style={styles.checkoutPaypalTitle}>M-Pesa · Cyzora</Text>
+                <Text style={styles.checkoutPaypalSubtitle}>{tr("Ku bixi telefoonkaaga M-Pesa", "Pay with your M-Pesa phone")}</Text>
+              </View>
+              {checkoutMethod === 'cyzora' ? <Text style={styles.checkoutSelected}>✓</Text> : null}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setCheckoutMethod('paypal')} style={[styles.checkoutPaypalRow, { borderColor: checkoutMethod === 'paypal' ? '#6B4AA0' : '#E9E2F1' }]}>
               <View style={styles.checkoutPaypalMark}><Text style={styles.checkoutPaypalP}>P</Text></View>
               <View style={styles.checkoutPaypalInfo}>
                 <Text style={styles.checkoutPaypalTitle}>PayPal</Text>
-                <Text style={styles.checkoutPaypalSubtitle}>{tr("Lacag-bixin ammaan ah", "Secure Payment")}</Text>
+                <Text style={styles.checkoutPaypalSubtitle}>{tr("Lacag-bixin ammaan ah", "Secure payment")}</Text>
               </View>
-              <Text style={styles.checkoutSelected}>{'✓'}</Text>
-            </View>
+              {checkoutMethod === 'paypal' ? <Text style={styles.checkoutSelected}>✓</Text> : null}
+            </TouchableOpacity>
             <View style={styles.checkoutSecurityNote}>
               <Text style={styles.checkoutShield}>✓</Text>
-              <Text style={styles.checkoutSecurityText}>{tr("Lacag-bixintaadu waa ammaan oo siraysan.", "Your payment is secure and encrypted.")}</Text>
+              <Text style={styles.checkoutSecurityText}>{tr("Lacagta waxaa la xaqiijinayaa ka hor inta aan dalabka la diyaarin.", "Payment is verified before the order is prepared.")}</Text>
             </View>
           </View>
           <TouchableOpacity
@@ -2090,12 +2150,10 @@ function AppContent() {
             onPress={checkoutCart}
             disabled={checkoutLoading}
           >
-            {checkoutLoading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
+            {checkoutLoading ? <ActivityIndicator color="#fff" /> : (
               <View style={styles.checkoutPaypalButtonContent}>
-                <Text style={styles.checkoutButtonP}>P</Text>
-                <Text style={styles.checkoutPaypalButtonText}>{tr("Ku bixi hadda PayPal", "Pay Now with PayPal")}</Text>
+                <Text style={styles.checkoutButtonP}>{checkoutMethod === 'cyzora' ? 'M' : 'P'}</Text>
+                <Text style={styles.checkoutPaypalButtonText}>{checkoutMethod === 'cyzora' ? tr('Ku bixi M-Pesa hadda', 'Pay now with M-Pesa') : tr("Ku bixi hadda PayPal", "Pay Now with PayPal")}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -2289,9 +2347,16 @@ function AppContent() {
                 <Text style={styles.myShopOutlineButtonText}>{tr("↻  Hubi xaaladda dukaanka", "↻  Check Shop Status")}</Text>
               </TouchableOpacity>
               {!myShop.active && (
-                <TouchableOpacity style={styles.primaryButton} onPress={payShopSubscription} disabled={paymentLoading}>
-                  {paymentLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr("Bixi $5 bishii — PayPal", "Pay $5 monthly — PayPal")}</Text>}
-                </TouchableOpacity>
+                <>
+                  <TextInput style={styles.input} value={subscriptionPhone} onChangeText={setSubscriptionPhone} placeholder={tr("Lambarka M-Pesa (07... ama 254...)", "M-Pesa phone number (07... or 254...)")} keyboardType="phone-pad" />
+                  <TouchableOpacity style={styles.primaryButton} onPress={payShopSubscriptionCyzora} disabled={paymentLoading}>
+                    {paymentLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr("Ku bixi $5 M-Pesa", "Pay $5 with M-Pesa")}</Text>}
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={payShopSubscription} disabled={paymentLoading}>
+                    <Text style={styles.secondaryButtonText}>{tr("Ku bixi $5 PayPal", "Pay $5 with PayPal")}</Text>
+                  </TouchableOpacity>
+                  {!!paymentError && <Text style={styles.errorText}>{paymentError}</Text>}
+                </>
               )}
               {!!paymentError && (
                 <Text style={{ color: '#B42318', marginTop: 10, fontSize: 13, lineHeight: 19 }}>
