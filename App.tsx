@@ -666,6 +666,23 @@ function AppContent() {
     }
   };
 
+  const retrySellerPayout = async (requestId: string) => {
+    setPayoutSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('create-cyzora-payout', { body: { request_id: requestId } });
+      await loadSellerWallet();
+      if (error) throw new Error(tr('Codsiga weli waa la hubinayaa. Cusboonaysii Wallet-ka mar kale.', 'The payout is still being checked. Refresh your Wallet again.'));
+      if (data?.error) throw new Error(String(data.error));
+      Alert.alert('IMSIYA Wallet', data?.status === 'paid'
+        ? tr('Cyzora waxay xaqiijisay lacag-bixinta.', 'Cyzora confirmed the payout.')
+        : tr('Cyzora ayaa weli farsamaynaysa lacag-bixinta.', 'Cyzora is still processing the payout.'));
+    } catch (e: any) {
+      Alert.alert('IMSIYA Wallet', e.message || tr('Xaaladda lacag-bixinta lama hubin karin.', 'Could not check payout status.'));
+    } finally {
+      setPayoutSubmitting(false);
+    }
+  };
+
   const updatePayoutRequestStatus = async (requestId: string, nextStatus: 'paid' | 'rejected') => {
     if (!isAdmin) return;
     try {
@@ -1518,8 +1535,14 @@ function AppContent() {
           <View key={req.id} style={styles.walletTransaction}>
             <View style={styles.walletTransactionInfo}>
               <Text style={styles.walletTransactionTitle}>{money(Number(req.amount || 0), language)} · M-Pesa</Text>
-              <Text style={styles.walletMuted}>{tr("Xaalad:", "Status:")} {req.status === 'paid' ? tr("La bixiyey", "Paid") : req.status === 'rejected' ? tr("La diiday", "Rejected") : req.status === 'processing' ? tr("La shaqaynayo", "Processing") : tr("Sugaya maamulka", "Awaiting review")}</Text>
+              <Text style={styles.walletMuted}>{tr("Xaalad:", "Status:")} {req.status === 'paid' ? tr("La bixiyey", "Paid") : req.status === 'rejected' ? tr("La diiday", "Rejected") : req.status === 'processing' ? tr("La shaqaynayo", "Processing") : tr("Sugaya", "Pending")}</Text>
               <Text style={styles.walletDate}>{req.created_at ? new Date(req.created_at).toLocaleString() : '—'}</Text>
+              {req.payout_fee != null ? <Text style={styles.walletMuted}>{tr("Khidmadda Cyzora:", "Cyzora fee:")} {money(Number(req.payout_fee), language)}</Text> : null}
+              {(req.status === 'pending' || req.status === 'processing') && !req.cyzora_payout_id ? (
+                <TouchableOpacity onPress={() => retrySellerPayout(req.id)} disabled={payoutSubmitting}>
+                  <Text style={styles.refreshText}>{tr("Dib u hubi / sii wad", "Retry / check payout")}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
             <Text style={styles.walletStatusDot}>●</Text>
           </View>
