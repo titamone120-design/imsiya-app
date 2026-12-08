@@ -35,6 +35,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST") return reply({error:"Method not allowed"},405);
  let subId:string|null=null;
  let chargeRequestStarted=false;
+ let createdSubscription=false;
  try{
   const url=Deno.env.get("SUPABASE_URL")??"";
   const anon=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY")??"";
@@ -62,7 +63,6 @@ Deno.serve(async(req:Request)=>{
   let accountRef:string;
   let idempotencyKey:string;
   let paymentSubscriptionId:string;
-  let createdSubscription=false;
 
   if(pending){
     // Keep the original subscription/application. Only retry after Cyzora confirms
