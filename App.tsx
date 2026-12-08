@@ -287,9 +287,6 @@ function AppContent() {
   const [sellerOrders, setSellerOrders] = useState<any[]>([]);
   const [sellerOrdersLoading, setSellerOrdersLoading] = useState(false);
   const [profileRole, setProfileRole] = useState('');
-  const [planSetupLoading, setPlanSetupLoading] = useState(false);
-  const [planSetupMessage, setPlanSetupMessage] = useState('');
-  const [planSetupError, setPlanSetupError] = useState(false);
   const isAdmin = ['admin', 'super_admin'].includes(profileRole);
   const [pendingSellers, setPendingSellers] = useState<any[]>([]);
   const [adminOrders, setAdminOrders] = useState<any[]>([]);
@@ -308,7 +305,7 @@ function AppContent() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [checkoutMethod, setCheckoutMethod] = useState<'cyzora' | 'paypal'>('cyzora');
+  const checkoutMethod = 'cyzora' as const;
   const [subscriptionPhone, setSubscriptionPhone] = useState('');
 
   const [productName, setProductName] = useState('');
@@ -328,7 +325,7 @@ function AppContent() {
   const [walletLoading, setWalletLoading] = useState(false);
   const [payoutRequests, setPayoutRequests] = useState<any[]>([]);
   const [payoutAmount, setPayoutAmount] = useState('');
-  const [payoutMethod] = useState<'paypal'>('paypal');
+  const payoutMethod = 'mpesa' as const;
   const [payoutAccount, setPayoutAccount] = useState('');
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [adminPayoutRequests, setAdminPayoutRequests] = useState<any[]>([]);
@@ -461,7 +458,7 @@ function AppContent() {
         supabase.from('orders').select('id, customer_id, total_amount, currency, usd_total_amount, status, payment_status, payment_method, delivery_full_name, delivery_phone, delivery_county, delivery_town, delivery_address, delivery_notes, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('shop_subscriptions').select('id, shop_id, amount, currency, status, started_at, expires_at, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('wallet_transactions').select('id, seller_id, amount, transaction_type, description, order_id, created_at').order('created_at', { ascending: false }).limit(50),
-        supabase.from('payout_requests').select('id, seller_id, amount, status, payout_method, payout_account, created_at, processed_at, admin_note, paypal_batch_id, paypal_payout_amount, paypal_payout_currency, paypal_fx_rate').order('created_at', { ascending: false }).limit(100),
+        supabase.from('payout_requests').select('id, seller_id, amount, status, payout_method, payout_account, created_at, processed_at, admin_note, ').order('created_at', { ascending: false }).limit(100),
         supabase.from('account_deletion_requests').select('id, requester_id, requester_email, status, requested_at, processed_at, admin_note').order('requested_at', { ascending: false }).limit(100),
       ]);
       if (sellersResult.error) throw sellersResult.error;
@@ -629,7 +626,7 @@ function AppContent() {
       return;
     }
     if (!payoutAccount.trim()) {
-      Alert.alert('IMSIYA Wallet', tr('Geli email-ka PayPal.', 'Enter your PayPal email.'));
+      Alert.alert('IMSIYA Wallet', tr('Geli lambarka M-Pesa.', 'Enter your M-Pesa phone number.'));
       return;
     }
     setPayoutSubmitting(true);
@@ -642,7 +639,7 @@ function AppContent() {
       if (error) throw error;
       setPayoutAmount('');
       await loadSellerWallet();
-      Alert.alert('IMSIYA Wallet', tr('Codsiga lacag-bixinta waa la gudbiyey. Maamulka ayaa hubinaya oo gacanta ku bixinaya.', 'Payout request submitted. An administrator will review it and send it through PayPal. Your wallet is deducted only after PayPal confirms success.'));
+      Alert.alert('IMSIYA Wallet', tr('Codsiga lacag-bixinta waa la gudbiyey. Maamulka ayaa hubinaya oo gacanta ugu diraya M-Pesa.', 'Payout request submitted. An administrator will review it and send it manually through M-Pesa.'));
     } catch (e: any) {
       const rawMessage = String(e?.message || '');
       const friendlyMessage =
@@ -656,29 +653,7 @@ function AppContent() {
     }
   };
 
-  const processPayPalPayout = async (requestId: string, action: 'send' | 'check') => {
-    if (!isAdmin) return;
-    try {
-      const { data, error } = await supabase.functions.invoke('process-paypal-payout', {
-        body: { request_id: requestId, action },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      await loadAdminData();
-      if (data?.status === 'paid') {
-        Alert.alert('IMSIYA PayPal', tr('PayPal wuxuu xaqiijiyey in lacagta la diray. Wallet-ka waa laga jaray lacagta.', 'PayPal confirmed the transfer. The wallet balance has been deducted.'));
-      } else if (data?.status === 'rejected') {
-        Alert.alert('IMSIYA PayPal', tr('PayPal ma dhammaystirin lacag-dirista. Hadhaaga iibiyaha lama jarin.', 'PayPal did not complete the transfer. The seller balance was not deducted.'));
-      } else {
-        Alert.alert('IMSIYA PayPal', tr('PayPal wuu aqbalay codsiga; lacag-diristu wali way socotaa. Mar kale hubi xaaladda.', 'PayPal accepted the batch; the transfer is still processing. Check the status again shortly.'));
-      }
-    } catch (e: any) {
-      Alert.alert('IMSIYA PayPal', e.message || tr('PayPal payout lama fulin karin.', 'Could not process PayPal payout.'));
-      await loadAdminData();
-    }
-  };
-
-  const updatePayoutRequestStatus = async (requestId: string, nextStatus: 'rejected') => {
+  const updatePayoutRequestStatus = async (requestId: string, nextStatus: 'paid' | 'rejected') => {
     if (!isAdmin) return;
     try {
       const { error } = await supabase.rpc('admin_process_payout', {
@@ -687,7 +662,7 @@ function AppContent() {
       });
       if (error) throw error;
       await loadAdminData();
-      Alert.alert('IMSIYA Admin', tr('Codsiga waa la diiday.', 'The request was rejected.'));
+      Alert.alert('IMSIYA Admin', nextStatus === 'paid' ? tr('Lacag-bixinta waa la xaqiijiyey.', 'Payout marked as paid.') : tr('Codsiga waa la diiday.', 'The request was rejected.'));
     } catch (e: any) {
       Alert.alert('IMSIYA Admin', e.message || tr('Xaaladda codsiga lama beddeli karin.', 'Could not update request status.'));
     }
@@ -724,180 +699,7 @@ function AppContent() {
     }
   };
 
-  const handleIncomingLink = async (url: string | null) => {
-    if (!url) return;
-    // PayPal returns browsers to the website URL and native apps to the IMSIYA scheme.
-    try {
-      const returned = new URL(url);
-      const paymentResult = returned.searchParams.get('imsiya_payment');
-      if (paymentResult === 'order') {
-        url = 'imsiya://order-success?token=' + encodeURIComponent(returned.searchParams.get('token') || '');
-      } else if (paymentResult === 'subscription') {
-        url = 'imsiya://subscription-success';
-      } else if (paymentResult === 'order-cancel') {
-        url = 'imsiya://order-cancel';
-      } else if (paymentResult === 'subscription-cancel') {
-        url = 'imsiya://subscription-cancel';
-      }
-    } catch {
-      // Native deep links are not absolute web URLs; handle them below.
-    }
-
-    if (url.startsWith('imsiya://subscription-success')) {
-      Alert.alert(
-        'IMSIYA',
-        tr('PayPal wuxuu soo celiyey oggolaanshaha. Xaqiijinta rasmiga ah waxaa samaynaya PayPal webhook; dukaanka wuxuu furmayaa marka lacagta $5 la xaqiijiyo.', 'PayPal returned approval. Final verification is handled by the PayPal webhook; the shop opens after the $5 payment is verified.')
-      );
-      await loadMyShop();
-      return;
-    }
-
-    if (url.startsWith('imsiya://order-success')) {
-      try {
-        const parsed = new URL(url);
-        const paypalOrderId = parsed.searchParams.get('token');
-        if (!paypalOrderId) {
-          Alert.alert('IMSIYA', tr('PayPal ma soo dirin lambarka dalabka. Fadlan nala soo xiriir ka hor intaadan mar kale bixin.', 'PayPal did not return an order ID. Please contact us before trying to pay again.'));
-          return;
-        }
-        const { data, error } = await supabase.functions.invoke('capture-paypal-order', {
-          body: { paypal_order_id: paypalOrderId },
-        });
-        if (error) throw error;
-        if (!data?.success) throw new Error(tr('PayPal lacag-bixinta lama xaqiijin.', 'PayPal payment was not verified.'));
-        Alert.alert('IMSIYA', tr('Lacag-bixinta PayPal waa la xaqiijiyey. Dalabkaagu waa la diyaarinayaa.', 'PayPal payment verified. Your order is being prepared.'));
-        setCart([]);
-        await Promise.all([loadProducts(), loadMyOrders()]);
-      } catch (e: any) {
-        Alert.alert('IMSIYA', e.message || tr('Lacag-bixinta PayPal lama xaqiijin karin. Ha ku celin bixinta ilaa xaaladda la hubiyo.', 'PayPal payment could not be verified. Do not pay again until the status has been checked.'));
-      }
-      return;
-    }
-
-    if (url.startsWith('imsiya://order-cancel')) {
-      Alert.alert('IMSIYA', tr('Lacag-bixinta dalabka waa la joojiyey. Wax lacag ah lagama qaadin.', 'Order payment was cancelled. No money was charged.'));
-      return;
-    }
-
-    if (url.startsWith('imsiya://subscription-cancel')) {
-      Alert.alert(
-        'IMSIYA',
-        tr('Lacag-bixinta waa la joojiyey. Dukaankaagu weli ma furna.', 'Payment was cancelled. Your shop is not open yet.')
-      );
-      return;
-    }
-
-    try {
-      const parsed = new URL(url);
-      const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
-      const code = parsed.searchParams.get('code');
-      const authError = parsed.searchParams.get('error_description') || hashParams.get('error_description') || parsed.searchParams.get('error') || hashParams.get('error');
-
-      if (authError) {
-        throw new Error(decodeURIComponent(authError.replace(/\+/g, ' ')));
-      }
-
-      let authSession = null;
-      if (code) {
-        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) throw error;
-        authSession = data.session;
-      } else {
-        const accessToken = hashParams.get('access_token');
-        const refreshToken = hashParams.get('refresh_token');
-        if (accessToken && refreshToken) {
-          const { data, error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          if (error) throw error;
-          authSession = data.session;
-        }
-      }
-
-      const authType = parsed.searchParams.get('type') || hashParams.get('type');
-      if (authType === 'recovery') {
-        setPasswordRecoveryMode(true);
-        setAuthMode('login');
-        setPassword('');
-        setAuthMessage(tr('Geli password cusub oo ugu yaraan 8 xaraf ah.', 'Enter a new password with at least 8 characters.'));
-        setScreen('profile');
-      } else if (authSession?.user) {
-        setSession(authSession);
-        setAuthMessage('');
-        setScreen('home');
-      }
-    } catch (e: any) {
-      setAuthMessage(e?.message || tr('Link-ga lama xaqiijin karin.', 'Could not verify the link.'));
-      Alert.alert('IMSIYA', e.message || tr('Link-ga lama xaqiijin karin.', 'Could not verify the link.'));
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setSession(data.session);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, currentSession) => {
-      setSession(currentSession);
-      if (event === 'PASSWORD_RECOVERY') {
-        setPasswordRecoveryMode(true);
-        setAuthMode('login');
-        setPassword('');
-        setAuthMessage(tr('Geli password cusub oo ugu yaraan 8 xaraf ah.', 'Enter a new password with at least 8 characters.'));
-        setScreen('profile');
-      }
-    });
-
-    Linking.getInitialURL().then(handleIncomingLink);
-
-    const linkSub = Linking.addEventListener('url', ({ url }) => {
-      handleIncomingLink(url);
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-      linkSub.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    loadProducts();
-    loadCategories();
-  }, []);
-
-  useEffect(() => {
-    if (!session?.user?.id) {
-      setMyShop(null);
-      setProfileRole('');
-      return;
-    }
-    loadMyShop();
-    let active = true;
-    supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle()
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) {
-          console.log('Profile role lookup failed:', error.message);
-          setProfileRole('');
-          return;
-        }
-        setProfileRole(String(data?.role || ''));
-      });
-    return () => { active = false; };
-  }, [session?.user?.id]);
-
-  useEffect(() => {
-    if (isAdmin) loadAdminData();
-    else if (screen === 'admin') setScreen('home');
-  }, [isAdmin]);
+  const handleIncomingLink = async (_url: string | null) => {};
 
   const signInOrSignUp = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -1195,95 +997,6 @@ function AppContent() {
       Alert.alert('IMSIYA', e.message || tr('Dukaanka lama kaydin karin.', 'Could not save shop details.'));
     } finally {
       setShopLoading(false);
-    }
-  };
-
-  const setupPayPalPlan = async () => {
-    if (profileRole !== 'super_admin') {
-      setPlanSetupError(true);
-      setPlanSetupMessage(tr('Kaliya Super Admin ayaa diyaarin kara PayPal plan-ka.', 'Only the Super Admin can set up the PayPal plan.'));
-      return;
-    }
-    setPlanSetupMessage('');
-    setPlanSetupError(false);
-    setPlanSetupLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('create-paypal-subscription', {
-        body: { action: 'setup_plan_only' },
-      });
-      if (error) throw new Error(data?.error || error.message || 'PayPal plan setup request failed');
-      if (!data?.success || data?.status !== 'ACTIVE') {
-        throw new Error(data?.error || tr('PayPal LIVE plan-ka lama xaqiijin.', 'PayPal LIVE plan could not be verified.'));
-      }
-      setPlanSetupError(false);
-      setPlanSetupMessage(tr('PayPal LIVE plan-ka $5 bishii waa la diyaariyey lana xaqiijiyey. Wax subscription ama lacag-bixin ah lama samayn.', 'PayPal LIVE plan for $5/month has been set up and verified. No subscription was started and no payment was charged.'));
-    } catch (e: any) {
-      setPlanSetupError(true);
-      setPlanSetupMessage(e?.message || tr('PayPal plan setup wuu fashilmay.', 'PayPal plan setup failed.'));
-    } finally {
-      setPlanSetupLoading(false);
-    }
-  };
-
-  const payShopSubscription = async () => {
-    if (!session?.user?.id) {
-      Alert.alert('IMSIYA', tr('Marka hore akoonka gal.', 'Please sign in first.'));
-      return;
-    }
-
-    if (!myShop?.id) {
-      Alert.alert('IMSIYA', tr('Marka hore samee dukaankaaga.', 'Please create your shop first.'));
-      return;
-    }
-
-    setPaymentError('');
-    setPaymentLoading(true);
-
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        'create-paypal-subscription',
-        { body: { shop_id: myShop.id, platform: Platform.OS === 'web' ? 'web' : 'native' } }
-      );
-
-      // Preserve the FunctionsHttpError so the catch block can read context.status
-      // and display the correct message for an existing pending subscription (HTTP 409).
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (!data?.approval_url) {
-        throw new Error(tr('PayPal ma soo celin link-ga subscription-ka.', 'PayPal did not return a subscription link.'));
-      }
-
-      if (Platform.OS === 'web') {
-        window.location.assign(data.approval_url);
-        return;
-      }
-
-      await Linking.openURL(data.approval_url);
-    } catch (e: any) {
-      let message = e?.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payment.');
-
-      // Supabase FunctionsHttpError stores the Edge Function response in context.
-      // Show a clear pending-subscription message instead of the generic non-2xx error.
-      const status = e?.context?.status;
-      if (status === 409) {
-        message = tr(
-          'Codsi lacag-bixinta $5 bishii ayaa hore kuu sugaya. Ha samayn codsi kale. Sug xaqiijinta ama la xiriir maamulka IMSIYA.',
-          'A $5 monthly payment request is already pending. Do not create another request. Wait for verification or contact IMSIYA support.'
-        );
-      } else if (status) {
-        try {
-          const response = typeof e.context.clone === 'function' ? e.context.clone() : e.context;
-          const payload = await response.json();
-          if (payload?.error && typeof payload.error === 'string') message = payload.error;
-        } catch {
-          // Keep the friendly fallback message when the response has no readable JSON.
-        }
-      }
-
-      setPaymentError(message);
-      if (Platform.OS !== 'web') Alert.alert('IMSIYA', message);
-    } finally {
-      setPaymentLoading(false);
     }
   };
 
@@ -1596,9 +1309,9 @@ function AppContent() {
     }
     setCheckoutLoading(true);
     try {
-      const isCyzora = checkoutMethod === 'cyzora';
+      const isCyzora = true;
       const { data, error } = await supabase.functions.invoke(
-        isCyzora ? 'create-cyzora-order' : 'create-paypal-order',
+        'create-cyzora-order',
         {
           body: {
             platform: Platform.OS === 'web' ? 'web' : 'native',
@@ -1624,21 +1337,6 @@ function AppContent() {
           + '\n' + tr('Wadarta:', 'Total:') + ' KES ' + Number(data.amount_kes).toLocaleString('en-KE')
         );
         return;
-      }
-      if (!data?.checkout_url || !data?.usd_amount) {
-        throw new Error('PayPal ma soo celin link-ga lacag-bixinta.');
-      }
-      if (Platform.OS === 'web') {
-        await Linking.openURL(data.checkout_url);
-      } else {
-        Alert.alert(
-          tr('Xaqiiji lacagta', 'Confirm payment'),
-          tr('Wadarta alaabta: KES ', 'Product total: KES ') + data.kes_amount + '\n' + tr('Lacagta PayPal: USD ', 'PayPal amount: USD ') + data.usd_amount,
-          [
-            { text: tr('Sii wad PayPal', 'Continue to PayPal'), onPress: () => Linking.openURL(data.checkout_url) },
-            { text: tr('Jooji', 'Cancel'), style: 'cancel' },
-          ]
-        );
       }
     } catch (e: any) {
       let message = e?.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payment.');
@@ -1771,23 +1469,23 @@ function AppContent() {
 
       <View style={styles.walletPayoutCard}>
         <Text style={styles.walletSectionTitle}>{tr("Codso lacag-bixin", "Request a payout")}</Text>
-        <Text style={styles.walletMuted}>{tr("Codsigaaga maamulka ayaa hubinaya. Lacagta si toos ah looma dirayo weli.", "An administrator reviews your request and sends the payout through PayPal. Your wallet is deducted only after PayPal confirms success.")}</Text>
+        <Text style={styles.walletMuted}>{tr("Maamulka IMSIYA ayaa codsiga hubinaya, kadibna lacagta gacanta ayuu ugu dirayaa M-Pesa.", "IMSIYA will review your request and send the money manually through M-Pesa.")}</Text>
         <Text style={styles.walletFieldLabel}>{tr("Lacagta (KSh)", "Amount (KSh)")}</Text>
         <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} value={payoutAmount} onChangeText={setPayoutAmount} />
         <Text style={styles.walletFieldLabel}>{tr("Habka lacag-bixinta", "Payout method")}</Text>
         <View style={styles.walletMethodSelected}>
           <View style={styles.walletMethodIcon}><Text style={styles.walletMethodIconText}>P</Text></View>
           <View style={styles.walletMethodInfo}>
-            <Text style={styles.walletMethodTitle}>PayPal</Text>
-            <Text style={styles.walletMuted}>{tr("Lacagta waxaa laguugu diraa email-kaaga PayPal.", "Your payout will be sent to your PayPal email.")}</Text>
+            <Text style={styles.walletMethodTitle}>M-Pesa</Text>
+            <Text style={styles.walletMuted}>{tr("Lacagta waxaa laguugu diri doonaa lambarkaaga M-Pesa.", "Your payout will be sent to your M-Pesa number.")}</Text>
           </View>
           <Text style={styles.walletMethodCheck}>✓</Text>
         </View>
-        <Text style={styles.walletFieldLabel}>{tr("Email-ka PayPal", "PayPal email")}</Text>
-        <TextInput style={[styles.input, styles.walletInput]} autoCapitalize="none" keyboardType="email-address" placeholder="name@example.com" value={payoutAccount} onChangeText={setPayoutAccount} />
+        <Text style={styles.walletFieldLabel}>{tr("Lambarka M-Pesa", "M-Pesa phone number")}</Text>
+        <TextInput style={[styles.input, styles.walletInput]} keyboardType="phone-pad" placeholder="07... ama 254..." value={payoutAccount} onChangeText={setPayoutAccount} />
         <View style={styles.walletComingSoon}>
-          <Text style={styles.walletComingTitle}>{tr("Bixinta PayPal", "PayPal Payout")}</Text>
-          <Text style={styles.walletMuted}>{tr("Codsiga waxaa hubinaya maamulka IMSIYA. Lacagta waxaa la calaamadaynayaa marka PayPal si dhab ah loo diro.", "IMSIYA will review the request. It will be marked as paid only after PayPal confirms the transfer.")}</Text>
+          <Text style={styles.walletComingTitle}>{tr("Lacag-bixin gacanta ah", "Manual M-Pesa payout")}</Text>
+          <Text style={styles.walletMuted}>{tr("Maamulka ayaa lacagta M-Pesa gacanta ugu diraya, kadibna codsiga ayuu Paid ka dhigayaa.", "An administrator will send the M-Pesa transfer manually, then mark the request as paid.")}</Text>
         </View>
         <TouchableOpacity style={[styles.walletSubmitButton, payoutSubmitting && styles.disabledButton]} disabled={payoutSubmitting || walletLoading} onPress={requestSellerPayout}>
           {payoutSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.walletSubmitText}>{tr("Gudbi codsiga", "Submit request")}</Text>}
@@ -1805,7 +1503,7 @@ function AppContent() {
         ) : payoutRequests.map(req => (
           <View key={req.id} style={styles.walletTransaction}>
             <View style={styles.walletTransactionInfo}>
-              <Text style={styles.walletTransactionTitle}>{money(Number(req.amount || 0), language)} · PayPal</Text>
+              <Text style={styles.walletTransactionTitle}>{money(Number(req.amount || 0), language)} · M-Pesa</Text>
               <Text style={styles.walletMuted}>{tr("Xaalad:", "Status:")} {req.status === 'paid' ? tr("La bixiyey", "Paid") : req.status === 'rejected' ? tr("La diiday", "Rejected") : req.status === 'processing' ? tr("La shaqaynayo", "Processing") : tr("Sugaya maamulka", "Awaiting review")}</Text>
               <Text style={styles.walletDate}>{req.created_at ? new Date(req.created_at).toLocaleString() : '—'}</Text>
             </View>
@@ -2132,14 +1830,7 @@ function AppContent() {
               </View>
               {checkoutMethod === 'cyzora' ? <Text style={styles.checkoutSelected}>✓</Text> : null}
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setCheckoutMethod('paypal')} style={[styles.checkoutPaypalRow, { borderColor: checkoutMethod === 'paypal' ? '#6B4AA0' : '#E9E2F1' }]}>
-              <View style={styles.checkoutPaypalMark}><Text style={styles.checkoutPaypalP}>P</Text></View>
-              <View style={styles.checkoutPaypalInfo}>
-                <Text style={styles.checkoutPaypalTitle}>PayPal</Text>
-                <Text style={styles.checkoutPaypalSubtitle}>{tr("Lacag-bixin ammaan ah", "Secure payment")}</Text>
-              </View>
-              {checkoutMethod === 'paypal' ? <Text style={styles.checkoutSelected}>✓</Text> : null}
-            </TouchableOpacity>
+
             <View style={styles.checkoutSecurityNote}>
               <Text style={styles.checkoutShield}>✓</Text>
               <Text style={styles.checkoutSecurityText}>{tr("Lacagta waxaa la xaqiijinayaa ka hor inta aan dalabka la diyaarin.", "Payment is verified before the order is prepared.")}</Text>
@@ -2175,48 +1866,6 @@ function AppContent() {
         <Text style={styles.heroTitle}>{tr("Maamulka IMSIYA", "IMSIYA Admin")}</Text>
         <Text style={styles.heroText}>Super Admin Dashboard · {session?.user?.email}</Text>
       </View>
-      {profileRole === 'super_admin' && (
-        <View style={styles.shopStatusCard}>
-          <Text style={styles.shopStatusTitle}>{tr('PayPal LIVE — $5 bishii', 'PayPal LIVE — $5/month')}</Text>
-          <Text style={styles.shopStatusText}>{tr('Diyaari oo xaqiiji product-ka iyo billing plan-ka. Tani ma bilaabayso subscription, mana qaaddo lacag.', 'Set up and verify the product and billing plan. This will not start a subscription or charge money.')}</Text>
-          <TouchableOpacity style={[styles.primaryButton, planSetupLoading && styles.disabledButton]} onPress={setupPayPalPlan} disabled={planSetupLoading}>
-            {planSetupLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr('Diyaari PayPal LIVE Plan', 'Set up PayPal LIVE Plan')}</Text>}
-          </TouchableOpacity>
-          {!!planSetupMessage && (
-            <Text style={[styles.shopStatusText, { color: planSetupError ? '#b42318' : '#18794e', marginTop: 10 }]}>
-              {planSetupMessage}
-            </Text>
-          )}
-        </View>
-      )}
-      <View style={styles.shopStatusCard}>
-        <Text style={styles.shopStatusTitle}>{tr("Codsiyada iibiyeyaasha", "Seller Applications")}</Text>
-        <Text style={styles.shopStatusText}>{tr('Sugaya ansixinta:', 'Awaiting approval:')} {pendingSellers.length}</Text>
-        <TouchableOpacity style={styles.primaryButton} onPress={loadAdminData}>
-          <Text style={styles.buttonText}>{tr("Cusboonaysii", "Refresh")}</Text>
-        </TouchableOpacity>
-      </View>
-      {adminLoading ? <ActivityIndicator size="large" color="#4D376B" /> : pendingSellers.length === 0 ? (
-        <Text style={styles.emptyText}>{tr('Ma jiraan codsiyo sugaya ansixin.', 'There are no applications awaiting approval.')}</Text>
-      ) : pendingSellers.map((seller) => (
-        <View key={seller.id} style={styles.shopStatusCard}>
-          <Text style={styles.shopStatusTitle}>{seller.shop_name}</Text>
-          <Text style={styles.shopStatusText}>{seller.description || tr('Sharaxaad ma jirto', 'No description provided')}</Text>
-          <Text style={styles.shopStatusText}>Seller ID: {seller.id}</Text>
-          <TouchableOpacity style={styles.primaryButton} onPress={() => approveSeller(seller.id)}>
-            <Text style={styles.buttonText}>{tr('Ansixi iibiyahan', 'Approve this seller')}</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-      <Text style={styles.emptyText}>{tr('Xusuusin: ansixinta iibiyaha ma dhaqaajiso dukaanka ilaa lacagta subscription-ka $5 la xaqiijiyo.', 'Note: approving a seller does not activate the shop until the $5 subscription payment is verified.')}</Text>
-
-      <View style={styles.shopStatusCard}>
-        <Text style={styles.shopStatusTitle}>{tr("Guudmar maamulka", "Admin Overview")}</Text>
-        <Text style={styles.shopStatusText}>{tr('Dalabyada:', 'Orders:')} {adminOrders.length} {tr('kii ugu dambeeyey', 'most recent')}</Text>
-        <Text style={styles.shopStatusText}>Subscriptions: {adminSubscriptions.length} {tr('kii ugu dambeeyey', 'most recent')}</Text>
-        <Text style={styles.shopStatusText}>Wallet transactions: {adminWallet.length} {tr('kii ugu dambeeyey', 'most recent')}</Text>
-      </View>
-
       <Text style={styles.sectionTitle}>{tr("Dalabyada macaamiisha", "Customer Orders")}</Text>
       {adminOrders.length === 0 ? <Text style={styles.emptyText}>{tr('Weli dalab ma jiro.', 'No orders yet.')}</Text> : adminOrders.map(order => (
         <View key={order.id} style={styles.shopStatusCard}>
@@ -2254,16 +1903,14 @@ function AppContent() {
       <Text style={styles.sectionTitle}>{tr("Codsiyada lacag-bixinta iibiyeyaasha", "Seller Payout Requests")}</Text>
       {adminPayoutRequests.length === 0 ? <Text style={styles.emptyText}>{tr('Weli codsi lacag-bixin ma jiro.', 'No payout requests yet.')}</Text> : adminPayoutRequests.map(req => (
         <View key={req.id} style={styles.shopStatusCard}>
-          <Text style={styles.shopStatusTitle}>{money(Number(req.amount || 0), language)} KSh · PayPal</Text>
+          <Text style={styles.shopStatusTitle}>{money(Number(req.amount || 0), language)} KSh · M-Pesa</Text>
           <Text style={styles.shopStatusText}>Seller ID: {req.seller_id}</Text>
-          <Text style={styles.shopStatusText}>{tr('Akoonka PayPal:', 'PayPal account:')} {req.payout_account || '—'}</Text>
-          {req.paypal_payout_amount ? <Text style={styles.shopStatusText}>{tr('Lacagta PayPal:', 'PayPal amount:')} {req.paypal_payout_currency || 'USD'} {Number(req.paypal_payout_amount).toFixed(2)} · {tr('Sarifka KES/USD:', 'KES/USD rate:')} {Number(req.paypal_fx_rate || 0).toFixed(6)}</Text> : null}
+          <Text style={styles.shopStatusText}>{tr('Lambarka M-Pesa:', 'M-Pesa number:')} {req.payout_account || '—'}</Text>
           <Text style={styles.shopStatusText}>{tr('Xaalad:', 'Status:')} {req.status}</Text>
-          {req.paypal_batch_id ? <Text style={styles.shopStatusText}>PayPal Batch: {req.paypal_batch_id}</Text> : null}
           {req.admin_note ? <Text style={styles.shopStatusText}>{req.admin_note}</Text> : null}
-          {req.status === 'pending' || req.status === 'processing' ? <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => processPayPalPayout(req.id, req.status === 'pending' ? 'send' : 'check')}><Text style={styles.secondaryButtonText}>{req.status === 'pending' ? tr('U dir PayPal', 'Send via PayPal') : tr('Hubi xaaladda PayPal', 'Check PayPal status')}</Text></TouchableOpacity>
-            {req.status === 'pending' ? <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'rejected')}><Text style={styles.secondaryButtonText}>{tr('Diid codsiga', 'Reject request')}</Text></TouchableOpacity> : null}
+          {req.status === 'pending' ? <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'paid')}><Text style={styles.secondaryButtonText}>{tr('Xaqiiji in M-Pesa la diray', 'Confirm M-Pesa sent')}</Text></TouchableOpacity>
+            <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'rejected')}><Text style={styles.secondaryButtonText}>{tr('Diid codsiga', 'Reject request')}</Text></TouchableOpacity>
           </View> : null}
         </View>
       ))}
@@ -2352,9 +1999,7 @@ function AppContent() {
                   <TouchableOpacity style={styles.primaryButton} onPress={payShopSubscriptionCyzora} disabled={paymentLoading}>
                     {paymentLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr("Ku bixi $5 M-Pesa", "Pay $5 with M-Pesa")}</Text>}
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={payShopSubscription} disabled={paymentLoading}>
-                    <Text style={styles.secondaryButtonText}>{tr("Ku bixi $5 PayPal", "Pay $5 with PayPal")}</Text>
-                  </TouchableOpacity>
+
                   {!!paymentError && <Text style={styles.errorText}>{paymentError}</Text>}
                 </>
               )}
