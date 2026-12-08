@@ -383,6 +383,42 @@ function AppContent() {
     ] as [string, string][]).catch(error => console.log('Local cart/favorites save failed:', error?.message || error));
   }, [cart, favoriteIds, session?.user?.id, localDataReadyForUser]);
 
+  // Load the administrator role from the protected public profile row.
+  // The previous APK never populated profileRole, so the Admin Dashboard stayed hidden.
+  useEffect(() => {
+    let active = true;
+
+    const loadProfileRole = async () => {
+      const userId = session?.user?.id;
+      if (!userId) {
+        setProfileRole('');
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (!active) return;
+        if (error) throw error;
+
+        const role = String(data?.role || '').trim().toLowerCase();
+        setProfileRole(['admin', 'super_admin'].includes(role) ? role : '');
+      } catch (error: any) {
+        console.log('Profile role could not be loaded:', error?.message || error);
+        if (active) setProfileRole('');
+      }
+    };
+
+    loadProfileRole();
+    return () => {
+      active = false;
+    };
+  }, [session?.user?.id]);
+
   const loadCategories = async () => {
     const { data, error } = await supabase
       .from('categories')
