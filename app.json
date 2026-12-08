@@ -39,5 +39,9 @@
         }
       ]
     ]
+  },
+  "version": "1.0.6",
+  "android": {
+    "versionCode": 6
   }
 }
