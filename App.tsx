@@ -604,7 +604,7 @@ function AppContent() {
       const [walletResult, transactionsResult, payoutsResult] = await Promise.all([
         supabase.from('seller_wallets').select('id, seller_id, balance, updated_at').eq('seller_id', session.user.id).maybeSingle(),
         supabase.from('wallet_transactions').select('id, amount, transaction_type, description, order_id, created_at').eq('seller_id', session.user.id).order('created_at', { ascending: false }).limit(50),
-        supabase.from('payout_requests').select('id, amount, status, payout_method, created_at, processed_at, admin_note').eq('seller_id', session.user.id).order('created_at', { ascending: false }).limit(30),
+        supabase.from('payout_requests').select('id, amount, status, payout_method, payout_account, cyzora_payout_id, payout_fee, payout_wallet, created_at, processed_at, admin_note').eq('seller_id', session.user.id).order('created_at', { ascending: false }).limit(30),
       ]);
       if (walletResult.error) throw walletResult.error;
       if (transactionsResult.error) throw transactionsResult.error;
@@ -631,15 +631,24 @@ function AppContent() {
     }
     setPayoutSubmitting(true);
     try {
-      const { data, error } = await supabase.rpc('request_seller_payout', {
+      const { data: requestId, error } = await supabase.rpc('request_seller_payout', {
         p_amount: amount,
         p_method: payoutMethod,
         p_account: payoutAccount.trim(),
       });
       if (error) throw error;
       setPayoutAmount('');
+      const { data: payoutResult, error: payoutError } = await supabase.functions.invoke('create-cyzora-payout', {
+        body: { request_id: requestId },
+      });
       await loadSellerWallet();
-      Alert.alert('IMSIYA Wallet', tr('Codsiga lacag-bixinta waa la gudbiyey. Maamulka ayaa hubinaya oo gacanta ugu diraya M-Pesa.', 'Payout request submitted. An administrator will review it and send it manually through M-Pesa.'));
+      if (payoutError) {
+        throw new Error(tr('Codsiga waa la diiwaangeliyey. Hubi xaaladda Wallet-ka; haddii uu yahay Processing, ha ku celin codsiga.', 'Your request was saved. Check Wallet status; if it says Processing, do not submit it again.'));
+      }
+      if (payoutResult?.error) throw new Error(String(payoutResult.error));
+      Alert.alert('IMSIYA Wallet', payoutResult?.status === 'paid'
+        ? tr('Cyzora waxay xaqiijisay in lacagta M-Pesa la diray.', 'Cyzora confirmed the M-Pesa payout.')
+        : tr('Codsiga waa la diray. Cyzora ayaa hadda farsamaynaysa; wallet-ka waxaa laga jarayaa marka bixinta la xaqiijiyo.', 'Payout sent to Cyzora and is processing. Your wallet is deducted only after Cyzora confirms delivery.'));
     } catch (e: any) {
       const rawMessage = String(e?.message || '');
       const friendlyMessage =
@@ -1473,7 +1482,7 @@ function AppContent() {
 
       <View style={styles.walletPayoutCard}>
         <Text style={styles.walletSectionTitle}>{tr("Codso lacag-bixin", "Request a payout")}</Text>
-        <Text style={styles.walletMuted}>{tr("Maamulka IMSIYA ayaa codsiga hubinaya, kadibna lacagta gacanta ayuu ugu dirayaa M-Pesa.", "IMSIYA will review your request and send the money manually through M-Pesa.")}</Text>
+        <Text style={styles.walletMuted}>{tr("Markaad Withdraw riixdo, Cyzora ayaa lacagta si toos ah ugu diraysa lambarkaaga M-Pesa. Wallet-ka waxaa laga jarayaa marka Cyzora xaqiijiso.", "When you tap Withdraw, Cyzora sends the money directly to your M-Pesa number. Your wallet is deducted after Cyzora confirms the payout.")}</Text>
         <Text style={styles.walletFieldLabel}>{tr("Lacagta (KSh)", "Amount (KSh)")}</Text>
         <Text style={styles.walletMuted}>{tr("Ugu yaraan KSh 30. Codsiyada sugaya waxay xannibayaan lacagtaas ilaa la bixiyo ama la diido.", "Minimum KSh 30. Pending requests reserve that amount until paid or rejected.")}</Text>
         <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} value={payoutAmount} onChangeText={setPayoutAmount} />
@@ -1489,8 +1498,8 @@ function AppContent() {
         <Text style={styles.walletFieldLabel}>{tr("Lambarka M-Pesa", "M-Pesa phone number")}</Text>
         <TextInput style={[styles.input, styles.walletInput]} keyboardType="phone-pad" placeholder="07... ama 254..." value={payoutAccount} onChangeText={setPayoutAccount} />
         <View style={styles.walletComingSoon}>
-          <Text style={styles.walletComingTitle}>{tr("Lacag-bixin gacanta ah", "Manual M-Pesa payout")}</Text>
-          <Text style={styles.walletMuted}>{tr("Maamulka ayaa lacagta M-Pesa gacanta ugu diraya, kadibna codsiga ayuu Paid ka dhigayaa.", "An administrator will send the M-Pesa transfer manually, then mark the request as paid.")}</Text>
+          <Text style={styles.walletComingTitle}>{tr("Lacag-bixin toos ah", "Automatic M-Pesa payout")}</Text>
+          <Text style={styles.walletMuted}>{tr("Cyzora waxay marka hore hubinaysaa hadhaaga IMSIYA iyo khidmadda. Lacagta waxaa la xaqiijinayaa marka M-Pesa gaarto.", "Cyzora checks the IMSIYA balance and fee first. The payout is marked complete only after M-Pesa confirms delivery.")}</Text>
         </View>
         <TouchableOpacity style={[styles.walletSubmitButton, payoutSubmitting && styles.disabledButton]} disabled={payoutSubmitting || walletLoading} onPress={requestSellerPayout}>
           {payoutSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.walletSubmitText}>{tr("Gudbi codsiga", "Submit request")}</Text>}
@@ -1914,7 +1923,6 @@ function AppContent() {
           <Text style={styles.shopStatusText}>{tr('Xaalad:', 'Status:')} {req.status}</Text>
           {req.admin_note ? <Text style={styles.shopStatusText}>{req.admin_note}</Text> : null}
           {req.status === 'pending' ? <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'paid')}><Text style={styles.secondaryButtonText}>{tr('Xaqiiji in M-Pesa la diray', 'Confirm M-Pesa sent')}</Text></TouchableOpacity>
             <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'rejected')}><Text style={styles.secondaryButtonText}>{tr('Diid codsiga', 'Reject request')}</Text></TouchableOpacity>
           </View> : null}
         </View>
