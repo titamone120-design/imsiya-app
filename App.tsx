@@ -405,11 +405,16 @@ function AppContent() {
         if (!active) return;
         if (error) throw error;
 
-        const role = String(data?.role || '').trim().toLowerCase();
+        const profileRoleValue = String(data?.role || '').trim().toLowerCase();
+        const trustedAppRole = String(session?.user?.app_metadata?.role || '').trim().toLowerCase();
+        const role = ['admin', 'super_admin'].includes(profileRoleValue)
+          ? profileRoleValue
+          : trustedAppRole;
         setProfileRole(['admin', 'super_admin'].includes(role) ? role : '');
       } catch (error: any) {
         console.log('Profile role could not be loaded:', error?.message || error);
-        if (active) setProfileRole('');
+        const trustedAppRole = String(session?.user?.app_metadata?.role || '').trim().toLowerCase();
+        if (active) setProfileRole(['admin', 'super_admin'].includes(trustedAppRole) ? trustedAppRole : '');
       }
     };
 
@@ -888,28 +893,32 @@ function AppContent() {
   };
 
   const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
+    // Clear the visible app session first; never wait for a network round-trip
+    // before returning the user to the sign-in screen.
+    setSession(null);
+    setProfileRole('');
+    setScreen('home');
+    setMyShop(null);
+    setShopName('');
+    setShopDescription('');
+    setSellerProducts([]);
+    setSellerWallet(null);
+    setSellerWalletTransactions([]);
+    setMyOrders([]);
+    setSellerOrders([]);
+    setCart([]);
+    setFavoriteIds([]);
+    setLocalDataReadyForUser(null);
+    setAuthMessage('');
+    setPassword('');
+    setEmail('');
+    setFullName('');
 
-      // Clear the in-memory session immediately so the app returns to sign-in.
-      setSession(null);
-      setProfileRole('');
-      setScreen('home');
-      setMyShop(null);
-      setShopName('');
-      setShopDescription('');
-      setSellerProducts([]);
-      setSellerWallet(null);
-      setSellerWalletTransactions([]);
-      setMyOrders([]);
-      setSellerOrders([]);
-      setCart([]);
-      setFavoriteIds([]);
-      setAuthMessage('');
-      setPassword('');
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) console.log('Local sign out cleanup failed:', error.message);
     } catch (error: any) {
-      Alert.alert('IMSIYA', error?.message || tr('Ka bixitaanku wuu fashilmay. Mar kale isku day.', 'Sign out failed. Please try again.'));
+      console.log('Local sign out cleanup failed:', error?.message || error);
     }
   };
 
