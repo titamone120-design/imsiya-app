@@ -60,7 +60,20 @@ jobs:
 
       - name: Build standalone release APK with embedded JavaScript bundle
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          # Maven Central occasionally rate-limits fresh GitHub runners (HTTP 429).
+          # Retry the same build so transient dependency-fetch failures do not block APK delivery.
+          for attempt in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon --max-workers=2 --console=plain; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build attempt $attempt failed; retrying after a short delay."
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Android APK build failed after three attempts."
+          exit 1
 
       - name: Verify JavaScript bundle is packaged in APK
         working-directory: android
