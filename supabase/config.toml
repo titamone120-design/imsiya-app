@@ -1,1 +1,7 @@
 project_id = "aeuvfzwqrmgcabaxesbm"
+
+[functions.create-cyzora-payout]
+verify_jwt = true
+
+[functions.cyzora-webhook]
+verify_jwt = false
