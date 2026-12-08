@@ -1822,11 +1822,11 @@ function AppContent() {
 
           <View style={styles.checkoutPaymentCard}>
             <Text style={styles.checkoutSectionTitle}>{tr("Habka lacag-bixinta", "Payment Method")}</Text>
-            <TouchableOpacity onPress={() => setCheckoutMethod('cyzora')} style={[styles.checkoutM-PesaRow, { borderColor: checkoutMethod === 'cyzora' ? '#6B4AA0' : '#E9E2F1', marginBottom: 9 }]}>
-              <View style={[styles.checkoutM-PesaMark, { backgroundColor: '#E8F7EF' }]}><Text style={{ color: '#16834A', fontWeight: '900', fontSize: 13 }}>M-P</Text></View>
-              <View style={styles.checkoutM-PesaInfo}>
-                <Text style={styles.checkoutM-PesaTitle}>M-Pesa · Cyzora</Text>
-                <Text style={styles.checkoutM-PesaSubtitle}>{tr("Ku bixi telefoonkaaga M-Pesa", "Pay with your M-Pesa phone")}</Text>
+            <TouchableOpacity onPress={() => setCheckoutMethod('cyzora')} style={[styles.checkoutPaypalRow, { borderColor: checkoutMethod === 'cyzora' ? '#6B4AA0' : '#E9E2F1', marginBottom: 9 }]}>
+              <View style={[styles.checkoutPaypalMark, { backgroundColor: '#E8F7EF' }]}><Text style={{ color: '#16834A', fontWeight: '900', fontSize: 13 }}>M-P</Text></View>
+              <View style={styles.checkoutPaypalInfo}>
+                <Text style={styles.checkoutPaypalTitle}>M-Pesa · Cyzora</Text>
+                <Text style={styles.checkoutPaypalSubtitle}>{tr("Ku bixi telefoonkaaga M-Pesa", "Pay with your M-Pesa phone")}</Text>
               </View>
               {checkoutMethod === 'cyzora' ? <Text style={styles.checkoutSelected}>✓</Text> : null}
             </TouchableOpacity>
@@ -1837,14 +1837,14 @@ function AppContent() {
             </View>
           </View>
           <TouchableOpacity
-            style={[styles.checkoutM-PesaButton, checkoutLoading && styles.disabledButton]}
+            style={[styles.checkoutPaypalButton, checkoutLoading && styles.disabledButton]}
             onPress={checkoutCart}
             disabled={checkoutLoading}
           >
             {checkoutLoading ? <ActivityIndicator color="#fff" /> : (
-              <View style={styles.checkoutM-PesaButtonContent}>
+              <View style={styles.checkoutPaypalButtonContent}>
                 <Text style={styles.checkoutButtonP}>{checkoutMethod === 'cyzora' ? 'M' : 'P'}</Text>
-                <Text style={styles.checkoutM-PesaButtonText}>{tr('Ku bixi M-Pesa hadda', 'Pay now with M-Pesa')}</Text>
+                <Text style={styles.checkoutPaypalButtonText}>{tr('Ku bixi M-Pesa hadda', 'Pay now with M-Pesa')}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -2900,19 +2900,19 @@ const styles = StyleSheet.create({
   walletStatusDot: { color: '#D5A65B', fontSize: 15, marginLeft: 12 },
   checkoutPaymentCard: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E9E2F1', padding: 16, marginTop: 18, marginBottom: 12 },
   checkoutSectionTitle: { color: '#241B2B', fontSize: 18, fontWeight: '900', marginBottom: 13 },
-  checkoutM-PesaRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: '#D8C4EA', borderRadius: 15, padding: 12, backgroundColor: '#FFFFFF' },
-  checkoutM-PesaMark: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginRight: 12, backgroundColor: '#F2F7FF' },
-  checkoutM-PesaP: { color: '#003087', fontSize: 31, fontWeight: '900', fontStyle: 'italic' },
-  checkoutM-PesaInfo: { flex: 1 },
-  checkoutM-PesaTitle: { color: '#24202A', fontSize: 16, fontWeight: '900' },
-  checkoutM-PesaSubtitle: { color: '#766B80', fontSize: 12, marginTop: 3 },
+  checkoutPaypalRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: '#D8C4EA', borderRadius: 15, padding: 12, backgroundColor: '#FFFFFF' },
+  checkoutPaypalMark: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginRight: 12, backgroundColor: '#F2F7FF' },
+  checkoutPaypalP: { color: '#003087', fontSize: 31, fontWeight: '900', fontStyle: 'italic' },
+  checkoutPaypalInfo: { flex: 1 },
+  checkoutPaypalTitle: { color: '#24202A', fontSize: 16, fontWeight: '900' },
+  checkoutPaypalSubtitle: { color: '#766B80', fontSize: 12, marginTop: 3 },
   checkoutSelected: { color: '#6B4AA0', fontSize: 22, fontWeight: '900', marginHorizontal: 5 },
   checkoutSecurityNote: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F0EDFF', borderRadius: 14, padding: 13, marginTop: 13 },
   checkoutShield: { color: '#1689D5', fontSize: 24, fontWeight: '900', marginRight: 11 },
   checkoutSecurityText: { color: '#31264A', fontSize: 13, fontWeight: '700', flex: 1, lineHeight: 19 },
-  checkoutM-PesaButton: { backgroundColor: '#6B4AA0', borderRadius: 16, paddingVertical: 16, alignItems: 'center', justifyContent: 'center', marginTop: 7, marginBottom: 14, elevation: 3 },
-  checkoutM-PesaButtonContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  checkoutPaypalButton: { backgroundColor: '#6B4AA0', borderRadius: 16, paddingVertical: 16, alignItems: 'center', justifyContent: 'center', marginTop: 7, marginBottom: 14, elevation: 3 },
+  checkoutPaypalButtonContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   checkoutButtonP: { color: '#FFFFFF', fontSize: 27, fontWeight: '900', fontStyle: 'italic', marginRight: 11 },
-  checkoutM-PesaButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
+  checkoutPaypalButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
 
 });
