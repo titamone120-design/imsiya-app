@@ -888,14 +888,29 @@ function AppContent() {
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
 
-    if (error) {
-      Alert.alert('IMSIYA', error.message || tr('Waxbaa khaldamay. Fadlan mar kale isku day.', 'Something went wrong. Please try again.'));
-      return;
+      // Clear the in-memory session immediately so the app returns to sign-in.
+      setSession(null);
+      setProfileRole('');
+      setScreen('home');
+      setMyShop(null);
+      setShopName('');
+      setShopDescription('');
+      setSellerProducts([]);
+      setSellerWallet(null);
+      setSellerWalletTransactions([]);
+      setMyOrders([]);
+      setSellerOrders([]);
+      setCart([]);
+      setFavoriteIds([]);
+      setAuthMessage('');
+      setPassword('');
+    } catch (error: any) {
+      Alert.alert('IMSIYA', error?.message || tr('Ka bixitaanku wuu fashilmay. Mar kale isku day.', 'Sign out failed. Please try again.'));
     }
-
-    setScreen('home');
   };
 
   const requestAccountDeletion = () => {
