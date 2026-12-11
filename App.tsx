@@ -1478,9 +1478,9 @@ function AppContent() {
       ) : filteredProducts.length === 0 ? (
         <Text style={styles.emptyText}>{tr("Weli alaab lama helin.", "No products found yet.")}</Text>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredProductList}>
-          {filteredProducts.map(product => renderProduct(product, true))}
-        </ScrollView>
+        <View style={styles.productGrid}>
+          {filteredProducts.map(product => renderProduct(product))}
+        </View>
       )}
 
       {productsHasMore && !productsLoading && (
@@ -2757,23 +2757,23 @@ const styles = StyleSheet.create({
   profileAction: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E9E2F1', borderRadius: 18, padding: 16, marginBottom: 10 },
   profileActionText: { color: '#4D376B', fontWeight: '800', fontSize: 16 },
   productCard: {
-    width: '48%',
+    width: '48.5%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 17,
-    padding: 7,
-    marginBottom: 9,
+    borderRadius: 14,
+    padding: 6,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: '#E9E2F1',
-    elevation: 2,
+    elevation: 1,
   },
   productImage: {
     width: '100%',
-    height: 82,
+    height: 76,
     borderRadius: 12,
     backgroundColor: '#F3EDF8',
   },
   imagePlaceholder: {
-    height: 82,
+    height: 76,
     borderRadius: 12,
     backgroundColor: '#F3EDF8',
     justifyContent: 'center',
@@ -2785,8 +2785,8 @@ const styles = StyleSheet.create({
   productName: {
     color: '#30283A',
     fontWeight: '800',
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 15,
     marginTop: 4,
   },
   productCategory: {
