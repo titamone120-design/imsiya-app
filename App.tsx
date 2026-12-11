@@ -1909,6 +1909,11 @@ function AppContent() {
             </TouchableOpacity>
             <Text style={styles.authBottomText}>{authMode === 'signup' ? tr("Akoon ma leedahay?", "Already have an account?") : tr("Akoon ma lihid?", "Don't have an account?")} <Text style={styles.authBottomLink} onPress={() => setAuthMode(current => current === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? tr("Gal", "Login") : tr("Isdiiwaangeli", "Sign Up")}</Text></Text>
           </View>
+          <TouchableOpacity style={[styles.profileAction, { marginTop: 16, borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => setAuthMode('login')} accessibilityRole="button">
+            <Text style={[styles.profileActionText, { color: '#4D376B' }]}>💰  {tr('Wallet-ka iibiyaha', 'Seller Wallet')}</Text>
+            <Text style={styles.shopStatusText}>{tr('Gal ama isdiiwaangeli si aad u isticmaasho Wallet-ka.', 'Sign in or create an account to access the seller wallet.')}</Text>
+            <Text style={{ color: '#6B4AA0', fontSize: 12, fontWeight: '800', marginTop: 6 }}>{tr('Gal akoonka →', 'Sign in →')}</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <>
@@ -1925,7 +1930,7 @@ function AppContent() {
           <TouchableOpacity style={styles.profileAction} onPress={() => setLanguagePickerOpen(true)}><Text style={styles.profileActionText}>🌐  {tr('Luqadda', 'Language')}: {selectedLanguage[1]} {selectedLanguage[2]}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('favorites')}><Text style={styles.profileActionText}>♥  {tr("Alaabta aan jeclahay", "My Favorites")} ({favoriteIds.length})</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('shop')}><Text style={styles.profileActionText}>🏪  {tr("Dukaankayga iyo iibiyaha", "My Shop and Seller Account")}</Text></TouchableOpacity>
-          {myShop ? <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text></TouchableOpacity> : null}
+          <TouchableOpacity style={[styles.profileAction, !myShop && { borderColor: '#E9E2F1', backgroundColor: '#FAF8FC' }]} onPress={() => { if (myShop) { setScreen('wallet'); loadSellerWallet(); } else { setScreen('shop'); } }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text><Text style={styles.shopStatusText}>{myShop ? tr('Eeg hadhaaga, dhaqdhaqaaqa iyo lacag-bixinta.', 'View your balance, activity and withdrawals.') : tr('Samee dukaan si aad u furato Wallet-ka iibiyaha.', 'Create a shop to unlock the seller wallet.')}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('orders'); loadMyOrders(); }}><Text style={styles.profileActionText}>📦  {tr("Dalabyadayda", "My Orders")}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('rewards'); loadMonthlyRewards(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🎁  {tr('IMSIYA Rewards — Abaalmarin bille ah', 'IMSIYA Rewards — Monthly Gifts')}  ✨</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('cart'); }}><Text style={styles.profileActionText}>🛒  {tr("Cart-kayga", "My Cart")} ({cart.length})</Text></TouchableOpacity>
@@ -2376,7 +2381,7 @@ function AppContent() {
         {screen === 'favorites' && renderFavorites()}
         {screen === 'orders' && renderOrderHistory()}
         {screen === 'seller-orders' && renderSellerOrders()}
-        {screen === 'wallet' && renderSellerWallet()}
+        {screen === 'wallet' && session && myShop && renderSellerWallet()}
         {screen === 'product' && renderProductDetails()}
         {screen === 'rewards' && renderRewards()}
       </ScrollView>
