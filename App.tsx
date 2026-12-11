@@ -2110,13 +2110,10 @@ function AppContent() {
                 <Text style={styles.shopStatusText}>{tr('Dukaamo firfircoon', 'Active paid shops')}</Text>
                 <Text style={styles.shopStatusTitle}>{adminSubscriptionRevenue.active_paid_shop_count || 0}</Text>
               </View>
-              <View style={{ flexGrow: 1, flexBasis: '42%', backgroundColor: '#F7F1FC', padding: 10, borderRadius: 12 }}>
-                <Text style={styles.shopStatusText}>{tr('Lacag Cyzora ku jirta', 'Cyzora wallet balance')}</Text>
-                <Text style={styles.shopStatusTitle}>{adminSubscriptionRevenue.cyzora_wallet?.available_kes == null ? '—' : money(Number(adminSubscriptionRevenue.cyzora_wallet.available_kes), language)}</Text>
-              </View>
+
             </View>
-            <Text style={styles.shopStatusText}>{adminSubscriptionRevenue.cyzora_wallet?.payout_channel === 'payouts' ? tr('Cyzora payout wallet waa la heli karaa; hubi shuruudaha bixitaanka.', 'Cyzora payout wallet is available; payout eligibility still applies.') : tr('Cyzora waxay hadda muujinaysaa collections wallet; M-Pesa withdrawal wuxuu sugayaa oggolaanshaha payout-ka.', 'Cyzora currently reports the collections wallet; M-Pesa withdrawals still require payout approval.')}</Text>
-            <Text style={[styles.shopStatusText, { fontSize: 11 }]}>{tr('Fiiro gaar ah: wallet-ka Cyzora wuxuu isku dari karaa lacagaha subscription-ka iyo iibka. Dakhliga kore waxaa laga xisaabiyey subscriptions-ka Paid oo keliya.', 'Note: Cyzora wallet can combine subscription and product-sale collections. Revenue above is calculated only from Paid subscriptions.')}</Text>
+
+            <Text style={[styles.shopStatusText, { fontSize: 11 }]}>{tr('Dakhliga kore wuxuu ku jiraa diiwaan gaar ah oo IMSIYA leedahay. Lacagta Cyzora wali waxay ku wada jiri kartaa hal merchant wallet; lama muujinayo inay diyaar u tahay withdraw ilaa kala-soocidda lacagta iyo oggolaanshaha Cyzora la xaqiijiyo.', 'The revenue above is recorded in IMSIYA’s separate ledger. Cyzora may still hold subscriptions and product sales in one merchant wallet; no amount is marked withdrawable until fund segregation and Cyzora approval are confirmed.')}</Text>
           </>
         ) : (
           <Text style={styles.shopStatusText}>{tr('Xogta dakhliga weli lama soo rarin.', 'Revenue data has not loaded yet.')}</Text>
