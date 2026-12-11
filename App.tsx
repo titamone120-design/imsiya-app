@@ -578,8 +578,8 @@ function AppContent() {
   };
 
   const updateOrderTrackingStatus = async (orderId: string, nextStatus: 'processing' | 'shipped' | 'delivered') => {
-    if (!isAdmin) {
-      Alert.alert('IMSIYA Admin', tr('Kaliya maamulka ayaa beddeli kara xaaladda dalabka.', 'Only an administrator can change the order status.'));
+    if (!session?.user?.id) {
+      Alert.alert('IMSIYA', tr('Fadlan marka hore gal akoonkaaga.', 'Please sign in first.'));
       return;
     }
     try {
@@ -591,11 +591,13 @@ function AppContent() {
         .select('id')
         .maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error(tr('Dalabka lama helin ama lama oggola in xaaladdiisa la beddelo.', 'Order not found or you are not allowed to change its status.'));
-      await loadAdminData();
-      Alert.alert('IMSIYA Admin', tr('Xaaladda dalabka waa la cusboonaysiiyey.', 'Order status updated.'));
+      if (!data) throw new Error(tr('Dalabka lama helin ama xaq uma lihid inaad xaaladdiisa beddesho.', 'Order not found or you are not allowed to change its status.'));
+      if (isAdmin) await loadAdminData();
+      if (myShop) await loadMySellerOrders();
+      await loadMyOrders();
+      Alert.alert('IMSIYA', tr('Xaaladda dalabka waa la cusboonaysiiyey.', 'Order status updated.'));
     } catch (e: any) {
-      Alert.alert('IMSIYA Admin', e.message || tr('Xaaladda dalabka lama beddeli karin.', 'Could not update order status.'));
+      Alert.alert('IMSIYA', e.message || tr('Xaaladda dalabka lama beddeli karin.', 'Could not update order status.'));
     }
   };
 
@@ -1736,6 +1738,9 @@ function AppContent() {
             <Text style={styles.shopStatusText}>{tr('Tirada:', 'Quantity:')} {item.quantity} · {tr('Qiimaha:', 'Price:')} {money(Number(item.unit_price || 0) * Number(item.quantity || 0), language)}</Text>
             <Text style={styles.shopStatusText}>{tr('Wadarta dalabka:', 'Order total:')} {order.currency || 'KES'} {Number(order.total_amount || 0).toLocaleString('en-KE')}</Text>
             <Text style={styles.shopStatusText}>{orderStatusLabel(order.status, order.payment_status, language)}</Text>
+            {order.payment_status === 'paid' && order.status === 'pending' && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => updateOrderTrackingStatus(order.id, 'processing')}><Text style={styles.secondaryButtonText}>{tr('Bilow diyaarinta', 'Start preparing')}</Text></TouchableOpacity>}
+            {order.payment_status === 'paid' && order.status === 'processing' && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => updateOrderTrackingStatus(order.id, 'shipped')}><Text style={styles.secondaryButtonText}>{tr('Alaabta waa la diray', 'Mark as shipped')}</Text></TouchableOpacity>}
+            {order.status === 'shipped' && <Text style={styles.shopStatusText}>{tr('Sug in macmiilku xaqiijiyo inuu helay alaabta.', 'Waiting for the customer to confirm delivery.')}</Text>}
             <Text style={styles.shopStatusText}>{tr('Bixinta:', 'Payment:')} {String(order.payment_status || '—')} · {tr('Habka:', 'Method:')} {order.payment_method || '—'}</Text>
             <Text style={styles.shopStatusText}>{tr('Gaarsiin:', 'Delivery:')} {order.delivery_full_name || '—'} · {order.delivery_phone || '—'}</Text>
             <Text style={styles.shopStatusText}>{[order.delivery_county, order.delivery_town, order.delivery_address].filter(Boolean).join(', ') || tr('Cinwaan lama hayo', 'No address')}</Text>
@@ -1789,6 +1794,7 @@ function AppContent() {
               })}
             </View>
           )}
+          {String(order.payment_status || '').toLowerCase() === 'paid' && String(order.status || '').toLowerCase() === 'shipped' && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => updateOrderTrackingStatus(order.id, 'delivered')}><Text style={styles.secondaryButtonText}>{tr('Waxaan helay alaabta', 'I received my order')}</Text></TouchableOpacity>}
           <Text style={styles.shopStatusText}>{tr('Bixinta:', 'Payment:')} {String(order.payment_status || '—')}</Text>
           <Text style={styles.shopStatusText}>{tr('Habka:', 'Method:')} {order.payment_method || '—'}</Text>
           <Text style={styles.shopStatusText}>{new Date(order.created_at).toLocaleString()}</Text>
