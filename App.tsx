@@ -313,6 +313,8 @@ function AppContent() {
   const [adminOrders, setAdminOrders] = useState<any[]>([]);
   const [adminSubscriptions, setAdminSubscriptions] = useState<any[]>([]);
   const [adminWallet, setAdminWallet] = useState<any[]>([]);
+  const [adminSubscriptionRevenue, setAdminSubscriptionRevenue] = useState<any | null>(null);
+  const [adminRevenueError, setAdminRevenueError] = useState('');
   const [adminLoading, setAdminLoading] = useState(false);
 
   const [category, setCategory] = useState('Dhammaan');
@@ -517,7 +519,7 @@ function AppContent() {
     try {
       // Load each dashboard section independently. A missing/denied table must
       // not hide valid seller applications or the rest of the admin dashboard.
-      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, deletionRequestsResult] = await Promise.all([
+      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, deletionRequestsResult, revenueResult] = await Promise.all([
         // Include approved applications too, so an application does not disappear
         // from the dashboard immediately after approval.
         supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').order('created_at', { ascending: false }).limit(100),
@@ -526,6 +528,7 @@ function AppContent() {
         supabase.from('wallet_transactions').select('id, seller_id, amount, transaction_type, description, order_id, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('payout_requests').select('id, seller_id, amount, status, payout_method, payout_account, created_at, processed_at, admin_note').order('created_at', { ascending: false }).limit(100),
         supabase.from('account_deletion_requests').select('id, requester_id, requester_email, status, requested_at, processed_at, admin_note').order('requested_at', { ascending: false }).limit(100),
+        supabase.functions.invoke('admin-subscription-revenue'),
       ]);
 
       const errors: string[] = [];
@@ -543,6 +546,12 @@ function AppContent() {
       applyResult('Seller wallet', walletResult, setAdminWallet);
       applyResult('Payout requests', payoutsResult, setAdminPayoutRequests);
       applyResult('Account deletion requests', deletionRequestsResult, setAdminDeletionRequests);
+      if (revenueResult.error) {
+        setAdminRevenueError(revenueResult.error.message || 'Could not load subscription revenue.');
+      } else {
+        setAdminSubscriptionRevenue(revenueResult.data || null);
+        setAdminRevenueError(revenueResult.data?.error || '');
+      }
 
       if (errors.length) {
         console.log('Some IMSIYA admin dashboard sections could not load:', errors);
@@ -2079,6 +2088,42 @@ function AppContent() {
       <View style={styles.hero}>
         <Text style={styles.heroTitle}>{tr("Maamulka IMSIYA", "IMSIYA Admin")}</Text>
         <Text style={styles.heroText}>Super Admin Dashboard · {session?.user?.email}</Text>
+      </View>
+      <View style={[styles.shopStatusCard, { marginBottom: 16, borderColor: '#D8C8E8', borderWidth: 1 }]}>
+        <Text style={styles.shopStatusTitle}>{tr('Dakhliga IMSIYA — Subscription', 'IMSIYA Subscription Revenue')}</Text>
+        {adminRevenueError ? (
+          <Text style={[styles.shopStatusText, { color: '#B42318' }]}>{adminRevenueError}</Text>
+        ) : adminSubscriptionRevenue ? (
+          <>
+            <Text style={[styles.shopStatusTitle, { fontSize: 26, color: '#4D2378', marginTop: 6 }]}>$ {Number(adminSubscriptionRevenue.subscription_revenue_usd || 0).toFixed(2)} USD</Text>
+            <Text style={styles.shopStatusText}>{tr('Dakhliga subscriptions la bixiyey', 'Paid subscription revenue')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+              <View style={{ flexGrow: 1, flexBasis: '42%', backgroundColor: '#F7F1FC', padding: 10, borderRadius: 12 }}>
+                <Text style={styles.shopStatusText}>{tr('Dukaamo lacag bixiyey', 'Paid subscriptions')}</Text>
+                <Text style={styles.shopStatusTitle}>{adminSubscriptionRevenue.paid_subscription_count || 0}</Text>
+              </View>
+              <View style={{ flexGrow: 1, flexBasis: '42%', backgroundColor: '#F7F1FC', padding: 10, borderRadius: 12 }}>
+                <Text style={styles.shopStatusText}>{tr('Sugaya', 'Pending')}</Text>
+                <Text style={styles.shopStatusTitle}>{adminSubscriptionRevenue.pending_subscription_count || 0}</Text>
+              </View>
+              <View style={{ flexGrow: 1, flexBasis: '42%', backgroundColor: '#F7F1FC', padding: 10, borderRadius: 12 }}>
+                <Text style={styles.shopStatusText}>{tr('Dukaamo firfircoon', 'Active paid shops')}</Text>
+                <Text style={styles.shopStatusTitle}>{adminSubscriptionRevenue.active_paid_shop_count || 0}</Text>
+              </View>
+              <View style={{ flexGrow: 1, flexBasis: '42%', backgroundColor: '#F7F1FC', padding: 10, borderRadius: 12 }}>
+                <Text style={styles.shopStatusText}>{tr('Lacag Cyzora ku jirta', 'Cyzora wallet balance')}</Text>
+                <Text style={styles.shopStatusTitle}>{adminSubscriptionRevenue.cyzora_wallet?.available_kes == null ? '—' : money(Number(adminSubscriptionRevenue.cyzora_wallet.available_kes), language)}</Text>
+              </View>
+            </View>
+            <Text style={styles.shopStatusText}>{adminSubscriptionRevenue.cyzora_wallet?.payout_channel === 'payouts' ? tr('Cyzora payout wallet waa la heli karaa; hubi shuruudaha bixitaanka.', 'Cyzora payout wallet is available; payout eligibility still applies.') : tr('Cyzora waxay hadda muujinaysaa collections wallet; M-Pesa withdrawal wuxuu sugayaa oggolaanshaha payout-ka.', 'Cyzora currently reports the collections wallet; M-Pesa withdrawals still require payout approval.')}</Text>
+            <Text style={[styles.shopStatusText, { fontSize: 11 }]}>{tr('Fiiro gaar ah: wallet-ka Cyzora wuxuu isku dari karaa lacagaha subscription-ka iyo iibka. Dakhliga kore waxaa laga xisaabiyey subscriptions-ka Paid oo keliya.', 'Note: Cyzora wallet can combine subscription and product-sale collections. Revenue above is calculated only from Paid subscriptions.')}</Text>
+          </>
+        ) : (
+          <Text style={styles.shopStatusText}>{tr('Xogta dakhliga weli lama soo rarin.', 'Revenue data has not loaded yet.')}</Text>
+        )}
+        <TouchableOpacity style={[styles.secondaryButton, { marginTop: 10 }]} onPress={loadAdminData} disabled={adminLoading}>
+          <Text style={styles.secondaryButtonText}>{adminLoading ? tr('Waa la cusboonaysiinayaa...', 'Refreshing...') : tr('Cusboonaysii dakhliga', 'Refresh revenue')}</Text>
+        </TouchableOpacity>
       </View>
       <Text style={styles.sectionTitle}>{tr("Dalabyada macaamiisha", "Customer Orders")}</Text>
       {adminOrders.length === 0 ? <Text style={styles.emptyText}>{tr('Weli dalab ma jiro.', 'No orders yet.')}</Text> : adminOrders.map(order => (
