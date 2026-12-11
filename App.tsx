@@ -1211,7 +1211,7 @@ function AppContent() {
             ignoreDuplicates: false,
           }
         )
-        .select('id, shop_name, description, active')
+        .select('id, shop_name, description, phone, active')
         .single();
 
       if (error) throw error;
