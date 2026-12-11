@@ -1368,8 +1368,8 @@ function AppContent() {
       <TouchableOpacity style={styles.favoriteToggle} onPress={() => toggleFavorite(product.id)}><Text style={styles.favoriteToggleText}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
       <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>
-      <TouchableOpacity onPress={() => { setSelectedProduct(product); setScreen('product'); }} style={styles.secondaryButton}>
-        <Text style={styles.secondaryButtonText}>{tr("Faahfaahin", "Details")}</Text>
+      <TouchableOpacity onPress={() => { setSelectedProduct(product); setScreen('product'); }} style={styles.productDetailsButton}>
+        <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>
       <Text style={styles.productPrice}>{money(product.price, language)}</Text>
       <Text style={styles.stockText}>
@@ -1378,13 +1378,13 @@ function AppContent() {
 
       <TouchableOpacity
         style={[
-          styles.primaryButton,
+          styles.productAddButton,
           product.stock <= 0 && styles.disabledButton,
         ]}
         disabled={product.stock <= 0}
         onPress={() => addToCart(product)}
       >
-        <Text style={styles.buttonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
+        <Text style={styles.productAddButtonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -2706,53 +2706,53 @@ const styles = StyleSheet.create({
   productCard: {
     width: '48%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 21,
-    padding: 10,
-    marginBottom: 16,
+    borderRadius: 17,
+    padding: 8,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: '#E9E2F1',
     elevation: 2,
   },
   productImage: {
     width: '100%',
-    height: 132,
-    borderRadius: 14,
+    height: 108,
+    borderRadius: 12,
     backgroundColor: '#F3EDF8',
   },
   imagePlaceholder: {
-    height: 132,
-    borderRadius: 14,
+    height: 108,
+    borderRadius: 12,
     backgroundColor: '#F3EDF8',
     justifyContent: 'center',
     alignItems: 'center',
   },
   placeholderText: {
-    fontSize: 42,
+    fontSize: 34,
   },
   productName: {
     color: '#30283A',
     fontWeight: '800',
-    fontSize: 16,
-    lineHeight: 22,
-    marginTop: 10,
+    fontSize: 14,
+    lineHeight: 19,
+    marginTop: 7,
   },
   productCategory: {
     color: '#756B80',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '500',
-    marginTop: 5,
+    marginTop: 3,
   },
   productPrice: {
     color: '#4D376B',
     fontWeight: '800',
-    fontSize: 17,
-    marginTop: 7,
+    fontSize: 15,
+    marginTop: 6,
   },
   stockText: {
     color: '#766D82',
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 5,
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 4,
   },
   emptyText: {
     color: '#766D82',
@@ -2814,6 +2814,41 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: '#4D376B',
+  },
+  productDetailsButton: {
+    backgroundColor: '#F7F4FA',
+    borderWidth: 1,
+    borderColor: '#E4DCEC',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    minHeight: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 7,
+  },
+  productDetailsButtonText: {
+    color: '#4D376B',
+    fontWeight: '800',
+    fontSize: 13,
+  },
+  productAddButton: {
+    backgroundColor: '#6B4AA0',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+    marginBottom: 8,
+    elevation: 2,
+  },
+  productAddButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 14,
+    letterSpacing: 0.1,
   },
   secondaryButton: {
     backgroundColor: '#F7F4FA',
@@ -3020,7 +3055,7 @@ const styles = StyleSheet.create({
   homeCategoryNameActive: { color: '#6B4AA0' },
   productSectionTools: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
   featuredProductList: { paddingBottom: 6, paddingRight: 4 },
-  featuredProductCard: { width: 238, marginRight: 12, marginBottom: 10 },
+  featuredProductCard: { width: 196, marginRight: 10, marginBottom: 8 },
 
   myShopScreen: { paddingBottom: 24 },
   myShopHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#4D376B', borderRadius: 22, padding: 18, marginBottom: 18, borderLeftWidth: 5, borderLeftColor: '#D5A65B', elevation: 3 },
