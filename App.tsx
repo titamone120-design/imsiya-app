@@ -239,6 +239,7 @@ function AppContent() {
   const [accountDeletionMessage, setAccountDeletionMessage] = useState('');
   const selectedLanguage = IMSIYA_LANGUAGES.find(item => item[0] === language) || IMSIYA_LANGUAGES[0];
   const tr = (somali: string, english: string) => language === 'so' ? (CORE_TRANSLATIONS.so?.[english] || SHOP_WALLET_TRANSLATIONS.so?.[english] || somali) : (CORE_TRANSLATIONS[language]?.[english] || SHOP_WALLET_TRANSLATIONS[language]?.[english] || english);
+  const deliveryTr = (so: string, en: string, sw: string, ar: string) => language === 'so' ? so : language === 'sw' ? sw : language === 'ar' ? ar : en;
   const languageRef = useRef(language);
   languageRef.current = language;
   const shopApprovalMessageFor = (code: string) => code === 'so'
@@ -2034,33 +2035,28 @@ function AppContent() {
           </View>
 
           <View style={styles.checkoutPaymentCard}>
-            <Text style={styles.checkoutSectionTitle}>{tr('Faahfaahinta gaarsiinta', 'Delivery Details')}</Text>
-            <Text style={{ color: '#4D2378', fontSize: 13, fontWeight: '700', marginBottom: 12 }}>{tr('Fadlan buuxi meelahan si dalabka laguugu keeno.', 'Fill in these details so your order can be delivered to you.')}</Text>
-
-            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{tr('1. Magaca qofka qaadanaya', '1. Recipient full name')}</Text>
-            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{tr('Qor magacaaga oo buuxa.', 'Enter the full name of the person receiving the order.')}</Text>
-            <TextInput style={styles.input} value={deliveryName} onChangeText={setDeliveryName} placeholder={tr('Tusaale: Abdinasir Hussein', 'Example: Abdinasir Hussein')} placeholderTextColor="#8A8292" autoCapitalize="words" />
-
-            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{tr('2. Lambarka telefoonka', '2. Phone number')}</Text>
-            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{tr('Geli lambarka lagaa heli karo, oo leh country code.', 'Enter a reachable number with country code.')}</Text>
+            <Text style={styles.checkoutSectionTitle}>{deliveryTr('Faahfaahinta gaarsiinta', 'Delivery Details', 'Maelezo ya uwasilishaji', 'تفاصيل التوصيل')}</Text>
+            <Text style={{ color: '#4D2378', fontSize: 13, fontWeight: '700', marginBottom: 12 }}>{deliveryTr('Fadlan buuxi meelahan si dalabka laguugu keeno.', 'Fill in these details so your order can be delivered to you.', 'Jaza sehemu hizi ili agizo lako lifikishwe kwako.', 'يرجى ملء هذه الحقول حتى يتم توصيل طلبك إليك.')}</Text>
+            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{deliveryTr('1. Magaca qofka qaadanaya', '1. Recipient full name', '1. Jina kamili la mpokeaji', '1. الاسم الكامل للمستلم')}</Text>
+            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Qor magacaaga oo buuxa.', 'Enter the full name of the person receiving the order.', 'Andika jina kamili la mtu atakayepokea agizo.', 'اكتب الاسم الكامل للشخص الذي سيستلم الطلب.')}</Text>
+            <TextInput style={styles.input} value={deliveryName} onChangeText={setDeliveryName} placeholder={deliveryTr('Tusaale: Abdinasir Hussein', 'Example: Abdinasir Hussein', 'Mfano: Abdinasir Hussein', 'مثال: Abdinasir Hussein')} placeholderTextColor="#8A8292" autoCapitalize="words" />
+            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{deliveryTr('2. Lambarka telefoonka', '2. Phone number', '2. Nambari ya simu', '2. رقم الهاتف')}</Text>
+            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Geli lambarka lagaa heli karo, oo leh country code.', 'Enter a reachable number with country code.', 'Weka nambari unayopatikana, pamoja na msimbo wa nchi.', 'أدخل رقم هاتف يمكن الوصول إليك من خلاله مع رمز الدولة.')}</Text>
             <TextInput style={styles.input} value={deliveryPhone} onChangeText={setDeliveryPhone} placeholder="+254 7XX XXX XXX" placeholderTextColor="#8A8292" keyboardType="phone-pad" />
-
-            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{tr('3. County-ga', '3. County')}</Text>
-            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{tr('Qor magaca county-ga aad joogto.', 'Enter the county where you want the order delivered.')}</Text>
-            <TextInput style={styles.input} value={deliveryCounty} onChangeText={setDeliveryCounty} placeholder={tr('Tusaale: Kiambu', 'Example: Kiambu')} placeholderTextColor="#8A8292" autoCapitalize="words" />
-
-            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{tr('4. Magaalada ama deegaanka', '4. Town or area')}</Text>
-            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{tr('Qor magaalada ama xaafadda aad degan tahay.', 'Enter your town, estate or neighbourhood.')}</Text>
-            <TextInput style={styles.input} value={deliveryTown} onChangeText={setDeliveryTown} placeholder={tr('Tusaale: Thika', 'Example: Thika')} placeholderTextColor="#8A8292" autoCapitalize="words" />
-
-            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{tr('5. Cinwaanka iyo meel lagu garto', '5. Street address and landmark')}</Text>
-            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{tr('Sheeg waddada, xaafadda, dhismaha ama meel kuu dhow oo la yaqaan.', 'Describe your street, estate, building or a nearby well-known place.')}</Text>
-            <TextInput style={styles.input} value={deliveryAddress} onChangeText={setDeliveryAddress} placeholder={tr('Tusaale: Makongeni, agagaarka suuqa', 'Example: Makongeni, near the market')} placeholderTextColor="#8A8292" multiline />
-
-            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{tr('6. Faahfaahin kale (ikhtiyaari)', '6. Extra delivery notes (optional)')}</Text>
-            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{tr('Ku dar tilmaamo dheeraad ah haddii loo baahdo.', 'Add any extra instructions for the delivery person, if needed.')}</Text>
-            <TextInput style={styles.input} value={deliveryNotes} onChangeText={setDeliveryNotes} placeholder={tr('Tusaale: I soo wac markaad timaaddo.', 'Example: Call me when you arrive.')} placeholderTextColor="#8A8292" multiline />
+            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{deliveryTr('3. County-ga', '3. County', '3. Kaunti', '3. المقاطعة')}</Text>
+            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Qor magaca county-ga aad joogto.', 'Enter the county where you want the order delivered.', 'Andika kaunti ambako ungependa agizo lifikishwe.', 'اكتب اسم المقاطعة التي تريد توصيل الطلب إليها.')}</Text>
+            <TextInput style={styles.input} value={deliveryCounty} onChangeText={setDeliveryCounty} placeholder={deliveryTr('Tusaale: Kiambu', 'Example: Kiambu', 'Mfano: Kiambu', 'مثال: كيامبو')} placeholderTextColor="#8A8292" autoCapitalize="words" />
+            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{deliveryTr('4. Magaalada ama deegaanka', '4. Town or area', '4. Mji au eneo', '4. المدينة أو المنطقة')}</Text>
+            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Qor magaalada ama xaafadda aad degan tahay.', 'Enter your town, estate or neighbourhood.', 'Andika mji, estate au mtaa unapoishi.', 'اكتب اسم المدينة أو الحي الذي تسكن فيه.')}</Text>
+            <TextInput style={styles.input} value={deliveryTown} onChangeText={setDeliveryTown} placeholder={deliveryTr('Tusaale: Thika', 'Example: Thika', 'Mfano: Thika', 'مثال: ثيكا')} placeholderTextColor="#8A8292" autoCapitalize="words" />
+            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{deliveryTr('5. Cinwaanka iyo meel lagu garto', '5. Street address and landmark', '5. Anwani ya mtaa na alama ya karibu', '5. عنوان الشارع وأقرب معلم')}</Text>
+            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Sheeg waddada, xaafadda, dhismaha ama meel kuu dhow oo la yaqaan.', 'Describe your street, estate, building or a nearby well-known place.', 'Eleza mtaa, estate, jengo au sehemu maarufu iliyo karibu.', 'اذكر الشارع أو الحي أو المبنى أو معلماً معروفاً قريباً منك.')}</Text>
+            <TextInput style={styles.input} value={deliveryAddress} onChangeText={setDeliveryAddress} placeholder={deliveryTr('Tusaale: Makongeni, agagaarka suuqa', 'Example: Makongeni, near the market', 'Mfano: Makongeni, karibu na soko', 'مثال: ماكونغيني، بالقرب من السوق')} placeholderTextColor="#8A8292" multiline />
+            <Text style={{ color: '#30283A', fontSize: 14, fontWeight: '800', marginBottom: 5 }}>{deliveryTr('6. Faahfaahin kale (ikhtiyaari)', '6. Extra delivery notes (optional)', '6. Maelezo mengine (si lazima)', '6. ملاحظات إضافية (اختياري)')}</Text>
+            <Text style={{ color: '#746B7D', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Ku dar tilmaamo dheeraad ah haddii loo baahdo.', 'Add any extra instructions for the delivery person, if needed.', 'Ongeza maagizo mengine kwa mtu wa kuleta bidhaa ikiwa inahitajika.', 'أضف تعليمات إضافية لمندوب التوصيل إذا لزم الأمر.')}</Text>
+            <TextInput style={styles.input} value={deliveryNotes} onChangeText={setDeliveryNotes} placeholder={deliveryTr('Tusaale: I soo wac markaad timaaddo.', 'Example: Call me when you arrive.', 'Mfano: Nipigie simu ukifika.', 'مثال: اتصل بي عند وصولك.')} placeholderTextColor="#8A8292" multiline />
           </View>
+
 
           <View style={styles.checkoutPaymentCard}>
             <Text style={styles.checkoutSectionTitle}>{tr("Habka lacag-bixinta", "Payment Method")}</Text>
