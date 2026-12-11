@@ -32,6 +32,7 @@ type Product = {
   stock: number;
   category: string;
   description?: string;
+  seller_id?: string;
 };
 
 type CartItem = Product & {
@@ -42,6 +43,7 @@ type Shop = {
   id: string;
   shop_name: string;
   description: string | null;
+  phone: string | null;
   active: boolean;
 };
 
@@ -323,7 +325,10 @@ function AppContent() {
 
   const [shopName, setShopName] = useState('');
   const [shopDescription, setShopDescription] = useState('');
+  const [shopPhone, setShopPhone] = useState('');
   const [myShop, setMyShop] = useState<Shop | null>(null);
+  const [selectedShopContact, setSelectedShopContact] = useState<{ shop_name: string; phone: string } | null>(null);
+  const [selectedShopContactLoading, setSelectedShopContactLoading] = useState(false);
 
   const [shopLoading, setShopLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
@@ -483,7 +488,7 @@ function AppContent() {
       const from = page * pageSize;
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price, image_url, image_urls, stock, description, categories(name)')
+        .select('id, seller_id, name, price, image_url, image_urls, stock, description, categories(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
@@ -492,6 +497,7 @@ function AppContent() {
 
       const formatted: Product[] = (data || []).map((item: any) => ({
         id: item.id,
+        seller_id: item.seller_id,
         name: item.name,
         price: Number(item.price || 0),
         image_url: item.image_url,
@@ -804,7 +810,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('shops')
-        .select('id, shop_name, description, active')
+        .select('id, shop_name, description, phone, active')
         .eq('owner_id', session.user.id)
         .maybeSingle();
 
@@ -816,11 +822,35 @@ function AppContent() {
       if (data) {
         setShopName(data.shop_name || '');
         setShopDescription(data.description || '');
+        setShopPhone(data.phone || '');
+      } else {
+        setShopPhone('');
       }
     } catch (e: any) {
       Alert.alert('IMSIYA', e.message || tr('Dukaanka lama soo qaadi karin.', 'Could not load shop.'));
     } finally {
       setShopLoading(false);
+    }
+  };
+
+  const loadShopContactForProduct = async (product: Product) => {
+    setSelectedShopContact(null);
+    if (!product.seller_id) return;
+    setSelectedShopContactLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('shops')
+        .select('shop_name, phone, active')
+        .eq('owner_id', product.seller_id)
+        .eq('active', true)
+        .maybeSingle();
+      if (error) throw error;
+      const phone = String(data?.phone || '').trim();
+      if (data?.active && phone) setSelectedShopContact({ shop_name: data.shop_name || '', phone });
+    } catch (error) {
+      console.warn('Could not load shop contact', error);
+    } finally {
+      setSelectedShopContactLoading(false);
     }
   };
 
@@ -1014,6 +1044,8 @@ function AppContent() {
     setMyShop(null);
     setShopName('');
     setShopDescription('');
+    setShopPhone('');
+    setSelectedShopContact(null);
     setSellerProducts([]);
     setSellerWallet(null);
     setSellerWalletTransactions([]);
@@ -1172,6 +1204,7 @@ function AppContent() {
             owner_id: session.user.id,
             shop_name: shopName.trim(),
             description: shopDescription.trim(),
+            phone: shopPhone.trim(),
           },
           {
             onConflict: 'owner_id',
@@ -1380,7 +1413,7 @@ function AppContent() {
       <TouchableOpacity style={styles.favoriteToggle} onPress={() => toggleFavorite(product.id)}><Text style={styles.favoriteToggleText}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
       <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>
-      <TouchableOpacity onPress={() => { setSelectedProduct(product); setScreen('product'); }} style={styles.productDetailsButton}>
+      <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>
       <Text style={styles.productPrice}>{money(product.price, language)}</Text>
@@ -1979,6 +2012,12 @@ function AppContent() {
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
         <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
+        {selectedShopContactLoading ? <ActivityIndicator size="small" color="#4D376B" /> : selectedShopContact ? (
+          <TouchableOpacity style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8, borderColor: '#B8DCC5', backgroundColor: '#F0FAF3' }]} onPress={() => Linking.openURL(`tel:${selectedShopContact.phone.replace(/[^0-9+]/g, '')}`)}>
+            <Text style={[styles.secondaryButtonText, { color: '#176B3A' }]}>{deliveryTr('☎ Wac dukaanka', '☎ Call shop', '☎ Piga simu dukani', '☎ اتصل بالمتجر')}</Text>
+            <Text style={{ color: '#176B3A', fontSize: 13, marginTop: 3 }}>{selectedShopContact.shop_name ? `${selectedShopContact.shop_name} · ` : ''}{selectedShopContact.phone}</Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity style={[styles.primaryButton, selectedProduct.stock <= 0 && styles.disabledButton]} disabled={selectedProduct.stock <= 0} onPress={() => addToCart(selectedProduct)}>
           <Text style={styles.buttonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
         </TouchableOpacity>
@@ -2251,6 +2290,9 @@ function AppContent() {
             <TextInput style={styles.input} placeholder={tr("Tusaale: IMSIYA Sweets", "Example: IMSIYA Sweets")} value={shopName} onChangeText={setShopName} />
             <Text style={styles.label}>{tr("Sharaxaadda dukaanka", "Shop Description")}</Text>
             <TextInput style={[styles.input, styles.multilineInput]} placeholder={tr("Wax ka sheeg dukaankaaga...", "Tell customers about your shop...")} value={shopDescription} onChangeText={setShopDescription} multiline />
+            <Text style={styles.label}>{deliveryTr('Lambarka telefoonka dukaanka', 'Shop phone number', 'Nambari ya simu ya duka', 'رقم هاتف المتجر')}</Text>
+            <TextInput style={styles.input} placeholder={deliveryTr('Tusaale: +254 712 345 678', 'Example: +254 712 345 678', 'Mfano: +254 712 345 678', 'مثال: +254 712 345 678')} value={shopPhone} onChangeText={setShopPhone} keyboardType="phone-pad" />
+            <Text style={styles.myShopHint}>{deliveryTr('Macmiishu waxay lambarkan ka wici karaan bogga alaabtaada.', 'Customers can call this number from your product page.', 'Wateja wanaweza kupiga nambari hii kutoka ukurasa wa bidhaa yako.', 'يمكن للعملاء الاتصال بهذا الرقم من صفحة المنتج.')}</Text>
             <TouchableOpacity style={styles.primaryButton} onPress={createOrUpdateShop} disabled={shopLoading}>
               <Text style={styles.buttonText}>{tr("Kaydi xogta dukaanka", "Save Shop Details")}</Text>
             </TouchableOpacity>
