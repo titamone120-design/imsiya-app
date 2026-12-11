@@ -2012,12 +2012,22 @@ function AppContent() {
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
         <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
-        {selectedShopContactLoading ? <ActivityIndicator size="small" color="#4D376B" /> : selectedShopContact ? (
+        {selectedShopContactLoading ? (
+          <View style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8 }]}>
+            <ActivityIndicator size="small" color="#4D376B" />
+            <Text style={styles.secondaryButtonText}>{deliveryTr('Waa la raadinayaa lambarka dukaanka...', 'Loading shop phone...', 'Inatafuta nambari ya duka...', 'جارٍ تحميل رقم المتجر...')}</Text>
+          </View>
+        ) : selectedShopContact ? (
           <TouchableOpacity style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8, borderColor: '#B8DCC5', backgroundColor: '#F0FAF3' }]} onPress={() => Linking.openURL(`tel:${selectedShopContact.phone.replace(/[^0-9+]/g, '')}`)}>
             <Text style={[styles.secondaryButtonText, { color: '#176B3A' }]}>{deliveryTr('☎ Wac dukaanka', '☎ Call shop', '☎ Piga simu dukani', '☎ اتصل بالمتجر')}</Text>
             <Text style={{ color: '#176B3A', fontSize: 13, marginTop: 3 }}>{selectedShopContact.shop_name ? `${selectedShopContact.shop_name} · ` : ''}{selectedShopContact.phone}</Text>
           </TouchableOpacity>
-        ) : null}
+        ) : (
+          <View style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8, borderColor: '#E4DCEC', backgroundColor: '#F7F4FA' }]}>
+            <Text style={styles.secondaryButtonText}>{deliveryTr('☎ Wac dukaanka', '☎ Call shop', '☎ Piga simu dukani', '☎ اتصل بالمتجر')}</Text>
+            <Text style={{ color: '#81778C', fontSize: 12, marginTop: 3, textAlign: 'center' }}>{deliveryTr('Dukaanku weli ma gelin lambarka telefoonka.', 'The shop has not added a phone number yet.', 'Duka bado haijaweka nambari ya simu.', 'لم يضف المتجر رقم هاتف بعد.')}</Text>
+          </View>
+        )}
         <TouchableOpacity style={[styles.primaryButton, selectedProduct.stock <= 0 && styles.disabledButton]} disabled={selectedProduct.stock <= 0} onPress={() => addToCart(selectedProduct)}>
           <Text style={styles.buttonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
         </TouchableOpacity>
