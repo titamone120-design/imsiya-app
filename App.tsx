@@ -1252,14 +1252,27 @@ function AppContent() {
       return;
     }
 
-    const selectedCategory = categoryRows.find(
-      item => item.name.toLowerCase() === productCategory.toLowerCase()
+    // Refresh categories at submit time so a delayed/failed screen load
+    // cannot leave the seller with an empty or stale category list.
+    const { data: freshCategories, error: categoriesError } = await supabase
+      .from('categories')
+      .select('id, name');
+
+    if (categoriesError) {
+      Alert.alert('IMSIYA', categoriesError.message || tr('Qaybaha lama soo rari karin.', 'Could not load product categories.'));
+      return;
+    }
+
+    const availableCategories = (freshCategories || []) as Category[];
+    setCategoryRows(availableCategories);
+    const selectedCategory = availableCategories.find(
+      item => item.name.trim().toLocaleLowerCase() === productCategory.trim().toLocaleLowerCase()
     );
 
     if (!selectedCategory) {
       Alert.alert(
         'IMSIYA',
-        tr('Qaybta alaabta lama helin. Hubi categories-ka Supabase.', 'Product category not found. Check the categories in Supabase.')
+        tr('Qaybta alaabta lama helin. Fadlan dooro qayb kale oo mar kale isku day.', 'That category is unavailable. Please choose a category and try again.')
       );
       return;
     }
