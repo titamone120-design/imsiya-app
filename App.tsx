@@ -817,7 +817,7 @@ function AppContent() {
     }
     setPayoutSubmitting(true);
     try {
-      const { data: requestId, error } = await supabase.rpc('request_seller_payout', {
+      const { error } = await supabase.rpc('request_seller_payout', {
         p_amount: amount,
         p_method: payoutMethod,
         p_account: payoutAccount.trim(),
