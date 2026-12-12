@@ -3053,12 +3053,12 @@ const styles = StyleSheet.create({
   },
   productImage: {
     width: '100%',
-    height: 84,
+    height: 100,
     borderRadius: 11,
     backgroundColor: '#F3EDF8',
   },
   imagePlaceholder: {
-    height: 84,
+    height: 100,
     borderRadius: 13,
     backgroundColor: '#F3EDF8',
     justifyContent: 'center',
