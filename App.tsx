@@ -165,6 +165,31 @@ const orderStatusLabel = (status: unknown, paymentStatus: unknown, language = 'e
 
 const IMSIYA_LANGUAGES = [["en","🇬🇧","English"],["so","🇸🇴","Somali"],["ar","🇸🇦","العربية"],["sw","🇰🇪","Kiswahili"]] as const;
 
+const PAYOUT_UI_TRANSLATIONS: Record<string, Record<string, string>> = {
+  en: {},
+  so: {
+    "Ready to withdraw.": "Lacagta kuu bannaan.",
+    "IMSIYA reviews your request before the money is sent to M-Pesa.": "Maamulka IMSIYA ayaa hubinaya codsigaaga ka hor inta aan lacagta M-Pesa laguugu dirin.",
+    "Cyzora confirmed the payout was paid.": "Cyzora waxay xaqiijisay in lacagta la diray.",
+    "Payout approved and sent to Cyzora for processing.": "Lacag-bixinta waa la ansixiyey waxaana loo diray Cyzora si ay u farsamayso.",
+    "Could not approve the payout. Please review the request and try again.": "Lacag-bixinta lama ansixin karin. Fadlan hubi codsiga oo mar kale isku day."
+  },
+  sw: {
+    "Ready to withdraw.": "Pesa inayoweza kutolewa.",
+    "IMSIYA reviews your request before the money is sent to M-Pesa.": "IMSIYA hukagua ombi lako kabla ya pesa kutumwa kwa M-Pesa.",
+    "Cyzora confirmed the payout was paid.": "Cyzora imethibitisha kuwa pesa zimetumwa.",
+    "Payout approved and sent to Cyzora for processing.": "Malipo yameidhinishwa na kutumwa kwa Cyzora ili yashughulikiwe.",
+    "Could not approve the payout. Please review the request and try again.": "Malipo hayakuweza kuidhinishwa. Tafadhali kagua ombi na ujaribu tena."
+  },
+  ar: {
+    "Ready to withdraw.": "المبلغ المتاح للسحب.",
+    "IMSIYA reviews your request before the money is sent to M-Pesa.": "تراجع IMSIYA طلبك قبل إرسال الأموال إلى M-Pesa.",
+    "Cyzora confirmed the payout was paid.": "أكدت Cyzora إرسال المبلغ.",
+    "Payout approved and sent to Cyzora for processing.": "تمت الموافقة على السحب وإرساله إلى Cyzora للمعالجة.",
+    "Could not approve the payout. Please review the request and try again.": "تعذرت الموافقة على السحب. يُرجى مراجعة الطلب والمحاولة مرة أخرى."
+  }
+};
+
 
 // Core IMSIYA interface translations. Keys are kept in English so product data is not altered.
 const SHOP_WALLET_TRANSLATIONS: Record<string, Record<string, string>> = {
@@ -240,7 +265,7 @@ function AppContent() {
   const [accountDeletionSubmitting, setAccountDeletionSubmitting] = useState(false);
   const [accountDeletionMessage, setAccountDeletionMessage] = useState('');
   const selectedLanguage = IMSIYA_LANGUAGES.find(item => item[0] === language) || IMSIYA_LANGUAGES[0];
-  const tr = (somali: string, english: string) => language === 'so' ? (CORE_TRANSLATIONS.so?.[english] || SHOP_WALLET_TRANSLATIONS.so?.[english] || somali) : (CORE_TRANSLATIONS[language]?.[english] || SHOP_WALLET_TRANSLATIONS[language]?.[english] || english);
+  const tr = (somali: string, english: string) => PAYOUT_UI_TRANSLATIONS[language]?.[english] || (language === 'so' ? (CORE_TRANSLATIONS.so?.[english] || SHOP_WALLET_TRANSLATIONS.so?.[english] || somali) : (CORE_TRANSLATIONS[language]?.[english] || SHOP_WALLET_TRANSLATIONS[language]?.[english] || english));
   const localizedPayoutError = (message: unknown) => {
     const raw = String(message || '').trim();
     const normalized = raw.toLowerCase();
