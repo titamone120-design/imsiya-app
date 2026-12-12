@@ -611,6 +611,13 @@ function AppContent() {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'seller_id' });
       if (error) throw error;
+      const { error: reviewError } = await supabase.from('seller_payout_phone_requests').update({
+        status: 'verified',
+        reviewed_by: session.user.id,
+        reviewed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq('seller_id', request.seller_id);
+      if (reviewError) throw reviewError;
       Alert.alert('IMSIYA Admin', tr('Cyzora channel-ka iibiyaha waa la kaydiyey.', 'Seller Cyzora payout channel saved.'));
       await loadAdminData();
     } catch (e: any) {
