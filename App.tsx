@@ -824,17 +824,8 @@ function AppContent() {
       });
       if (error) throw error;
       setPayoutAmount('');
-      const { data: payoutResult, error: payoutError } = await supabase.functions.invoke('create-cyzora-payout', {
-        body: { request_id: requestId },
-      });
       await loadSellerWallet();
-      if (payoutError) {
-        throw new Error(tr('Codsiga waa la diiwaangeliyey. Hubi xaaladda Wallet-ka; haddii uu yahay Processing, ha ku celin codsiga.', 'Your request was saved. Check Wallet status; if it says Processing, do not submit it again.'));
-      }
-      if (payoutResult?.error) throw new Error(String(payoutResult.error));
-      Alert.alert('IMSIYA Wallet', payoutResult?.status === 'paid'
-        ? tr('Cyzora waxay xaqiijisay in lacagta M-Pesa la diray.', 'Cyzora confirmed the M-Pesa payout.')
-        : tr('Codsiga waa la diray. Cyzora ayaa hadda farsamaynaysa; wallet-ka waxaa laga jarayaa marka bixinta la xaqiijiyo.', 'Payout sent to Cyzora and is processing. Your wallet is deducted only after Cyzora confirms delivery.'));
+      Alert.alert('IMSIYA Wallet', tr('Codsigaaga waa la diiwaangeliyey. Wuxuu sugayaa oggolaanshaha maamulka IMSIYA. Lacag lama diri doono ilaa maamulka ansixiyo.', 'Your request has been submitted and is waiting for IMSIYA admin approval. No money will be sent until the admin approves it.'));
     } catch (e: any) {
       const rawMessage = String(e?.message || '');
       const friendlyMessage =
@@ -852,18 +843,20 @@ function AppContent() {
     }
   };
 
-  const retrySellerPayout = async (requestId: string) => {
+  const approvePayoutRequest = async (requestId: string) => {
+    if (!isAdmin) return;
     setPayoutSubmitting(true);
     try {
       const { data, error } = await supabase.functions.invoke('create-cyzora-payout', { body: { request_id: requestId } });
-      await loadSellerWallet();
-      if (error) throw new Error(tr('Codsiga weli waa la hubinayaa. Cusboonaysii Wallet-ka mar kale.', 'The payout is still being checked. Refresh your Wallet again.'));
+      if (error) throw new Error(error.message || 'Could not submit the approved payout to Cyzora.');
       if (data?.error) throw new Error(String(data.error));
-      Alert.alert('IMSIYA Wallet', data?.status === 'paid'
-        ? tr('Cyzora waxay xaqiijisay lacag-bixinta.', 'Cyzora confirmed the payout.')
-        : tr('Cyzora ayaa weli farsamaynaysa lacag-bixinta.', 'Cyzora is still processing the payout.'));
+      await loadAdminData();
+      Alert.alert('IMSIYA Admin', data?.status === 'paid'
+        ? tr('Cyzora waxay xaqiijisay in lacagta la diray.', 'Cyzora confirmed the payout was paid.')
+        : tr('Codsiga waa la ansixiyey, Cyzora-na way farsamaynaysaa.', 'Payout approved and sent to Cyzora for processing.'));
     } catch (e: any) {
-      Alert.alert('IMSIYA Wallet', e.message || tr('Xaaladda lacag-bixinta lama hubin karin.', 'Could not check payout status.'));
+      Alert.alert('IMSIYA Admin', e.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payout.'));
+      await loadAdminData();
     } finally {
       setPayoutSubmitting(false);
     }
@@ -1846,11 +1839,7 @@ function AppContent() {
               <Text style={styles.walletMuted}>{tr("Xaalad:", "Status:")} {req.status === 'paid' ? tr("La bixiyey", "Paid") : req.status === 'rejected' ? tr("La diiday", "Rejected") : req.status === 'processing' ? tr("La shaqaynayo", "Processing") : tr("Sugaya", "Pending")}</Text>
               <Text style={styles.walletDate}>{req.created_at ? new Date(req.created_at).toLocaleString() : '—'}</Text>
               {req.payout_fee != null ? <Text style={styles.walletMuted}>{tr("Khidmadda Cyzora:", "Cyzora fee:")} {money(Number(req.payout_fee), language)}</Text> : null}
-              {(req.status === 'pending' || req.status === 'processing') && !req.cyzora_payout_id ? (
-                <TouchableOpacity onPress={() => retrySellerPayout(req.id)} disabled={payoutSubmitting}>
-                  <Text style={styles.refreshText}>{tr("Dib u hubi / sii wad", "Retry / check payout")}</Text>
-                </TouchableOpacity>
-              ) : null}
+
             </View>
             <Text style={styles.walletStatusDot}>●</Text>
           </View>
@@ -2390,7 +2379,18 @@ function AppContent() {
             </View>
           ) : null}
           {req.admin_note ? <Text style={styles.shopStatusText}>{req.admin_note}</Text> : null}
-          {req.status === 'pending' ? <View style={{ flexDirection: 'row', gap: 8 }}>
+          {req.status === 'pending' ? <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+            <TouchableOpacity
+              style={[styles.secondaryButton, { flex: 1, opacity: payoutSubmitting ? 0.5 : 1 }]}
+              disabled={payoutSubmitting || !sellerPayoutChannels.some((item: any) => item.seller_id === req.seller_id && item.status === 'verified')}
+              onPress={() => Alert.alert(
+                tr('Oggolow lacag-bixinta?', 'Approve this payout?'),
+                tr('Tani waxay Cyzora u diri doontaa codsi M-Pesa oo lacag dhab ah ah. Hubi lambarka iyo qadarka ka hor oggolaanshaha.', 'This sends a real M-Pesa payout request to Cyzora. Check the phone number and amount before approving.'),
+                [{ text: tr('Jooji', 'Cancel'), style: 'cancel' }, { text: tr('Oggolow oo dir', 'Approve & send'), onPress: () => approvePayoutRequest(req.id) }]
+              )}
+            >
+              <Text style={styles.secondaryButtonText}>{tr('Oggolow oo M-Pesa u dir', 'Approve & pay via M-Pesa')}</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'rejected')}><Text style={styles.secondaryButtonText}>{tr('Diid codsiga', 'Reject request')}</Text></TouchableOpacity>
           </View> : null}
         </View>
