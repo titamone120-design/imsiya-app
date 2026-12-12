@@ -62,6 +62,19 @@ Deno.serve(async (req: Request) => {
     const amountKes = Number(row.amount);
     if (!Number.isSafeInteger(amountKes) || amountKes < 30) return reply({ error: "Payout minimum is KES 30 and amount must be a whole shilling." }, 400);
     const phone = cleanPhone(row.payout_account);
+    const { data: payoutChannel, error: channelError } = await admin
+      .from("seller_payout_channels")
+      .select("phone,cyzora_channel_id,status")
+      .eq("seller_id", row.seller_id)
+      .maybeSingle();
+    if (channelError) throw channelError;
+    if (!payoutChannel || payoutChannel.status !== "verified" || !payoutChannel.cyzora_channel_id) {
+      throw new Error("Your M-Pesa payout number has not yet been verified by IMSIYA. Please contact support.");
+    }
+    if (cleanPhone(payoutChannel.phone) !== phone) {
+      throw new Error("Your verified Cyzora payout channel does not match your saved M-Pesa number. Please contact IMSIYA support.");
+    }
+    const channelId = String(payoutChannel.cyzora_channel_id);
     const idem = row.cyzora_idempotency_key || ("imsiya-payout-" + row.id);
 
     if (row.cyzora_payout_id && row.status === "processing") {
@@ -111,8 +124,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         amount: amountCents,
         wallet,
-        destination_type: "mobile",
-        phone,
+        channel_id: channelId,
       }),
     });
     const payoutRaw = await payoutRes.text();
