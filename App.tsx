@@ -2076,7 +2076,7 @@ function AppContent() {
           <TouchableOpacity style={styles.profileAction} onPress={() => setLanguagePickerOpen(true)}><Text style={styles.profileActionText}>🌐  {tr('Luqadda', 'Language')}: {selectedLanguage[1]} {selectedLanguage[2]}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('favorites')}><Text style={styles.profileActionText}>♥  {tr("Alaabta aan jeclahay", "My Favorites")} ({favoriteIds.length})</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('shop')}><Text style={styles.profileActionText}>🏪  {tr("Dukaankayga iyo iibiyaha", "My Shop and Seller Account")}</Text></TouchableOpacity>
-          <TouchableOpacity style={[styles.profileAction, !myShop && { borderColor: '#E9E2F1', backgroundColor: '#FAF8FC' }]} onPress={() => { if (myShop) { setScreen('wallet'); loadSellerWallet(); } else { setScreen('shop'); } }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text><Text style={styles.shopStatusText}>{myShop ? tr('Eeg hadhaaga, dhaqdhaqaaqa iyo lacag-bixinta.', 'View your balance, activity and withdrawals.') : tr('Samee dukaan si aad u furato Wallet-ka iibiyaha.', 'Create a shop to unlock the seller wallet.')}</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text><Text style={styles.shopStatusText}>{tr('Eeg hadhaaga, dhaqdhaqaaqa iyo lacag-bixinta. Wallet-ku uma baahna inaad alaab geliso.', 'View your balance, activity and withdrawals. You do not need to add products to open your wallet.')}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('orders'); loadMyOrders(); }}><Text style={styles.profileActionText}>📦  {tr("Dalabyadayda", "My Orders")}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('rewards'); loadMonthlyRewards(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🎁  {tr('IMSIYA Rewards — Abaalmarin bille ah', 'IMSIYA Rewards — Monthly Gifts')}  ✨</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('cart'); }}><Text style={styles.profileActionText}>🛒  {tr("Cart-kayga", "My Cart")} ({cart.length})</Text></TouchableOpacity>
@@ -2644,7 +2644,7 @@ function AppContent() {
         {screen === 'favorites' && renderFavorites()}
         {screen === 'orders' && renderOrderHistory()}
         {screen === 'seller-orders' && renderSellerOrders()}
-        {screen === 'wallet' && session && myShop && renderSellerWallet()}
+        {screen === 'wallet' && session && renderSellerWallet()}
         {screen === 'product' && renderProductDetails()}
         {screen === 'rewards' && renderRewards()}
       </ScrollView>
