@@ -241,6 +241,22 @@ function AppContent() {
   const [accountDeletionMessage, setAccountDeletionMessage] = useState('');
   const selectedLanguage = IMSIYA_LANGUAGES.find(item => item[0] === language) || IMSIYA_LANGUAGES[0];
   const tr = (somali: string, english: string) => language === 'so' ? (CORE_TRANSLATIONS.so?.[english] || SHOP_WALLET_TRANSLATIONS.so?.[english] || somali) : (CORE_TRANSLATIONS[language]?.[english] || SHOP_WALLET_TRANSLATIONS[language]?.[english] || english);
+  const localizedPayoutError = (message: unknown) => {
+    const raw = String(message || '').trim();
+    const normalized = raw.toLowerCase();
+    const known: Array<{ match: string[]; so: string; sw: string; ar: string; en: string }> = [
+      { match: ['geli lambar m-pesa kenya oo sax ah', 'valid kenyan m-pesa number'], so: 'Geli lambar M-Pesa Kenya oo sax ah (07… ama 254…).', sw: 'Weka nambari sahihi ya M-Pesa ya Kenya (07… au 254…).', ar: 'أدخل رقم M-Pesa كينيًا صحيحًا (07… أو 254…).', en: 'Enter a valid Kenyan M-Pesa number (07… or 254…).' },
+      { match: ['your m-pesa payout number has not yet been verified'], so: 'Lambarkaaga M-Pesa weli IMSIYA ma xaqiijin.', sw: 'Nambari yako ya M-Pesa bado haijathibitishwa na IMSIYA.', ar: 'لم يتم التحقق من رقم M-Pesa الخاص بك من قبل IMSIYA بعد.', en: 'Your M-Pesa number has not yet been verified by IMSIYA.' },
+      { match: ['verified cyzora payout channel does not match'], so: 'Lambarka M-Pesa iyo Cyzora channel isma waafaqaan. La xiriir IMSIYA.', sw: 'Nambari ya M-Pesa na chaneli ya Cyzora hazilingani. Wasiliana na IMSIYA.', ar: 'رقم M-Pesa وقناة Cyzora غير متطابقين. تواصل مع IMSIYA.', en: 'The M-Pesa number and Cyzora payout channel do not match. Contact IMSIYA.' },
+      { match: ['cyzora balance is not enough'], so: 'Hadhaaga Cyzora kuma filna lacagta iyo khidmadda.', sw: 'Salio la Cyzora halitoshi kwa kiasi na ada.', ar: 'رصيد Cyzora لا يكفي للمبلغ والرسوم.', en: 'The Cyzora balance is not enough to cover the payout and fee.' },
+      { match: ['this payout request is already being processed', 'already approved or submitted'], so: 'Codsigan hore ayaa loo ansixiyey ama loo farsamaynayaa. Hubi xaaladdiisa; ha ku celin.', sw: 'Ombi hili tayari limeidhinishwa au linachakatwa. Angalia hali yake; usilitume tena.', ar: 'تمت الموافقة على هذا الطلب أو تتم معالجته بالفعل. تحقق من حالته ولا ترسله مرة أخرى.', en: 'This request has already been approved or is processing. Check its status; do not submit it again.' },
+      { match: ['only imsiya administrators can approve seller payouts'], so: 'Kaliya maamulka IMSIYA ayaa ansixin kara lacag-bixinta iibiyaha.', sw: 'Wasimamizi wa IMSIYA pekee ndio wanaoweza kuidhinisha malipo ya muuzaji.', ar: 'يمكن لمسؤولي IMSIYA فقط الموافقة على مدفوعات البائعين.', en: 'Only IMSIYA administrators can approve seller payouts.' },
+    ];
+    const found = known.find(item => item.match.some(part => normalized.includes(part)));
+    if (found) return found[language as 'so' | 'sw' | 'ar' | 'en'] || found.en;
+    if (language === 'en' && raw) return raw;
+    return language === 'so' ? 'Lacag-bixinta lama ansixin karin. Fadlan hubi codsiga oo mar kale isku day.' : language === 'sw' ? 'Malipo hayakuweza kuidhinishwa. Tafadhali kagua ombi na ujaribu tena.' : language === 'ar' ? 'تعذرت الموافقة على عملية الدفع. يُرجى مراجعة الطلب والمحاولة مرة أخرى.' : 'Could not approve the payout. Please review the request and try again.';
+  };
   const deliveryTr = (so: string, en: string, sw: string, ar: string) => language === 'so' ? so : language === 'sw' ? sw : language === 'ar' ? ar : en;
   const languageRef = useRef(language);
   languageRef.current = language;
@@ -855,7 +871,7 @@ function AppContent() {
         ? tr('Cyzora waxay xaqiijisay in lacagta la diray.', 'Cyzora confirmed the payout was paid.')
         : tr('Codsiga waa la ansixiyey, Cyzora-na way farsamaynaysaa.', 'Payout approved and sent to Cyzora for processing.'));
     } catch (e: any) {
-      Alert.alert('IMSIYA Admin', e.message || tr('Lacag-bixinta lama bilaabi karin.', 'Could not start payout.'));
+      Alert.alert('IMSIYA Admin', localizedPayoutError(e?.message));
       await loadAdminData();
     } finally {
       setPayoutSubmitting(false);
@@ -1760,7 +1776,7 @@ function AppContent() {
         {walletLoading ? <ActivityIndicator size="large" color="#FFFFFF" /> : (
           <>
             <Text style={styles.walletBalance}>{money(walletAvailableBalance, language)}</Text>
-            <Text style={styles.walletHeroNote}>{tr("Lacagta hadda diyaar kuu ah inaad kala baxdo.", "Available balance you can withdraw now.")}</Text>
+            <Text style={styles.walletHeroNote}>{tr("Lacagta kuu bannaan.", "Ready to withdraw.")}</Text>
             <Text style={styles.walletUpdated}>{tr("La cusboonaysiiyey:", "Last updated:")} {sellerWallet?.updated_at ? new Date(sellerWallet.updated_at).toLocaleString() : '—'}</Text>
           </>
         )}
@@ -1808,7 +1824,7 @@ function AppContent() {
 
       <View style={styles.walletPayoutCard}>
         <Text style={styles.walletSectionTitle}>{tr("Codso lacag-bixin", "Request a payout")}</Text>
-        <Text style={styles.walletMuted}>{tr("Markaad codsato lacag-bixin, codsigaaga marka hore admin-ka IMSIYA ayaa ansixinaya. Lacagta sugaysa lagama bixin karo mar labaad.", "Your withdrawal request is first reviewed by IMSIYA admin. Pending funds cannot be withdrawn a second time.")}</Text>
+        <Text style={styles.walletMuted}>{tr("Maamulka IMSIYA ayaa hubinaya codsigaaga ka hor inta aan lacagta M-Pesa laguugu dirin.", "IMSIYA reviews your request before the money is sent to M-Pesa.")}</Text>
         <Text style={styles.walletFieldLabel}>{tr("Lacagta (KSh)", "Amount (KSh)")}</Text>
         <Text style={styles.walletMuted}>{tr("Ugu yaraan KSh 30. Lacagta codsiyada sugaya horay ayaa looga jaray Available Balance-ka.", "Minimum KSh 30. Pending requests are already deducted from your available balance.")}</Text>
         <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} value={payoutAmount} onChangeText={setPayoutAmount} />
@@ -2065,11 +2081,6 @@ function AppContent() {
             </TouchableOpacity>
             <Text style={styles.authBottomText}>{authMode === 'signup' ? tr("Akoon ma leedahay?", "Already have an account?") : tr("Akoon ma lihid?", "Don't have an account?")} <Text style={styles.authBottomLink} onPress={() => setAuthMode(current => current === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? tr("Gal", "Login") : tr("Isdiiwaangeli", "Sign Up")}</Text></Text>
           </View>
-          <TouchableOpacity style={[styles.profileAction, { marginTop: 16, borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => setAuthMode('login')} accessibilityRole="button">
-            <Text style={[styles.profileActionText, { color: '#4D376B' }]}>💰  {tr('Wallet-ka iibiyaha', 'Seller Wallet')}</Text>
-            <Text style={styles.shopStatusText}>{tr('Gal ama isdiiwaangeli si aad u isticmaasho Wallet-ka.', 'Sign in or create an account to access the seller wallet.')}</Text>
-            <Text style={{ color: '#6B4AA0', fontSize: 12, fontWeight: '800', marginTop: 6 }}>{tr('Gal akoonka →', 'Sign in →')}</Text>
-          </TouchableOpacity>
         </View>
       ) : (
         <>
