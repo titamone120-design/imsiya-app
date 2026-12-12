@@ -404,6 +404,13 @@ function AppContent() {
   const [payoutPhoneRequest, setPayoutPhoneRequest] = useState<any | null>(null);
   const [adminPayoutPhoneRequests, setAdminPayoutPhoneRequests] = useState<any[]>([]);
   const [adminDeletionRequests, setAdminDeletionRequests] = useState<any[]>([]);
+  const [adminAdvertisements, setAdminAdvertisements] = useState<any[]>([]);
+  const [adminAdProducts, setAdminAdProducts] = useState<any[]>([]);
+  const [activeAdvertisements, setActiveAdvertisements] = useState<any[]>([]);
+  const [activeAdvertisementIndex, setActiveAdvertisementIndex] = useState(0);
+  const [selectedAdProductId, setSelectedAdProductId] = useState('');
+  const [selectedAdDuration, setSelectedAdDuration] = useState(7);
+  const [adSaving, setAdSaving] = useState(false);
 
   const [categoryRows, setCategoryRows] = useState<Category[]>([]);
 
@@ -565,13 +572,63 @@ function AppContent() {
     }
   };
 
+  const loadAdvertisements = async () => {
+    const { data, error } = await supabase
+      .from('advertisements')
+      .select('id, product_id, seller_id, starts_at, ends_at, duration_days, amount_usd, active, products(id, seller_id, name, price, image_url, image_urls, stock, description, categories(name))')
+      .eq('active', true)
+      .lte('starts_at', new Date().toISOString())
+      .gt('ends_at', new Date().toISOString())
+      .order('created_at', { ascending: true });
+    if (error) {
+      console.log('Advertisement load failed:', error.message);
+      return;
+    }
+    const formatted = (data || []).map((ad: any) => {
+      const item = Array.isArray(ad.products) ? ad.products[0] : ad.products;
+      if (!item) return null;
+      return {
+        ...ad,
+        product: {
+          id: item.id,
+          seller_id: item.seller_id,
+          name: item.name,
+          price: Number(item.price || 0),
+          image_url: item.image_url,
+          image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
+          stock: Number(item.stock || 0),
+          description: item.description || '',
+          category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Macmacaan kale' : item.categories?.name || 'Macmacaan kale',
+        },
+      };
+    }).filter(Boolean);
+    setActiveAdvertisements(formatted);
+  };
+
+  useEffect(() => {
+    void loadAdvertisements();
+    const refresh = setInterval(() => { void loadAdvertisements(); }, 30000);
+    return () => clearInterval(refresh);
+  }, []);
+
+  useEffect(() => {
+    if (activeAdvertisements.length < 2) {
+      setActiveAdvertisementIndex(0);
+      return;
+    }
+    const rotate = setInterval(() => {
+      setActiveAdvertisementIndex(current => (current + 1) % activeAdvertisements.length);
+    }, 120000);
+    return () => clearInterval(rotate);
+  }, [activeAdvertisements.length]);
+
   const loadAdminData = async () => {
     if (!isAdmin) return;
     setAdminLoading(true);
     try {
       // Load each dashboard section independently. A missing/denied table must
       // not hide valid seller applications or the rest of the admin dashboard.
-      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, payoutPhoneRequestsResult, deletionRequestsResult, revenueResult] = await Promise.all([
+      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, payoutPhoneRequestsResult, deletionRequestsResult, revenueResult, adsResult, adProductsResult] = await Promise.all([
         // Include approved applications too, so an application does not disappear
         // from the dashboard immediately after approval.
         supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').order('created_at', { ascending: false }).limit(100),
@@ -583,6 +640,8 @@ function AppContent() {
         supabase.from('seller_payout_phone_requests').select('seller_id, phone, status, admin_note, submitted_at').order('submitted_at', { ascending: false }).limit(100),
         supabase.from('account_deletion_requests').select('id, requester_id, requester_email, status, requested_at, processed_at, admin_note').order('requested_at', { ascending: false }).limit(100),
         supabase.functions.invoke('admin-subscription-revenue'),
+        supabase.from('advertisements').select('id, product_id, seller_id, starts_at, ends_at, duration_days, amount_usd, active').eq('active', true).order('created_at', { ascending: false }),
+        supabase.from('products').select('id, seller_id, name, price, image_url, active').eq('active', true).order('created_at', { ascending: false }).limit(200),
       ]);
 
       const errors: string[] = [];
@@ -607,6 +666,10 @@ function AppContent() {
       }
       applyResult('Seller payout phone requests', payoutPhoneRequestsResult, setAdminPayoutPhoneRequests);
       applyResult('Account deletion requests', deletionRequestsResult, setAdminDeletionRequests);
+      if (adsResult.error) errors.push('Advertisements: ' + adsResult.error.message);
+      else setAdminAdvertisements(adsResult.data || []);
+      if (adProductsResult.error) errors.push('Advertisement products: ' + adProductsResult.error.message);
+      else setAdminAdProducts(adProductsResult.data || []);
       if (revenueResult.error) {
         setAdminRevenueError(revenueResult.error.message || 'Could not load subscription revenue.');
       } else {
@@ -627,6 +690,55 @@ function AppContent() {
     } finally {
       setAdminLoading(false);
     }
+  };
+
+  const createAdvertisement = async () => {
+    if (!isAdmin || !session?.user?.id) return;
+    const product = adminAdProducts.find(item => item.id === selectedAdProductId);
+    if (!product) {
+      Alert.alert('IMSIYA', tr('Dooro badeecadda la xayeysiinayo.', 'Choose a product to advertise.'));
+      return;
+    }
+    const priceByDuration: Record<number, number> = { 3: 2, 7: 5, 14: 8, 30: 15 };
+    const amount = priceByDuration[selectedAdDuration];
+    setAdSaving(true);
+    try {
+      const now = new Date();
+      const endsAt = new Date(now.getTime() + selectedAdDuration * 24 * 60 * 60 * 1000);
+      const { error } = await supabase.from('advertisements').insert({
+        product_id: product.id,
+        seller_id: product.seller_id,
+        starts_at: now.toISOString(),
+        ends_at: endsAt.toISOString(),
+        duration_days: selectedAdDuration,
+        amount_usd: amount,
+        active: true,
+        created_by: session.user.id,
+      });
+      if (error) throw error;
+      setSelectedAdProductId('');
+      await Promise.all([loadAdminData(), loadAdvertisements()]);
+      Alert.alert('IMSIYA', tr('Xayeysiiska waa la geliyey.', 'Advertisement is now live.'));
+    } catch (error: any) {
+      const message = String(error?.message || 'Could not create advertisement.');
+      Alert.alert('IMSIYA', message.includes('five advertisement slots')
+        ? tr('Shanta boos way buuxaan. Sug ilaa boos bannaan uu furmo.', 'All five ad slots are occupied. Wait for a slot to become available.')
+        : message.includes('advertisements_one_active_per_seller')
+          ? tr('Dukaankan hore ayuu xayeysiis firfircoon u leeyahay.', 'This shop already has an active advertisement.')
+          : message);
+    } finally {
+      setAdSaving(false);
+    }
+  };
+
+  const deactivateAdvertisement = async (id: string) => {
+    if (!isAdmin) return;
+    const { error } = await supabase.from('advertisements').update({ active: false }).eq('id', id);
+    if (error) {
+      Alert.alert('IMSIYA', error.message);
+      return;
+    }
+    await Promise.all([loadAdminData(), loadAdvertisements()]);
   };
 
   const saveSellerPayoutChannel = async (request: any) => {
@@ -1581,6 +1693,21 @@ function AppContent() {
         </View>
       </View>
 
+      {activeAdvertisements.length > 0 && (() => {
+        const ad = activeAdvertisements[activeAdvertisementIndex % activeAdvertisements.length];
+        const product = ad.product as Product;
+        return <TouchableOpacity activeOpacity={0.92} onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={{ marginHorizontal: 2, marginTop: 4, marginBottom: 14, padding: 12, borderRadius: 18, backgroundColor: '#F4ECFA', borderWidth: 1, borderColor: '#DCCBEA', flexDirection: 'row', alignItems: 'center', minHeight: 118 }}>
+          {product.image_urls?.[0] || product.image_url ? <Image source={{ uri: product.image_urls?.[0] || product.image_url! }} style={{ width: 104, height: 104, borderRadius: 13, backgroundColor: '#FFFFFF' }} resizeMode="cover" /> : <View style={{ width: 104, height: 104, borderRadius: 13, backgroundColor: '#E8DDF3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 38 }}>🍬</Text></View>}
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={{ color: '#8A5AB4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>{tr('XAYEYSIIS', 'SPONSORED')}</Text>
+            <Text numberOfLines={2} style={{ color: '#39264E', fontSize: 15, fontWeight: '900', marginTop: 4 }}>{translateSweetName(product.name, language)}</Text>
+            <Text style={{ color: '#6B4AA0', fontSize: 13, fontWeight: '900', marginTop: 5 }}>{money(product.price, language)}</Text>
+            <Text style={{ color: '#6B4AA0', fontSize: 11, fontWeight: '800', marginTop: 5 }}>{tr('Iibso hadda', 'Shop now')} →</Text>
+          </View>
+          <Text style={{ color: '#8A5AB4', fontSize: 11, fontWeight: '800', alignSelf: 'flex-start' }}>{activeAdvertisementIndex + 1}/5</Text>
+        </TouchableOpacity>;
+      })()}
+
       <View style={styles.promoBanner}>
         <View style={styles.promoCopy}>
           <Text style={styles.promoEyebrow}>IMSIYA SPECIAL</Text>
@@ -2341,6 +2468,40 @@ function AppContent() {
         <TouchableOpacity style={[styles.secondaryButton, { marginTop: 10 }]} onPress={loadAdminData} disabled={adminLoading}>
           <Text style={styles.secondaryButtonText}>{adminLoading ? tr('Waa la cusboonaysiinayaa...', 'Refreshing...') : tr('Cusboonaysii dakhliga', 'Refresh revenue')}</Text>
         </TouchableOpacity>
+      </View>
+      <View style={[styles.shopStatusCard, { borderColor: '#D8C8E8', borderWidth: 1, marginBottom: 18 }]}>
+        <Text style={styles.sectionTitle}>{tr('Xayeysiiska IMSIYA', 'IMSIYA Advertisements')}</Text>
+        <Text style={styles.shopStatusText}>{tr('Ugu badnaan 5 dukaan oo kala duwan. Mid kasta 2 daqiiqo ayuu muuqanayaa. Kaliya geli marka lacagta la helo.', 'Maximum 5 different shops. Each ad displays for 2 minutes. Add only after payment is received.')}</Text>
+        <Text style={[styles.shopStatusTitle, { marginTop: 10 }]}>{tr('Boosaska firfircoon', 'Active slots')}: {adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length}/5</Text>
+        <Text style={[styles.label, { marginTop: 12 }]}>{tr('Dooro badeecadda', 'Choose product')}</Text>
+        <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled>
+          {adminAdProducts.map(item => (
+            <TouchableOpacity key={item.id} onPress={() => setSelectedAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: selectedAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: selectedAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}>
+              <Text style={{ color: '#3D2D52', fontWeight: '800' }}>{item.name}</Text>
+              <Text style={styles.shopStatusText}>KSh {Number(item.price || 0).toLocaleString('en-KE')} · Seller {String(item.seller_id || '').slice(0, 8)}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <Text style={[styles.label, { marginTop: 10 }]}>{tr('Muddada iyo lacagta (USD)', 'Duration and price (USD)')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+          {[{ days: 3, price: 2 }, { days: 7, price: 5 }, { days: 14, price: 8 }, { days: 30, price: 15 }].map(option => (
+            <TouchableOpacity key={option.days} onPress={() => setSelectedAdDuration(option.days)} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: selectedAdDuration === option.days ? '#6B4AA0' : '#E7DFF0', backgroundColor: selectedAdDuration === option.days ? '#F3ECFA' : '#FFFFFF' }}>
+              <Text style={{ color: '#4D376B', fontWeight: '900', fontSize: 12 }}>{option.days} {tr('maalmood', 'days')} · ${option.price}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <TouchableOpacity style={[styles.primaryButton, { marginTop: 12, opacity: adSaving || adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length >= 5 ? 0.5 : 1 }]} disabled={adSaving || adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length >= 5} onPress={createAdvertisement}>
+          {adSaving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{tr('Geli xayeysiiska lacagtiisa la bixiyey', 'Publish paid advertisement')}</Text>}
+        </TouchableOpacity>
+        {adminAdvertisements.map(ad => {
+          const product = adminAdProducts.find(item => item.id === ad.product_id);
+          const expired = new Date(ad.ends_at) <= new Date();
+          return <View key={ad.id} style={{ borderTopWidth: 1, borderTopColor: '#EEE7F4', paddingTop: 10, marginTop: 10 }}>
+            <Text style={styles.shopStatusTitle}>{product?.name || 'IMSIYA product'} · ${Number(ad.amount_usd || 0).toFixed(2)}</Text>
+            <Text style={styles.shopStatusText}>{ad.duration_days} {tr('maalmood', 'days')} · {tr('Dhamaad:', 'Ends:')} {new Date(ad.ends_at).toLocaleString()} · {expired ? tr('Waqtigu wuu dhammaaday', 'Expired') : tr('Firfircoon', 'Active')}</Text>
+            {!expired && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 6 }]} onPress={() => deactivateAdvertisement(ad.id)}><Text style={styles.secondaryButtonText}>{tr('Jooji xayeysiiska', 'Stop advertisement')}</Text></TouchableOpacity>}
+          </View>;
+        })}
       </View>
       <Text style={styles.sectionTitle}>{tr("Dalabyada macaamiisha", "Customer Orders")}</Text>
       {adminOrders.length === 0 ? <Text style={styles.emptyText}>{tr('Weli dalab ma jiro.', 'No orders yet.')}</Text> : adminOrders.map(order => (
