@@ -2106,6 +2106,9 @@ function AppContent() {
             </TouchableOpacity>
             <Text style={styles.authBottomText}>{authMode === 'signup' ? tr("Akoon ma leedahay?", "Already have an account?") : tr("Akoon ma lihid?", "Don't have an account?")} <Text style={styles.authBottomLink} onPress={() => setAuthMode(current => current === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? tr("Gal", "Login") : tr("Isdiiwaangeli", "Sign Up")}</Text></Text>
           </View>
+          <View style={{ marginTop: 16, paddingHorizontal: 4 }}>
+            <Text style={styles.shopStatusText}>{tr('Fadlan gal ama isdiiwaangeli si aad u sii wadato.', 'Please sign in or sign up to continue.')}</Text>
+          </View>
         </View>
       ) : (
         <>
