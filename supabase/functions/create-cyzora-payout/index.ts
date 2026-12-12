@@ -45,6 +45,11 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await userClient.auth.getUser();
     if (authError || !auth.user) return reply({ error: "Invalid login session." }, 401);
 
+    // Only an authenticated IMSIYA administrator may approve and send a payout.
+    const { data: isAdmin, error: roleError } = await userClient.rpc("is_imsiya_admin");
+    if (roleError) throw roleError;
+    if (isAdmin !== true) return reply({ error: "Only IMSIYA administrators can approve seller payouts." }, 403);
+
     const body = await req.json();
     requestId = String(body?.request_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(requestId)) return reply({ error: "A valid payout request ID is required." }, 400);
@@ -52,11 +57,15 @@ Deno.serve(async (req: Request) => {
     admin = createClient(url, key);
     const { data: row, error: readError } = await admin.from("payout_requests")
       .select("id,seller_id,amount,status,payout_method,payout_account,cyzora_payout_id,cyzora_idempotency_key")
-      .eq("id", requestId).eq("seller_id", auth.user.id).maybeSingle();
+      .eq("id", requestId).maybeSingle();
     if (readError) throw readError;
     if (!row) return reply({ error: "Payout request not found." }, 404);
     if (row.status === "paid") return reply({ success: true, status: "paid", payout_id: row.cyzora_payout_id });
     if (row.status === "rejected" || row.status === "cancelled") return reply({ error: "This payout request is already closed." }, 409);
+    if (row.status === "processing") {
+      return reply({ success: true, status: "processing", payout_id: row.cyzora_payout_id, message: "This payout has already been approved or submitted. Check its status; do not create another request." }, 202);
+    }
+    if (row.status !== "pending") return reply({ error: "Only pending payout requests can be approved." }, 409);
     if (row.payout_method !== "mpesa") return reply({ error: "Only M-Pesa payouts are supported." }, 400);
 
     const amountKes = Number(row.amount);
@@ -82,9 +91,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: claimed, error: claimError } = await admin.from("payout_requests")
-      .update({ status: "processing", cyzora_idempotency_key: idem })
-      .eq("id", row.id).eq("seller_id", auth.user.id)
-      .in("status", ["pending", "processing"])
+      .update({ status: "processing", cyzora_idempotency_key: idem, admin_note: "Approved by IMSIYA admin; submitted to Cyzora." })
+      .eq("id", row.id).eq("status", "pending")
       .select("id").maybeSingle();
     if (claimError) throw claimError;
     if (!claimed) return reply({ error: "This payout request is already being processed. Refresh your wallet." }, 409);
