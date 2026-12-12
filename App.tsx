@@ -358,6 +358,8 @@ function AppContent() {
   const [payoutAccount, setPayoutAccount] = useState('');
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
   const [adminPayoutRequests, setAdminPayoutRequests] = useState<any[]>([]);
+  const [sellerPayoutChannels, setSellerPayoutChannels] = useState<any[]>([]);
+  const [payoutChannelInputs, setPayoutChannelInputs] = useState<Record<string, string>>({});
   const [adminDeletionRequests, setAdminDeletionRequests] = useState<any[]>([]);
 
   const [categoryRows, setCategoryRows] = useState<Category[]>([]);
@@ -526,7 +528,7 @@ function AppContent() {
     try {
       // Load each dashboard section independently. A missing/denied table must
       // not hide valid seller applications or the rest of the admin dashboard.
-      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, deletionRequestsResult, revenueResult] = await Promise.all([
+      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, deletionRequestsResult, revenueResult] = await Promise.all([
         // Include approved applications too, so an application does not disappear
         // from the dashboard immediately after approval.
         supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').order('created_at', { ascending: false }).limit(100),
@@ -534,6 +536,7 @@ function AppContent() {
         supabase.from('shop_subscriptions').select('id, shop_id, amount, currency, status, started_at, expires_at, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('wallet_transactions').select('id, seller_id, amount, transaction_type, description, order_id, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('payout_requests').select('id, seller_id, amount, status, payout_method, payout_account, created_at, processed_at, admin_note').order('created_at', { ascending: false }).limit(100),
+        supabase.from('seller_payout_channels').select('seller_id, phone, cyzora_channel_id, status, verified_at'),
         supabase.from('account_deletion_requests').select('id, requester_id, requester_email, status, requested_at, processed_at, admin_note').order('requested_at', { ascending: false }).limit(100),
         supabase.functions.invoke('admin-subscription-revenue'),
       ]);
@@ -552,6 +555,12 @@ function AppContent() {
       applyResult('Shop subscriptions', subscriptionsResult, setAdminSubscriptions);
       applyResult('Seller wallet', walletResult, setAdminWallet);
       applyResult('Payout requests', payoutsResult, setAdminPayoutRequests);
+      if (payoutChannelsResult.error) errors.push('Seller payout channels: ' + payoutChannelsResult.error.message);
+      else {
+        const channels = payoutChannelsResult.data || [];
+        setSellerPayoutChannels(channels);
+        setPayoutChannelInputs(Object.fromEntries(channels.map((channel: any) => [channel.seller_id, channel.cyzora_channel_id])));
+      }
       applyResult('Account deletion requests', deletionRequestsResult, setAdminDeletionRequests);
       if (revenueResult.error) {
         setAdminRevenueError(revenueResult.error.message || 'Could not load subscription revenue.');
@@ -572,6 +581,36 @@ function AppContent() {
       Alert.alert('IMSIYA Admin', e.message || tr('Dashboard-ka maamulka lama soo rari karin.', 'Could not load the admin dashboard.'));
     } finally {
       setAdminLoading(false);
+    }
+  };
+
+  const saveSellerPayoutChannel = async (request: any) => {
+    if (!isAdmin || !session?.user?.id) return;
+    const channelId = String(payoutChannelInputs[request.seller_id] || '').trim();
+    if (!channelId) {
+      Alert.alert('IMSIYA Admin', tr('Geli Cyzora channel ID-ga la xaqiijiyey.', 'Enter the verified Cyzora channel ID.'));
+      return;
+    }
+    try {
+      const phone = String(request.payout_account || '').replace(/[^0-9]/g, '');
+      let normalizedPhone = phone;
+      if (normalizedPhone.startsWith('0')) normalizedPhone = '254' + normalizedPhone.slice(1);
+      if (normalizedPhone.startsWith('7') || normalizedPhone.startsWith('1')) normalizedPhone = '254' + normalizedPhone;
+      if (!/^254[17][0-9]{8}$/.test(normalizedPhone)) throw new Error('Seller M-Pesa number is invalid.');
+      const { error } = await supabase.from('seller_payout_channels').upsert({
+        seller_id: request.seller_id,
+        phone: normalizedPhone,
+        cyzora_channel_id: channelId,
+        status: 'verified',
+        verified_by: session.user.id,
+        verified_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'seller_id' });
+      if (error) throw error;
+      Alert.alert('IMSIYA Admin', tr('Cyzora channel-ka iibiyaha waa la kaydiyey.', 'Seller Cyzora payout channel saved.'));
+      await loadAdminData();
+    } catch (e: any) {
+      Alert.alert('IMSIYA Admin', e.message || tr('Channel-ka lama kaydin karin.', 'Could not save payout channel.'));
     }
   };
 
@@ -2241,6 +2280,33 @@ function AppContent() {
           <Text style={styles.shopStatusText}>Seller ID: {req.seller_id}</Text>
           <Text style={styles.shopStatusText}>{tr('Lambarka M-Pesa:', 'M-Pesa number:')} {req.payout_account || '—'}</Text>
           <Text style={styles.shopStatusText}>{tr('Xaalad:', 'Status:')} {req.status}</Text>
+          {(() => {
+            const savedChannel = sellerPayoutChannels.find((item: any) => item.seller_id === req.seller_id);
+            return savedChannel ? (
+              <Text style={[styles.shopStatusText, { color: '#167343', fontWeight: '800' }]}>
+                {tr('Cyzora channel waa la diiwaangeliyey:', 'Cyzora channel registered:')} {savedChannel.cyzora_channel_id}
+              </Text>
+            ) : (
+              <Text style={[styles.shopStatusText, { color: '#9A5A13' }]}>
+                {tr('Weli lama diiwaangelin Cyzora channel.', 'No verified Cyzora channel registered yet.')}
+              </Text>
+            );
+          })()}
+          {req.status === 'pending' ? (
+            <View style={{ marginTop: 10 }}>
+              <Text style={styles.label}>{tr('Cyzora verified channel ID', 'Verified Cyzora channel ID')}</Text>
+              <TextInput
+                style={styles.input}
+                value={payoutChannelInputs[req.seller_id] || ''}
+                onChangeText={(value) => setPayoutChannelInputs(current => ({ ...current, [req.seller_id]: value }))}
+                placeholder="ch_..."
+                autoCapitalize="none"
+              />
+              <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => saveSellerPayoutChannel(req)}>
+                <Text style={styles.secondaryButtonText}>{tr('Kaydi channel-ka iibiyaha', 'Save seller payout channel')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
           {req.admin_note ? <Text style={styles.shopStatusText}>{req.admin_note}</Text> : null}
           {req.status === 'pending' ? <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity style={[styles.secondaryButton, { flex: 1 }]} onPress={() => updatePayoutRequestStatus(req.id, 'rejected')}><Text style={styles.secondaryButtonText}>{tr('Diid codsiga', 'Reject request')}</Text></TouchableOpacity>
