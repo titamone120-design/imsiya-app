@@ -1731,7 +1731,16 @@ function AppContent() {
     }
   };
 
-  const renderSellerWallet = () => (
+  const renderSellerWallet = () => {
+    const walletGrossBalance = Number(sellerWallet?.balance || 0);
+    const walletPendingAmount = payoutRequests
+      .filter((request: any) => request.status === 'pending' || request.status === 'processing')
+      .reduce((sum: number, request: any) => sum + Number(request.amount || 0), 0);
+    const walletAvailableBalance = Math.max(0, walletGrossBalance - walletPendingAmount);
+    const walletRecentPaidAmount = payoutRequests
+      .filter((request: any) => request.status === 'paid')
+      .reduce((sum: number, request: any) => sum + Number(request.amount || 0), 0);
+    return (
     <View style={styles.walletScreen}>
       <View style={styles.walletTopRow}>
         <View>
@@ -1750,8 +1759,8 @@ function AppContent() {
         </View>
         {walletLoading ? <ActivityIndicator size="large" color="#FFFFFF" /> : (
           <>
-            <Text style={styles.walletBalance}>{money(Number(sellerWallet?.balance || 0), language)}</Text>
-            <Text style={styles.walletHeroNote}>{tr("100% lacagta iibka la xaqiijiyey adigaa leh.", "You keep 100% of your verified sales.")}</Text>
+            <Text style={styles.walletBalance}>{money(walletAvailableBalance, language)}</Text>
+            <Text style={styles.walletHeroNote}>{tr("Lacagta hadda diyaar kuu ah inaad kala baxdo.", "Available balance you can withdraw now.")}</Text>
             <Text style={styles.walletUpdated}>{tr("La cusboonaysiiyey:", "Last updated:")} {sellerWallet?.updated_at ? new Date(sellerWallet.updated_at).toLocaleString() : '—'}</Text>
           </>
         )}
@@ -1759,6 +1768,17 @@ function AppContent() {
           {walletLoading ? <ActivityIndicator size="small" color="#4D376B" /> : <Text style={styles.walletRefreshIcon}>↻</Text>}
           <Text style={styles.walletRefreshText}>{tr("Cusboonaysii wallet-ka", "Refresh wallet")}</Text>
         </TouchableOpacity>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 22 }}>
+        <View style={{ flex: 1, backgroundColor: '#FFF7E8', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#F1E2C5' }}>
+          <Text style={{ color: '#805B20', fontSize: 11, fontWeight: '800' }}>{tr("Lacag sugaysa", "Pending withdrawal")}</Text>
+          <Text style={{ color: '#5B4322', fontSize: 18, fontWeight: '900', marginTop: 6 }}>{money(walletPendingAmount, language)}</Text>
+        </View>
+        <View style={{ flex: 1, backgroundColor: '#F0F7F2', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#D7E9DC' }}>
+          <Text style={{ color: '#28633D', fontSize: 11, fontWeight: '800' }}>{tr("La bixiyey (codsiyada dhowaan)", "Paid (recent requests)")}</Text>
+          <Text style={{ color: '#245638', fontSize: 18, fontWeight: '900', marginTop: 6 }}>{money(walletRecentPaidAmount, language)}</Text>
+        </View>
       </View>
 
       <View style={styles.walletSection}>
@@ -1788,9 +1808,9 @@ function AppContent() {
 
       <View style={styles.walletPayoutCard}>
         <Text style={styles.walletSectionTitle}>{tr("Codso lacag-bixin", "Request a payout")}</Text>
-        <Text style={styles.walletMuted}>{tr("Markaad Withdraw riixdo, Cyzora ayaa lacagta si toos ah ugu diraysa lambarkaaga M-Pesa. Wallet-ka waxaa laga jarayaa marka Cyzora xaqiijiso.", "When you tap Withdraw, Cyzora sends the money directly to your M-Pesa number. Your wallet is deducted after Cyzora confirms the payout.")}</Text>
+        <Text style={styles.walletMuted}>{tr("Markaad codsato lacag-bixin, codsigaaga marka hore admin-ka IMSIYA ayaa ansixinaya. Lacagta sugaysa lagama bixin karo mar labaad.", "Your withdrawal request is first reviewed by IMSIYA admin. Pending funds cannot be withdrawn a second time.")}</Text>
         <Text style={styles.walletFieldLabel}>{tr("Lacagta (KSh)", "Amount (KSh)")}</Text>
-        <Text style={styles.walletMuted}>{tr("Ugu yaraan KSh 30. Codsiyada sugaya waxay xannibayaan lacagtaas ilaa la bixiyo ama la diido.", "Minimum KSh 30. Pending requests reserve that amount until paid or rejected.")}</Text>
+        <Text style={styles.walletMuted}>{tr("Ugu yaraan KSh 30. Lacagta codsiyada sugaya horay ayaa looga jaray Available Balance-ka.", "Minimum KSh 30. Pending requests are already deducted from your available balance.")}</Text>
         <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} value={payoutAmount} onChangeText={setPayoutAmount} />
         <Text style={styles.walletFieldLabel}>{tr("Habka lacag-bixinta", "Payout method")}</Text>
         <View style={styles.walletMethodSelected}>
@@ -1817,7 +1837,7 @@ function AppContent() {
         ) : null}
         <View style={styles.walletComingSoon}>
           <Text style={styles.walletComingTitle}>{tr("Lacag-bixin toos ah", "Automatic M-Pesa payout")}</Text>
-          <Text style={styles.walletMuted}>{tr("Cyzora waxay marka hore hubinaysaa hadhaaga IMSIYA iyo khidmadda. Lacagta waxaa la xaqiijinayaa marka M-Pesa gaarto.", "Cyzora checks the IMSIYA balance and fee first. The payout is marked complete only after M-Pesa confirms delivery.")}</Text>
+          <Text style={styles.walletMuted}>{tr("Codsigaaga waxaa marka hore eegaya admin-ka IMSIYA. Marka la ansixiyo ayaa lacagta loo diraa M-Pesa.", "Your request is reviewed by IMSIYA admin first. Money is sent to M-Pesa only after approval.")}</Text>
         </View>
         <TouchableOpacity style={[styles.walletSubmitButton, payoutSubmitting && styles.disabledButton]} disabled={payoutSubmitting || walletLoading || payoutPhoneRequest?.status !== 'verified'} onPress={requestSellerPayout}>
           {payoutSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.walletSubmitText}>{tr("Lacagta la bax", "Withdraw to M-Pesa")}</Text>}
@@ -1846,7 +1866,8 @@ function AppContent() {
         ))}
       </View>
     </View>
-  );
+    );
+  };
 
   const renderSellerOrders = () => (
     <View>
