@@ -360,6 +360,8 @@ function AppContent() {
   const [adminPayoutRequests, setAdminPayoutRequests] = useState<any[]>([]);
   const [sellerPayoutChannels, setSellerPayoutChannels] = useState<any[]>([]);
   const [payoutChannelInputs, setPayoutChannelInputs] = useState<Record<string, string>>({});
+  const [payoutPhoneRequest, setPayoutPhoneRequest] = useState<any | null>(null);
+  const [adminPayoutPhoneRequests, setAdminPayoutPhoneRequests] = useState<any[]>([]);
   const [adminDeletionRequests, setAdminDeletionRequests] = useState<any[]>([]);
 
   const [categoryRows, setCategoryRows] = useState<Category[]>([]);
@@ -528,7 +530,7 @@ function AppContent() {
     try {
       // Load each dashboard section independently. A missing/denied table must
       // not hide valid seller applications or the rest of the admin dashboard.
-      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, deletionRequestsResult, revenueResult] = await Promise.all([
+      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, payoutPhoneRequestsResult, deletionRequestsResult, revenueResult] = await Promise.all([
         // Include approved applications too, so an application does not disappear
         // from the dashboard immediately after approval.
         supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').order('created_at', { ascending: false }).limit(100),
@@ -537,6 +539,7 @@ function AppContent() {
         supabase.from('wallet_transactions').select('id, seller_id, amount, transaction_type, description, order_id, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('payout_requests').select('id, seller_id, amount, status, payout_method, payout_account, created_at, processed_at, admin_note').order('created_at', { ascending: false }).limit(100),
         supabase.from('seller_payout_channels').select('seller_id, phone, cyzora_channel_id, status, verified_at'),
+        supabase.from('seller_payout_phone_requests').select('seller_id, phone, status, admin_note, submitted_at').order('submitted_at', { ascending: false }).limit(100),
         supabase.from('account_deletion_requests').select('id, requester_id, requester_email, status, requested_at, processed_at, admin_note').order('requested_at', { ascending: false }).limit(100),
         supabase.functions.invoke('admin-subscription-revenue'),
       ]);
@@ -561,6 +564,7 @@ function AppContent() {
         setSellerPayoutChannels(channels);
         setPayoutChannelInputs(Object.fromEntries(channels.map((channel: any) => [channel.seller_id, channel.cyzora_channel_id])));
       }
+      applyResult('Seller payout phone requests', payoutPhoneRequestsResult, setAdminPayoutPhoneRequests);
       applyResult('Account deletion requests', deletionRequestsResult, setAdminDeletionRequests);
       if (revenueResult.error) {
         setAdminRevenueError(revenueResult.error.message || 'Could not load subscription revenue.');
@@ -592,7 +596,7 @@ function AppContent() {
       return;
     }
     try {
-      const phone = String(request.payout_account || '').replace(/[^0-9]/g, '');
+      const phone = String(request.phone || request.payout_account || '').replace(/[^0-9]/g, '');
       let normalizedPhone = phone;
       if (normalizedPhone.startsWith('0')) normalizedPhone = '254' + normalizedPhone.slice(1);
       if (normalizedPhone.startsWith('7') || normalizedPhone.startsWith('1')) normalizedPhone = '254' + normalizedPhone;
@@ -741,14 +745,18 @@ function AppContent() {
     if (!session?.user?.id) return;
     setWalletLoading(true);
     try {
-      const [walletResult, transactionsResult, payoutsResult] = await Promise.all([
+      const [walletResult, transactionsResult, payoutsResult, payoutPhoneResult] = await Promise.all([
         supabase.from('seller_wallets').select('id, seller_id, balance, updated_at').eq('seller_id', session.user.id).maybeSingle(),
         supabase.from('wallet_transactions').select('id, amount, transaction_type, description, order_id, created_at').eq('seller_id', session.user.id).order('created_at', { ascending: false }).limit(50),
         supabase.from('payout_requests').select('id, amount, status, payout_method, payout_account, cyzora_payout_id, payout_fee, payout_wallet, created_at, processed_at, admin_note').eq('seller_id', session.user.id).order('created_at', { ascending: false }).limit(30),
+        supabase.from('seller_payout_phone_requests').select('seller_id, phone, status, admin_note, submitted_at').eq('seller_id', session.user.id).maybeSingle(),
       ]);
       if (walletResult.error) throw walletResult.error;
       if (transactionsResult.error) throw transactionsResult.error;
       if (payoutsResult.error) throw payoutsResult.error;
+      if (payoutPhoneResult.error) throw payoutPhoneResult.error;
+      setPayoutPhoneRequest(payoutPhoneResult.data || null);
+      if (payoutPhoneResult.data?.phone) setPayoutAccount(payoutPhoneResult.data.phone);
       setSellerWallet(walletResult.data || { balance: 0 });
       setSellerWalletTransactions(transactionsResult.data || []);
       setPayoutRequests(payoutsResult.data || []);
@@ -756,6 +764,37 @@ function AppContent() {
       Alert.alert('IMSIYA Wallet', e.message || tr('Wallet-ka lama soo qaadi karin.', 'Could not load wallet.'));
     } finally {
       setWalletLoading(false);
+    }
+  };
+
+  const saveSellerPayoutPhone = async () => {
+    if (!session?.user?.id) return;
+    const digits = String(payoutAccount || '').replace(/[^0-9]/g, '');
+    let phone = digits;
+    if (phone.startsWith('0')) phone = '254' + phone.slice(1);
+    if (phone.startsWith('7') || phone.startsWith('1')) phone = '254' + phone;
+    if (!/^254[17][0-9]{8}$/.test(phone)) {
+      Alert.alert('IMSIYA Wallet', tr('Geli lambar M-Pesa oo sax ah.', 'Enter a valid M-Pesa phone number.'));
+      return;
+    }
+    setPayoutSubmitting(true);
+    try {
+      const { data, error } = await supabase.from('seller_payout_phone_requests').upsert({
+        seller_id: session.user.id,
+        phone,
+        status: 'pending',
+        admin_note: null,
+        submitted_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'seller_id' }).select('seller_id, phone, status, submitted_at').single();
+      if (error) throw error;
+      setPayoutPhoneRequest(data);
+      setPayoutAccount(phone);
+      Alert.alert('IMSIYA Wallet', tr('Lambarka waa la gudbiyey. Admin ayaa xaqiijinaya.', 'Your number was submitted. An admin will verify it.'));
+    } catch (e: any) {
+      Alert.alert('IMSIYA Wallet', e.message || tr('Lambarka lama kaydin karin.', 'Could not save your number.'));
+    } finally {
+      setPayoutSubmitting(false);
     }
   };
 
@@ -1762,8 +1801,20 @@ function AppContent() {
           </View>
           <Text style={styles.walletMethodCheck}>✓</Text>
         </View>
-        <Text style={styles.walletFieldLabel}>{tr("Lambarka M-Pesa", "M-Pesa phone number")}</Text>
-        <TextInput style={[styles.input, styles.walletInput]} keyboardType="phone-pad" placeholder="07... ama 254..." value={payoutAccount} onChangeText={setPayoutAccount} />
+        <Text style={styles.walletFieldLabel}>{tr("Lambarkaaga M-Pesa", "Your M-Pesa phone number")}</Text>
+        <TextInput style={[styles.input, styles.walletInput]} keyboardType="phone-pad" placeholder="07... ama 254..." value={payoutAccount} onChangeText={setPayoutAccount} editable={payoutPhoneRequest?.status !== 'verified'} />
+        {payoutPhoneRequest?.status === 'verified' ? (
+          <Text style={[styles.walletMuted, { color: '#167343', fontWeight: '800' }]}>{tr("✓ Lambarka waa la xaqiijiyey.", "✓ Phone number verified.")}</Text>
+        ) : payoutPhoneRequest?.status === 'pending' ? (
+          <Text style={[styles.walletMuted, { color: '#9A5A13', fontWeight: '800' }]}>{tr("Lambarkaagu wuxuu sugayaa xaqiijinta admin-ka.", "Your number is waiting for admin verification.")}</Text>
+        ) : (
+          <Text style={styles.walletMuted}>{tr("Geli lambarkaaga, kadib u dir admin-ka si loo xaqiijiyo.", "Enter your number and submit it for admin verification.")}</Text>
+        )}
+        {payoutPhoneRequest?.status !== 'verified' ? (
+          <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={saveSellerPayoutPhone} disabled={payoutSubmitting}>
+            <Text style={styles.secondaryButtonText}>{payoutSubmitting ? tr("Waa la kaydinayaa...", "Saving...") : tr("Kaydi oo xaqiijin u dir", "Save number and request verification")}</Text>
+          </TouchableOpacity>
+        ) : null}
         <View style={styles.walletComingSoon}>
           <Text style={styles.walletComingTitle}>{tr("Lacag-bixin toos ah", "Automatic M-Pesa payout")}</Text>
           <Text style={styles.walletMuted}>{tr("Cyzora waxay marka hore hubinaysaa hadhaaga IMSIYA iyo khidmadda. Lacagta waxaa la xaqiijinayaa marka M-Pesa gaarto.", "Cyzora checks the IMSIYA balance and fee first. The payout is marked complete only after M-Pesa confirms delivery.")}</Text>
@@ -2270,6 +2321,30 @@ function AppContent() {
           <Text style={styles.shopStatusText}>Shop ID: {sub.shop_id}</Text>
           <Text style={styles.shopStatusText}>{tr('Bilow:', 'Started:')} {sub.started_at ? new Date(sub.started_at).toLocaleDateString() : '—'}</Text>
           <Text style={styles.shopStatusText}>{tr('Dhamaad:', 'Expires:')} {sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : '—'}</Text>
+        </View>
+      ))}
+
+      <Text style={styles.sectionTitle}>{tr("Lambarada M-Pesa ee sugaya xaqiijinta", "Seller M-Pesa Numbers Awaiting Verification")}</Text>
+      {adminPayoutPhoneRequests.length === 0 ? <Text style={styles.emptyText}>{tr('Ma jiraan lambarro sugaya xaqiijin.', 'No phone numbers awaiting verification.')}</Text> : adminPayoutPhoneRequests.map(request => (
+        <View key={request.seller_id} style={styles.shopStatusCard}>
+          <Text style={styles.shopStatusTitle}>{request.phone}</Text>
+          <Text style={styles.shopStatusText}>Seller ID: {request.seller_id}</Text>
+          <Text style={styles.shopStatusText}>{tr('Xaalad:', 'Status:')} {request.status}</Text>
+          {request.status !== 'verified' ? (
+            <>
+              <Text style={styles.shopStatusText}>{tr('Ku dar lambarkan Payouts-ka Cyzora, xaqiiji, kadib geli channel ID-ga.', 'Add this number in Cyzora Payouts, verify it, then enter its channel ID.')}</Text>
+              <TextInput
+                style={styles.input}
+                value={payoutChannelInputs[request.seller_id] || ''}
+                onChangeText={(value) => setPayoutChannelInputs(current => ({ ...current, [request.seller_id]: value }))}
+                placeholder="Cyzora channel ID"
+                autoCapitalize="none"
+              />
+              <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => saveSellerPayoutChannel(request)}>
+                <Text style={styles.secondaryButtonText}>{tr('Xaqiiji lambarka iyo channel-ka', 'Verify phone and save channel')}</Text>
+              </TouchableOpacity>
+            </>
+          ) : <Text style={[styles.shopStatusText, { color: '#167343', fontWeight: '800' }]}>{tr('Waa la xaqiijiyey.', 'Verified.')}</Text>}
         </View>
       ))}
 
