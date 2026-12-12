@@ -1009,8 +1009,18 @@ function AppContent() {
       if (authError) throw authError;
       if (authData?.session) {
         setSession(authData.session);
-        setScreen('home');
-        setAuthMessage(tr('Iimaylka waa la xaqiijiyey. Ku soo dhowow IMSIYA!', 'Email verified. Welcome to IMSIYA!'));
+        const linkType = params.get('type');
+        if (linkType === 'recovery') {
+          // A password-recovery link must open the new-password form, not the home screen.
+          setPasswordRecoveryMode(true);
+          setPassword('');
+          setAuthMessage('');
+          setScreen('profile');
+        } else {
+          setPasswordRecoveryMode(false);
+          setScreen('home');
+          setAuthMessage(tr('Iimaylka waa la xaqiijiyey. Ku soo dhowow IMSIYA!', 'Email verified. Welcome to IMSIYA!'));
+        }
       }
     } catch (error: any) {
       setAuthMessage(error?.message || tr('Xaqiijinta iimaylka lama dhammaystiri karin.', 'Email verification could not be completed.'));
