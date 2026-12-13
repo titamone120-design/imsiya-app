@@ -1773,7 +1773,12 @@ function AppContent() {
             <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28, zIndex: 2 }}>
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{tr('XAYEYSIIS', 'SPONSORED')}</Text>
               <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{translateSweetName(product.name, language)}</Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900', marginTop: 3 }}>{money(product.price, language)}  ·  {tr('Taabo si aad u iibsatid', 'Tap to shop')} ›</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{money(product.price, language)}</Text>
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12, marginLeft: 8 }}>
+                  <Text style={{ color: '#4D078C', fontSize: 11, fontWeight: '900' }}>{tr('Hadda iibso', 'Shop Now')} ›</Text>
+                </View>
+              </View>
             </View>
           ) : null}
           <View style={styles.promoDots}>
