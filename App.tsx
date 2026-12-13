@@ -1999,7 +1999,7 @@ function AppContent() {
         {walletLoading ? <ActivityIndicator size="large" color="#FFFFFF" /> : (
           <>
             <Text style={styles.walletBalance}>{money(walletAvailableBalance, language)}</Text>
-            <Text style={styles.walletHeroNote}>{tr("Lacagta kuu bannaan.", "Ready to withdraw.")}</Text>
+            <Text style={styles.walletHeroNote}>{payoutPhoneRequest?.status === 'verified' ? tr("Lambarka M-Pesa waa la xaqiijiyey. Lacagta kuu bannaan waad la bixi kartaa.", "Your M-Pesa number is verified. Your available balance is ready for withdrawal.") : payoutPhoneRequest?.status === 'pending' ? tr("Lambarka M-Pesa wuxuu sugayaa xaqiijinta maamulka. Weli lacag lama bixi karo.", "Your M-Pesa number is awaiting admin verification. Withdrawals are not available yet.") : tr("Marka hore kaydi lambarkaaga M-Pesa oo u dir maamulka si loo xaqiijiyo.", "First save your M-Pesa number and submit it for admin verification.")}</Text>
             <Text style={styles.walletUpdated}>{tr("La cusboonaysiiyey:", "Last updated:")} {sellerWallet?.updated_at ? new Date(sellerWallet.updated_at).toLocaleString() : '—'}</Text>
           </>
         )}
