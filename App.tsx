@@ -3284,7 +3284,7 @@ const styles = StyleSheet.create({
   profileAction: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E9E2F1', borderRadius: 18, padding: 16, marginBottom: 10 },
   profileActionText: { color: '#4D376B', fontWeight: '800', fontSize: 16 },
   productCard: {
-    width: '48.5%',
+    width: '31.8%',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 6,
@@ -3295,12 +3295,12 @@ const styles = StyleSheet.create({
   },
   productImage: {
     width: '100%',
-    height: 78,
+    height: 82,
     borderRadius: 9,
     backgroundColor: '#F3EDF8',
   },
   imagePlaceholder: {
-    height: 78,
+    height: 82,
     borderRadius: 10,
     backgroundColor: '#F3EDF8',
     justifyContent: 'center',
@@ -3312,26 +3312,26 @@ const styles = StyleSheet.create({
   productName: {
     color: '#30283A',
     fontWeight: '800',
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 11,
+    lineHeight: 14,
     marginTop: 4,
   },
   productCategory: {
     color: '#756B80',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '500',
     marginTop: 2,
   },
   productPrice: {
     color: '#4D376B',
     fontWeight: '800',
-    fontSize: 12,
+    fontSize: 11,
     marginTop: 4,
   },
   stockText: {
     color: '#766D82',
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 9,
+    lineHeight: 12,
     marginTop: 2,
   },
   emptyText: {
