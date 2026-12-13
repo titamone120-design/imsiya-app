@@ -408,6 +408,11 @@ function AppContent() {
   const [adminAdProducts, setAdminAdProducts] = useState<any[]>([]);
   const [activeAdvertisements, setActiveAdvertisements] = useState<any[]>([]);
   const [activeAdvertisementIndex, setActiveAdvertisementIndex] = useState(0);
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setHeroSlideIndex(index => (index + 1) % 3), 4800);
+    return () => clearInterval(timer);
+  }, []);
   const [selectedAdProductId, setSelectedAdProductId] = useState('');
   const [selectedAdDuration, setSelectedAdDuration] = useState(7);
   const [adSaving, setAdSaving] = useState(false);
@@ -1714,25 +1719,22 @@ function AppContent() {
 
       <TouchableOpacity style={styles.favoriteToggle} onPress={() => toggleFavorite(product.id)}><Text style={styles.favoriteToggleText}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
-      <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>
-      <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
+      {!featured && <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>}
+      {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
-      </TouchableOpacity>
-      <Text style={styles.productPrice}>{money(product.price, language)}</Text>
-      <Text style={styles.stockText}>
+      </TouchableOpacity>}
+      <View style={styles.productPriceRow}>
+        <Text numberOfLines={1} style={styles.productPrice}>{money(product.price, language)}</Text>
+        <TouchableOpacity style={[styles.productCartIconButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)} accessibilityLabel={tr("Ku dar cart-ka", "Add to cart")}>
+          <Text style={styles.productCartIconText}>🛒</Text>
+        </TouchableOpacity>
+      </View>
+      {!featured && <Text style={styles.stockText}>
         {product.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${product.stock}` : tr('Waa dhammaatay', 'Out of stock')}
-      </Text>
-
-      <TouchableOpacity
-        style={[
-          styles.productAddButton,
-          product.stock <= 0 && styles.disabledButton,
-        ]}
-        disabled={product.stock <= 0}
-        onPress={() => addToCart(product)}
-      >
+      </Text>}
+      {!featured && <TouchableOpacity style={[styles.productAddButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)}>
         <Text style={styles.productAddButtonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
     </View>
   );
 
@@ -1770,18 +1772,22 @@ function AppContent() {
       })()}
 
       <View style={styles.promoBanner}>
+        <Image source={{ uri: [
+          'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=1200&auto=format&fit=crop&q=85',
+          'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=1200&auto=format&fit=crop&q=85',
+          'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=1200&auto=format&fit=crop&q=85',
+        ][heroSlideIndex] }} style={styles.promoBackgroundImage} resizeMode="cover" />
+        <View style={styles.promoImageShade} />
         <View style={styles.promoCopy}>
-          <Text style={styles.promoEyebrow}>IMSIYA SPECIAL</Text>
-          <Text style={styles.promoTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>{tr("Dalabyo Macaan", "Sweet Deals")}</Text>
-          <Text style={styles.promoSubtitle} numberOfLines={2}>{tr("Soo hel macmacaan aad jeclaan doonto", "Discover sweets you will love")}</Text>
+          <Text style={styles.promoEyebrow}>IMSIYA</Text>
+          <Text style={styles.promoTitle} numberOfLines={3}>{tr("Soo hel macmacaan aad jeclaan doonto", "Discover sweets you will love")}</Text>
           <TouchableOpacity style={styles.promoButton} onPress={() => { setCategory('Dhammaan'); setSearch(''); }}>
-            <Text style={styles.promoButtonText}>{tr("Hadda iibso", "Shop Now")}  →</Text>
+            <Text style={styles.promoButtonText}>{tr("Hadda iibso", "Shop now")}  ›</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.promoArt}>
-          <Text style={styles.promoCakeSlice}>🍰</Text>
+        <View style={styles.promoDots}>
+          {[0, 1, 2].map(index => <TouchableOpacity key={index} onPress={() => setHeroSlideIndex(index)} style={[styles.promoDot, heroSlideIndex === index && styles.promoDotActive]} />)}
         </View>
-        <View style={styles.promoOrb} />
       </View>
 
       <View style={styles.sectionHeader}>
@@ -1812,16 +1818,6 @@ function AppContent() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.productSectionTools}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
-          {['Dhammaan', ...Array.from(new Set([...categories.slice(1), ...categoryRows.map(item => item.name)]))].map(item => (
-            <TouchableOpacity key={item} style={[styles.categoryButton, category === item && styles.categorySelected]} onPress={() => setCategory(item)}>
-              <Text style={[styles.categoryText, category === item && styles.categorySelectedText]} >{translateSweetName(item, language)}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
       {productsLoading ? (
         <ActivityIndicator size="large" color="#6B4AA0" />
       ) : productError ? (
@@ -1830,7 +1826,7 @@ function AppContent() {
         <Text style={styles.emptyText}>{tr("Weli alaab lama helin.", "No products found yet.")}</Text>
       ) : (
         <View style={styles.productGrid}>
-          {filteredProducts.map(product => renderProduct(product))}
+          {filteredProducts.map(product => renderProduct(product, true))}
         </View>
       )}
 
@@ -3284,23 +3280,20 @@ const styles = StyleSheet.create({
   profileAction: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E9E2F1', borderRadius: 18, padding: 16, marginBottom: 10 },
   profileActionText: { color: '#4D376B', fontWeight: '800', fontSize: 16 },
   productCard: {
-    width: '31.8%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 6,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#E9E2F1',
-    elevation: 1,
+    width: '31.8%', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 7, marginBottom: 10,
+    borderWidth: 1, borderColor: '#E9E2F1', elevation: 2,
   },
+  productPriceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 3 },
+  productCartIconButton: { width: 31, height: 31, borderRadius: 16, backgroundColor: '#5B13B8', alignItems: 'center', justifyContent: 'center', marginLeft: 3 },
+  productCartIconText: { color: '#FFFFFF', fontSize: 15 },
   productImage: {
     width: '100%',
-    height: 82,
+    height: 112,
     borderRadius: 9,
     backgroundColor: '#F3EDF8',
   },
   imagePlaceholder: {
-    height: 82,
+    height: 112,
     borderRadius: 10,
     backgroundColor: '#F3EDF8',
     justifyContent: 'center',
@@ -3615,12 +3608,17 @@ const styles = StyleSheet.create({
   searchGlyph: { color: '#4D078C', fontSize: 25, marginRight: 8 },
   searchFilter: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#F3EAF9', alignItems: 'center', justifyContent: 'center' },
   searchFilterText: { color: '#4D078C', fontSize: 22, fontWeight: '800' },
-  promoBanner: { height: 166, minHeight: 166, borderRadius: 23, backgroundColor: '#4D078C', paddingHorizontal: 16, paddingVertical: 13, marginBottom: 20, flexDirection: 'row', overflow: 'hidden', alignItems: 'center', elevation: 3, borderWidth: 0 },
+  promoBanner: { height: 210, minHeight: 210, borderRadius: 24, backgroundColor: '#4D078C', paddingHorizontal: 20, paddingVertical: 18, marginBottom: 20, flexDirection: 'row', overflow: 'hidden', alignItems: 'center', elevation: 4, borderWidth: 0 },
+  promoBackgroundImage: { position: 'absolute', width: '100%', height: '100%', top: 0, left: 0 },
+  promoImageShade: { position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(45, 8, 79, 0.43)' },
+  promoDots: { position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9 },
+  promoDot: { width: 8, height: 8, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.65)' },
+  promoDotActive: { width: 20, backgroundColor: '#FFFFFF' },
   promoCopy: { flex: 1, minWidth: 0, zIndex: 2, paddingRight: 4 },
   promoEyebrow: { color: '#FFC34D', fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: 8 },
-  promoTitle: { color: '#FFFFFF', fontSize: 23, lineHeight: 27, fontWeight: '900', marginBottom: 5, letterSpacing: 0 },
+  promoTitle: { color: '#FFFFFF', fontSize: 27, lineHeight: 31, fontWeight: '900', marginBottom: 13, letterSpacing: 0, maxWidth: 235 },
   promoSubtitle: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '700', marginBottom: 8 },
-  promoButton: { alignSelf: 'flex-start', backgroundColor: '#FFA000', borderRadius: 24, paddingVertical: 10, paddingHorizontal: 16 },
+  promoButton: { alignSelf: 'flex-start', backgroundColor: '#5B13B8', borderRadius: 24, paddingVertical: 11, paddingHorizontal: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
   promoButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
   promoArt: { width: 108, height: 108, borderRadius: 54, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginLeft: 5, zIndex: 1, overflow: 'hidden', padding: 6 },
   promoCakeSlice: { fontSize: 68 },
