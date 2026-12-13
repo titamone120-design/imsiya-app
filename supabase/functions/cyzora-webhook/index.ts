@@ -116,8 +116,14 @@ Deno.serve(async (req: Request) => {
           p_receipt: receipt, p_amount_kes: amountKes,
         });
         if (error) throw error;
+      } else if (typeof metadata.advertisement_payment_id === "string") {
+        const { error } = await admin.rpc("finalize_cyzora_advertisement_payment", {
+          p_payment_id: metadata.advertisement_payment_id, p_charge_id: chargeId, p_reference: accountRef,
+          p_receipt: receipt, p_amount_kes: amountKes,
+        });
+        if (error) throw error;
       } else {
-        throw new Error("Cyzora success event has no IMSIYA order or subscription metadata.");
+        throw new Error("Cyzora success event has no recognized IMSIYA payment metadata.");
       }
     }
 
