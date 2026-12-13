@@ -1780,9 +1780,9 @@ function AppContent() {
         <View style={styles.promoImageShade} />
         <View style={styles.promoCopy}>
           <Text style={styles.promoEyebrow}>IMSIYA</Text>
-          <Text style={styles.promoTitle} numberOfLines={3}>{tr("Soo hel macmacaan aad jeclaan doonto", "Discover sweets you will love")}</Text>
+          <Text style={styles.promoTitle} numberOfLines={3}>Discover sweets you will love</Text>
           <TouchableOpacity style={styles.promoButton} onPress={() => { setCategory('Dhammaan'); setSearch(''); }}>
-            <Text style={styles.promoButtonText}>{tr("Hadda iibso", "Shop now")}  ›</Text>
+            <Text style={styles.promoButtonText}>Shop now  ›</Text>
           </TouchableOpacity>
         </View>
         <View style={styles.promoDots}>
