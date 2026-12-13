@@ -125,6 +125,15 @@ Deno.serve(async (req: Request) => {
       } else {
         throw new Error("Cyzora success event has no recognized IMSIYA payment metadata.");
       }
+    } else if (eventType === "charge.failed" || eventType === "charge.expired") {
+      const metadata = event.metadata && typeof event.metadata === "object" ? event.metadata : {};
+      if (typeof metadata.advertisement_payment_id === "string") {
+        const { error } = await admin.from("advertisement_payments")
+          .update({ status: "failed" })
+          .eq("id", metadata.advertisement_payment_id)
+          .eq("status", "pending");
+        if (error) throw error;
+      }
     }
 
     const { error: doneError } = await admin.from("cyzora_webhook_events").update({
