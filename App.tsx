@@ -411,6 +411,13 @@ function AppContent() {
   const [selectedAdProductId, setSelectedAdProductId] = useState('');
   const [selectedAdDuration, setSelectedAdDuration] = useState(7);
   const [adSaving, setAdSaving] = useState(false);
+  const [sellerAdProductId, setSellerAdProductId] = useState('');
+  const [sellerAdDuration, setSellerAdDuration] = useState(7);
+  const [sellerAdPhone, setSellerAdPhone] = useState('');
+  const [sellerAdPaying, setSellerAdPaying] = useState(false);
+  const [sellerAdPayments, setSellerAdPayments] = useState<any[]>([]);
+  const [sellerAdPaymentsLoading, setSellerAdPaymentsLoading] = useState(false);
+  const [adminAdPaymentRequests, setAdminAdPaymentRequests] = useState<any[]>([]);
 
   const [categoryRows, setCategoryRows] = useState<Category[]>([]);
 
@@ -628,7 +635,7 @@ function AppContent() {
     try {
       // Load each dashboard section independently. A missing/denied table must
       // not hide valid seller applications or the rest of the admin dashboard.
-      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, payoutPhoneRequestsResult, deletionRequestsResult, revenueResult, adsResult, adProductsResult] = await Promise.all([
+      const [sellersResult, ordersResult, subscriptionsResult, walletResult, payoutsResult, payoutChannelsResult, payoutPhoneRequestsResult, deletionRequestsResult, revenueResult, adsResult, adProductsResult, adPaymentsResult] = await Promise.all([
         // Include approved applications too, so an application does not disappear
         // from the dashboard immediately after approval.
         supabase.from('seller_profiles').select('id, shop_name, description, approved, created_at').order('created_at', { ascending: false }).limit(100),
@@ -642,6 +649,7 @@ function AppContent() {
         supabase.functions.invoke('admin-subscription-revenue'),
         supabase.from('advertisements').select('id, product_id, seller_id, starts_at, ends_at, duration_days, amount_usd, active').eq('active', true).order('created_at', { ascending: false }),
         supabase.from('products').select('id, seller_id, name, price, image_url, active').eq('active', true).order('created_at', { ascending: false }).limit(200),
+        supabase.from('advertisement_payments').select('id, seller_id, product_id, duration_days, amount_usd, amount_kes, status, phone, mpesa_receipt, paid_at, created_at').in('status', ['paid','pending']).order('created_at', { ascending: false }).limit(100),
       ]);
 
       const errors: string[] = [];
@@ -670,6 +678,8 @@ function AppContent() {
       else setAdminAdvertisements(adsResult.data || []);
       if (adProductsResult.error) errors.push('Advertisement products: ' + adProductsResult.error.message);
       else setAdminAdProducts(adProductsResult.data || []);
+      if (adPaymentsResult.error) errors.push('Advertisement payment requests: ' + adPaymentsResult.error.message);
+      else setAdminAdPaymentRequests(adPaymentsResult.data || []);
       if (revenueResult.error) {
         setAdminRevenueError(revenueResult.error.message || 'Could not load subscription revenue.');
       } else {
@@ -692,7 +702,55 @@ function AppContent() {
     }
   };
 
-  const createAdvertisement = async () => {
+  const loadSellerAdvertisementPayments = async () => {
+    if (!session?.user?.id) return;
+    setSellerAdPaymentsLoading(true);
+    try {
+      const { data, error } = await supabase.from('advertisement_payments').select('id, product_id, duration_days, amount_usd, amount_kes, status, mpesa_receipt, created_at').eq('seller_id', session.user.id).order('created_at', { ascending: false }).limit(20);
+      if (error) throw error;
+      setSellerAdPayments(data || []);
+    } catch (error: any) { Alert.alert('IMSIYA', error.message || tr('Xaaladda lacagta xayeysiiska lama soo qaadi karin.', 'Could not load advertisement payment status.')); }
+    finally { setSellerAdPaymentsLoading(false); }
+  };
+  const startSellerAdvertisementPayment = async () => {
+    if (!session?.user?.id) { Alert.alert('IMSIYA', tr('Marka hore gal akoonka.', 'Please sign in first.')); return; }
+    if (!sellerAdProductId) { Alert.alert('IMSIYA', tr('Dooro badeecadda aad xayeysiinayso.', 'Choose the product you want to advertise.')); return; }
+    if (sellerAdPhone.replace(/[^0-9]/g, '').length < 9) { Alert.alert('IMSIYA', tr('Geli lambarka M-Pesa sax ah.', 'Enter a valid M-Pesa phone number.')); return; }
+    setSellerAdPaying(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('create-cyzora-advertisement-payment', { body: { product_id: sellerAdProductId, duration_days: sellerAdDuration, phone: sellerAdPhone.trim() } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.success || !data?.payment_id) throw new Error(tr('Lacag-bixinta xayeysiiska lama bilaabin.', 'Advertisement payment did not start.'));
+      Alert.alert('IMSIYA', tr('Codsiga M-Pesa waa la diray. Ka eeg telefoonkaaga oo geli PIN-ka. Xayeysiiska lama daabacayo ilaa Cyzora xaqiijiso lacagta, maamulka IMSIYA-na ansixiyo.', 'M-Pesa prompt sent. Check your phone and enter your PIN. Your ad will not be published until Cyzora verifies payment and IMSIYA admin approves it.') + '\nKES ' + Number(data.amount_kes).toLocaleString('en-KE') + ' · $' + Number(data.amount_usd).toFixed(2));
+      setSellerAdProductId('');
+      await loadSellerAdvertisementPayments();
+    } catch (error: any) {
+      let message = error?.message || tr('Lacag-bixinta xayeysiiska lama bilaabi karin.', 'Could not start advertisement payment.');
+      if (error?.context?.status) { try { const response = typeof error.context.clone === 'function' ? error.context.clone() : error.context; const payload = await response.json(); if (payload?.error) message = payload.error; } catch {} }
+      Alert.alert('IMSIYA', message);
+    } finally { setSellerAdPaying(false); }
+  };
+  const publishPaidAdvertisement = async (payment: any) => {
+    if (!isAdmin || payment?.status !== 'paid') return;
+    const product = adminAdProducts.find(item => item.id === payment.product_id);
+    if (!product) { Alert.alert('IMSIYA', tr('Badeecadda codsigan lama helin.', 'The product for this request could not be found.')); return; }
+    if (adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length >= 5) { Alert.alert('IMSIYA', tr('Shanta boos way buuxaan. Sug boos bannaan.', 'All five ad slots are occupied. Wait for a slot to open.')); return; }
+    if (adminAdvertisements.some(ad => ad.seller_id === payment.seller_id && new Date(ad.ends_at) > new Date())) { Alert.alert('IMSIYA', tr('Dukaankan hore ayuu xayeysiis firfircoon u leeyahay.', 'This shop already has an active ad.')); return; }
+    setAdSaving(true);
+    try {
+      const now = new Date();
+      const { error } = await supabase.from('advertisements').insert({ product_id: payment.product_id, seller_id: payment.seller_id, starts_at: now.toISOString(), ends_at: new Date(now.getTime() + Number(payment.duration_days) * 86400000).toISOString(), duration_days: payment.duration_days, amount_usd: payment.amount_usd, active: true, created_by: session?.user?.id, payment_request_id: payment.id });
+      if (error) throw error;
+      const { error: updateError } = await supabase.from('advertisement_payments').update({ status: 'published' }).eq('id', payment.id).eq('status', 'paid');
+      if (updateError) throw updateError;
+      await Promise.all([loadAdminData(), loadAdvertisements()]);
+      Alert.alert('IMSIYA', tr('Lacagta waa la xaqiijiyey, xayeysiiskana waa la daabacay.', 'Payment verified and advertisement published.'));
+    } catch (error: any) { Alert.alert('IMSIYA', error.message || tr('Xayeysiiska lama daabici karin.', 'Could not publish the advertisement.')); }
+    finally { setAdSaving(false); }
+  };
+
+  const createAdvertisement = async () {
     if (!isAdmin || !session?.user?.id) return;
     const product = adminAdProducts.find(item => item.id === selectedAdProductId);
     if (!product) {
@@ -2471,7 +2529,16 @@ function AppContent() {
       </View>
       <View style={[styles.shopStatusCard, { borderColor: '#D8C8E8', borderWidth: 1, marginBottom: 18 }]}>
         <Text style={styles.sectionTitle}>{tr('Xayeysiiska IMSIYA', 'IMSIYA Advertisements')}</Text>
-        <Text style={styles.shopStatusText}>{tr('Ugu badnaan 5 dukaan oo kala duwan. Mid kasta 2 daqiiqo ayuu muuqanayaa. Kaliya geli marka lacagta la helo.', 'Maximum 5 different shops. Each ad displays for 2 minutes. Add only after payment is received.')}</Text>
+        <Text style={styles.shopStatusText}>{tr('Ugu badnaan 5 dukaan oo kala duwan. Mid kasta 2 daqiiqo ayuu muuqanayaa. Lacagta Cyzora marka la xaqiijiyo, maamulka ayaa daabacaya.', 'Maximum 5 different shops. Each ad displays for 2 minutes. Admin publishes after Cyzora verifies payment.')}</Text>
+        <Text style={[styles.shopStatusTitle, { marginTop: 10 }]}>{tr('Codsiyada xayeysiiska ee lacagta la xaqiijiyey', 'Paid advertisement requests')} ({adminAdPaymentRequests.filter(p => p.status === 'paid').length})</Text>
+        {adminAdPaymentRequests.filter(p => p.status === 'paid').map(payment => {
+          const product = adminAdProducts.find(item => item.id === payment.product_id);
+          return <View key={'paid-ad-'+payment.id} style={{ borderTopWidth: 1, borderTopColor: '#EEE7F4', paddingTop: 10, marginTop: 8 }}>
+            <Text style={styles.shopStatusTitle}>{product?.name || 'IMSIYA product'} · ${Number(payment.amount_usd).toFixed(2)}</Text>
+            <Text style={styles.shopStatusText}>{payment.duration_days} {tr('maalmood','days')} · KES {Number(payment.amount_kes).toLocaleString('en-KE')} · {payment.phone} · {payment.mpesa_receipt || 'M-Pesa verified'}</Text>
+            <TouchableOpacity style={[styles.primaryButton, { marginTop: 7 }]} onPress={() => publishPaidAdvertisement(payment)} disabled={adSaving}>{adSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr('Ansixi oo daabac xayeysiiska', 'Approve and publish this paid ad')}</Text>}</TouchableOpacity>
+          </View>;
+        })}
         <Text style={[styles.shopStatusTitle, { marginTop: 10 }]}>{tr('Boosaska firfircoon', 'Active slots')}: {adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length}/5</Text>
         <Text style={[styles.label, { marginTop: 12 }]}>{tr('Dooro badeecadda', 'Choose product')}</Text>
         <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled>
@@ -2726,6 +2793,19 @@ function AppContent() {
             </View>
           )}
 
+          {myShop && (
+            <View style={[styles.myShopPanel, { borderColor: '#D8C8E8', borderWidth: 1 }]}>
+              <View style={styles.myShopSectionHeading}><Text style={styles.myShopSectionIcon}>📣</Text><View style={{ flex: 1 }}><Text style={styles.myShopSectionTitle}>{tr('Xayeysiis lacag leh', 'Paid Product Advertising')}</Text><Text style={styles.myShopHint}>{tr('Dooro badeecad, muddada iyo lambarka M-Pesa. Xayeysiiska waxaa la daabacayaa marka lacagta la xaqiijiyo oo maamulka ansixiyo.', 'Choose a product, duration and M-Pesa number. Your ad is published after payment verification and admin approval.')}</Text></View></View>
+              <Text style={styles.label}>{tr('Dooro badeecadda', 'Choose your product')}</Text>
+              {sellerProducts.length === 0 ? <Text style={styles.myShopHint}>{tr('Marka hore ku dar badeecad dukaankaaga.', 'Add a product to your shop first.')}</Text> : sellerProducts.map(item => <TouchableOpacity key={'seller-ad-'+item.id} onPress={() => setSellerAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: sellerAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#3D2D52', fontWeight: '800' }}>{translateSweetName(item.name, language)}</Text><Text style={styles.myShopHint}>{money(item.price, language)}</Text></TouchableOpacity>)}
+              <Text style={styles.label}>{tr('Muddada xayeysiiska iyo qiimaha', 'Ad duration and price')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{[{days:3,price:2},{days:7,price:5},{days:14,price:8},{days:30,price:15}].map(option => <TouchableOpacity key={'seller-ad-days-'+option.days} onPress={() => setSellerAdDuration(option.days)} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: sellerAdDuration === option.days ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdDuration === option.days ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#4D376B', fontWeight: '900', fontSize: 12 }}>{option.days} {tr('maalmood','days')} · ${option.price}</Text></TouchableOpacity>)}</View>
+              <Text style={styles.label}>{tr('Lambarka M-Pesa', 'M-Pesa phone number')}</Text><TextInput style={styles.input} placeholder="07... ama 254..." value={sellerAdPhone} onChangeText={setSellerAdPhone} keyboardType="phone-pad" />
+              <TouchableOpacity style={[styles.primaryButton, { marginTop: 10 }]} onPress={startSellerAdvertisementPayment} disabled={sellerAdPaying || sellerProducts.length === 0}>{sellerAdPaying ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr('Ku bixi xayeysiiska Cyzora', 'Pay for ad with Cyzora M-Pesa')}</Text>}</TouchableOpacity>
+              <TouchableOpacity style={styles.myShopOutlineButton} onPress={loadSellerAdvertisementPayments} disabled={sellerAdPaymentsLoading}>{sellerAdPaymentsLoading ? <ActivityIndicator color="#4D376B" /> : <Text style={styles.myShopOutlineButtonText}>{tr('Hubi xaaladda lacag-bixinta', 'Refresh payment status')}</Text>}</TouchableOpacity>
+              {sellerAdPayments.map(payment => <View key={payment.id} style={{ borderTopWidth: 1, borderTopColor: '#EEE7F4', paddingTop: 9, marginTop: 9 }}><Text style={styles.myShopProductName}>{tr('Xayeysiis', 'Advertisement')} · {payment.duration_days} {tr('maalmood','days')} · ${Number(payment.amount_usd).toFixed(2)}</Text><Text style={styles.myShopHint}>KES {Number(payment.amount_kes).toLocaleString('en-KE')} · {payment.status === 'paid' ? tr('Lacagta waa la xaqiijiyey; maamulka ayaa ansixinaya.', 'Payment verified; awaiting admin approval.') : payment.status === 'published' ? tr('Xayeysiiska waa la daabacay.', 'Advertisement published.') : payment.status === 'failed' ? tr('Lacag-bixintu way fashilantay.', 'Payment failed.') : tr('Lacag-bixin sugaysa.', 'Payment pending.')}</Text></View>)}
+            </View>
+          )}
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Dalabyada dukaankayga", "Shop Orders")}</Text>
