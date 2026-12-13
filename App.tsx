@@ -1107,6 +1107,7 @@ function AppContent() {
 
       setMyShop(data as Shop | null);
       await loadMySellerProducts();
+      await loadSellerAdvertisementPayments();
 
       if (data) {
         setShopName(data.shop_name || '');
@@ -2540,26 +2541,7 @@ function AppContent() {
           </View>;
         })}
         <Text style={[styles.shopStatusTitle, { marginTop: 10 }]}>{tr('Boosaska firfircoon', 'Active slots')}: {adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length}/5</Text>
-        <Text style={[styles.label, { marginTop: 12 }]}>{tr('Dooro badeecadda', 'Choose product')}</Text>
-        <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled>
-          {adminAdProducts.filter(item => !adminAdvertisements.some(ad => ad.seller_id === item.seller_id && new Date(ad.ends_at) > new Date())).map(item => (
-            <TouchableOpacity key={item.id} onPress={() => setSelectedAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: selectedAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: selectedAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}>
-              <Text style={{ color: '#3D2D52', fontWeight: '800' }}>{item.name}</Text>
-              <Text style={styles.shopStatusText}>KSh {Number(item.price || 0).toLocaleString('en-KE')} · Seller {String(item.seller_id || '').slice(0, 8)}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-        <Text style={[styles.label, { marginTop: 10 }]}>{tr('Muddada iyo lacagta (USD)', 'Duration and price (USD)')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-          {[{ days: 3, price: 2 }, { days: 7, price: 5 }, { days: 14, price: 8 }, { days: 30, price: 15 }].map(option => (
-            <TouchableOpacity key={option.days} onPress={() => setSelectedAdDuration(option.days)} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: selectedAdDuration === option.days ? '#6B4AA0' : '#E7DFF0', backgroundColor: selectedAdDuration === option.days ? '#F3ECFA' : '#FFFFFF' }}>
-              <Text style={{ color: '#4D376B', fontWeight: '900', fontSize: 12 }}>{option.days} {tr('maalmood', 'days')} · ${option.price}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <TouchableOpacity style={[styles.primaryButton, { marginTop: 12, opacity: adSaving || adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length >= 5 ? 0.5 : 1 }]} disabled={adSaving || adminAdvertisements.filter(ad => new Date(ad.ends_at) > new Date()).length >= 5} onPress={createAdvertisement}>
-          {adSaving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{tr('Geli xayeysiiska lacagtiisa la bixiyey', 'Publish paid advertisement')}</Text>}
-        </TouchableOpacity>
+
         {adminAdvertisements.map(ad => {
           const product = adminAdProducts.find(item => item.id === ad.product_id);
           const expired = new Date(ad.ends_at) <= new Date();
