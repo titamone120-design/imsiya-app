@@ -630,7 +630,7 @@ function AppContent() {
     }
     const rotate = setInterval(() => {
       setActiveAdvertisementIndex(current => (current + 1) % activeAdvertisements.length);
-    }, 120000);
+    }, 4800);
     return () => clearInterval(rotate);
   }, [activeAdvertisements.length]);
 
@@ -1756,39 +1756,56 @@ function AppContent() {
         </View>
       </View>
 
-      {activeAdvertisements.length > 0 && (() => {
-        const ad = activeAdvertisements[activeAdvertisementIndex % activeAdvertisements.length];
-        const product = ad.product as Product;
-        return <TouchableOpacity activeOpacity={0.92} onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={{ marginHorizontal: 2, marginTop: 4, marginBottom: 14, padding: 12, borderRadius: 18, backgroundColor: '#F4ECFA', borderWidth: 1, borderColor: '#DCCBEA', flexDirection: 'row', alignItems: 'center', minHeight: 118 }}>
-          {product.image_urls?.[0] || product.image_url ? <Image source={{ uri: product.image_urls?.[0] || product.image_url! }} style={{ width: 104, height: 104, borderRadius: 13, backgroundColor: '#FFFFFF' }} resizeMode="cover" /> : <View style={{ width: 104, height: 104, borderRadius: 13, backgroundColor: '#E8DDF3', alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 38 }}>🍬</Text></View>}
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={{ color: '#8A5AB4', fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>{tr('XAYEYSIIS', 'SPONSORED')}</Text>
-            <Text numberOfLines={2} style={{ color: '#39264E', fontSize: 15, fontWeight: '900', marginTop: 4 }}>{translateSweetName(product.name, language)}</Text>
-            <Text style={{ color: '#6B4AA0', fontSize: 13, fontWeight: '900', marginTop: 5 }}>{money(product.price, language)}</Text>
-            <Text style={{ color: '#6B4AA0', fontSize: 11, fontWeight: '800', marginTop: 5 }}>{tr('Iibso hadda', 'Shop now')} →</Text>
-          </View>
-          <Text style={{ color: '#8A5AB4', fontSize: 11, fontWeight: '800', alignSelf: 'flex-start' }}>{activeAdvertisementIndex + 1}/5</Text>
-        </TouchableOpacity>;
-      })()}
-
-      <View style={styles.promoBanner}>
-        <Image source={{ uri: [
+      {(() => {
+        const ad = activeAdvertisements.length > 0
+          ? activeAdvertisements[activeAdvertisementIndex % activeAdvertisements.length]
+          : null;
+        const product = ad?.product as Product | undefined;
+        const bannerImage = product?.image_urls?.[0] || product?.image_url || [
           'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=1200&auto=format&fit=crop&q=85',
           'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=1200&auto=format&fit=crop&q=85',
           'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=1200&auto=format&fit=crop&q=85',
-        ][heroSlideIndex] }} style={styles.promoBackgroundImage} resizeMode="cover" />
-        <View style={styles.promoImageShade} />
-        <View style={styles.promoCopy}>
-          <Text style={styles.promoEyebrow}>IMSIYA</Text>
-          <Text style={styles.promoTitle} numberOfLines={3}>Discover sweets you will love</Text>
-          <TouchableOpacity style={styles.promoButton} onPress={() => { setCategory('Dhammaan'); setSearch(''); }}>
-            <Text style={styles.promoButtonText}>Shop now  ›</Text>
+        ][heroSlideIndex];
+        const bannerContent = <>
+          <Image source={{ uri: bannerImage }} style={styles.promoBackgroundImage} resizeMode="cover" />
+          <View style={styles.promoImageShade} />
+          {product ? (
+            <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28, zIndex: 2 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{tr('XAYEYSIIS', 'SPONSORED')}</Text>
+              <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{translateSweetName(product.name, language)}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900', marginTop: 3 }}>{money(product.price, language)}  ·  {tr('Taabo si aad u iibsatid', 'Tap to shop')} ›</Text>
+            </View>
+          ) : null}
+          <View style={styles.promoDots}>
+            {(activeAdvertisements.length > 0
+              ? activeAdvertisements.map((_: any, index: number) => index)
+              : [0, 1, 2]
+            ).map((index: number) => (
+              <View key={index} style={[styles.promoDot, (product ? activeAdvertisementIndex : heroSlideIndex) === index && styles.promoDotActive]} />
+            ))}
+          </View>
+        </>;
+        return product ? (
+          <TouchableOpacity
+            activeOpacity={0.92}
+            onPress={() => {
+              setSelectedProduct(product);
+              setSelectedShopContact(null);
+              setScreen('product');
+              void loadShopContactForProduct(product);
+            }}
+            style={styles.promoBanner}
+            accessibilityRole="button"
+            accessibilityLabel={tr('Fur badeecadda xayeysiiska ku jirta', 'Open advertised product')}
+          >
+            {bannerContent}
           </TouchableOpacity>
-        </View>
-        <View style={styles.promoDots}>
-          {[0, 1, 2].map(index => <TouchableOpacity key={index} onPress={() => setHeroSlideIndex(index)} style={[styles.promoDot, heroSlideIndex === index && styles.promoDotActive]} />)}
-        </View>
-      </View>
+        ) : (
+          <View style={styles.promoBanner}>
+            {bannerContent}
+          </View>
+        );
+      })()}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Qaybaha", "Categories")}</Text>
