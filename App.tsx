@@ -750,7 +750,7 @@ function AppContent() {
     finally { setAdSaving(false); }
   };
 
-  const createAdvertisement = async () {
+  const createAdvertisement = async () => {
     if (!isAdmin || !session?.user?.id) return;
     const product = adminAdProducts.find(item => item.id === selectedAdProductId);
     if (!product) {
