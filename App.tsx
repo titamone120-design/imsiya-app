@@ -1706,19 +1706,32 @@ function AppContent() {
 
   const renderProduct = (product: Product, featured = false) => (
     <View key={product.id} style={[styles.productCard, featured && styles.featuredProductCard]}>
-      {(product.image_urls?.[0] || product.image_url) ? (
-        <Image
-          source={{ uri: product.image_urls?.[0] || product.image_url! }}
-          style={styles.productImage}
-        />
-      ) : (
-        <View style={styles.imagePlaceholder}>
-          <Text style={styles.placeholderText}>🍬</Text>
-        </View>
-      )}
+      <TouchableOpacity
+        activeOpacity={0.82}
+        onPress={() => {
+          setSelectedProduct(product);
+          setSelectedShopContact(null);
+          setScreen('product');
+          void loadShopContactForProduct(product);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={tr('Fur faahfaahinta alaabta', 'Open product details')}
+      >
+        {(product.image_urls?.[0] || product.image_url) ? (
+          <Image
+            source={{ uri: product.image_urls?.[0] || product.image_url! }}
+            style={styles.productImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={styles.imagePlaceholder}>
+            <Text style={styles.placeholderText}>🍬</Text>
+          </View>
+        )}
+        <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
+      </TouchableOpacity>
 
       <TouchableOpacity style={styles.favoriteToggle} onPress={() => toggleFavorite(product.id)}><Text style={styles.favoriteToggleText}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
-      <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
       {!featured && <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>}
       {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
@@ -3632,7 +3645,7 @@ const styles = StyleSheet.create({
   searchFilterText: { color: '#4D078C', fontSize: 22, fontWeight: '800' },
   promoBanner: { height: 210, minHeight: 210, borderRadius: 24, backgroundColor: '#4D078C', paddingHorizontal: 20, paddingVertical: 18, marginBottom: 20, flexDirection: 'row', overflow: 'hidden', alignItems: 'center', elevation: 4, borderWidth: 0 },
   promoBackgroundImage: { position: 'absolute', width: '100%', height: '100%', top: 0, left: 0 },
-  promoImageShade: { position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(45, 8, 79, 0.43)' },
+  promoImageShade: { position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(45, 8, 79, 0.16)' },
   promoDots: { position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9 },
   promoDot: { width: 8, height: 8, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.65)' },
   promoDotActive: { width: 20, backgroundColor: '#FFFFFF' },
