@@ -342,7 +342,7 @@ function AppContent() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
-  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards'>('home');
+  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements'>('home');
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -886,6 +886,7 @@ function AppContent() {
         .from('products')
         .select('id, name, price, image_url, image_urls, stock, description, categories(name)')
         .eq('seller_id', session.user.id)
+        .eq('active', true)
         .order('created_at', { ascending: false });
       if (error) throw error;
       setSellerProducts((data || []).map((item: any) => ({
@@ -947,10 +948,11 @@ function AppContent() {
       { text: 'Maya', style: 'cancel' },
       { text: tr('Haa, tirtir', 'Yes, delete'), style: 'destructive', onPress: async () => {
         try {
-          const { error } = await supabase.from('products').update({ active: false }).eq('id', productId).eq('seller_id', session?.user?.id || '');
+          const { data, error } = await supabase.from('products').update({ active: false }).eq('id', productId).eq('seller_id', session?.user?.id || '').select('id').maybeSingle();
           if (error) throw error;
+          if (!data?.id) throw new Error(tr('Alaabta lama helin ama lama tirtiri karin.', 'Product was not found or could not be deleted.'));
           setSellerProducts(current => current.filter(item => item.id !== productId));
-          await loadProducts();
+          await Promise.all([loadMySellerProducts(), loadProducts()]);
           Alert.alert('IMSIYA', tr('Alaabta waa la tirtiray.', 'Product deleted.'));
         } catch (e: any) {
           Alert.alert('IMSIYA', e.message || tr('Alaabta lama tirtiri karin.', 'Could not delete product.'));
@@ -2321,6 +2323,7 @@ function AppContent() {
           <TouchableOpacity style={styles.profileAction} onPress={() => setLanguagePickerOpen(true)}><Text style={styles.profileActionText}>🌐  {tr('Luqadda', 'Language')}: {selectedLanguage[1]} {selectedLanguage[2]}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('favorites')}><Text style={styles.profileActionText}>♥  {tr("Alaabta aan jeclahay", "My Favorites")} ({favoriteIds.length})</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('shop')}><Text style={styles.profileActionText}>🏪  {tr("Dukaankayga iyo iibiyaha", "My Shop and Seller Account")}</Text></TouchableOpacity>
+          <TouchableOpacity style={[styles.profileAction, { borderColor: '#D8C8E8', backgroundColor: '#FBF8FF' }]} onPress={() => { setScreen('advertisements'); void loadMySellerProducts(); void loadSellerAdvertisementPayments(); }}><Text style={styles.profileActionText}>📣  {tr('Xayeysiisyada badeecadaha', 'Product Advertisements')}</Text><Text style={styles.shopStatusText}>{tr('Meel gooni ah oo aad ku dalbato xayeysiis lacag leh.', 'A separate place to request paid product ads.')}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text><Text style={styles.shopStatusText}>{tr('Eeg hadhaaga, dhaqdhaqaaqa iyo lacag-bixinta. Wallet-ku uma baahna inaad alaab geliso.', 'View your balance, activity and withdrawals. You do not need to add products to open your wallet.')}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('orders'); loadMyOrders(); }}><Text style={styles.profileActionText}>📦  {tr("Dalabyadayda", "My Orders")}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('rewards'); loadMonthlyRewards(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🎁  {tr('IMSIYA Rewards — Abaalmarin bille ah', 'IMSIYA Rewards — Monthly Gifts')}  ✨</Text></TouchableOpacity>
@@ -2702,6 +2705,32 @@ function AppContent() {
     </View>
   );
 
+  const renderAdvertisements = () => (
+    <View style={styles.myShopScreen}>
+      <View style={styles.myShopHeader}>
+        <View style={styles.myShopHeaderIcon}><Text style={styles.myShopHeaderEmoji}>📣</Text></View>
+        <View style={styles.myShopHeaderCopy}>
+          <Text style={styles.myShopEyebrow}>{tr('ADEEG GOONI AH', 'SEPARATE SERVICE')}</Text>
+          <Text style={styles.myShopTitle}>{tr('Xayeysiisyada', 'Advertisements')}</Text>
+          <Text style={styles.myShopSubtitle}>{tr('Xayeysiiska badeecaddaadu waa adeeg ka madax-bannaan dukaankaaga.', 'Promote your products separately from your shop management.')}</Text>
+        </View>
+      </View>
+      <View style={[styles.myShopPanel, { borderColor: '#D8C8E8', borderWidth: 1 }]}>
+        <View style={styles.myShopSectionHeading}><Text style={styles.myShopSectionIcon}>📣</Text><View style={{ flex: 1 }}><Text style={styles.myShopSectionTitle}>{tr('Xayeysiis lacag leh', 'Paid Product Advertising')}</Text><Text style={styles.myShopHint}>{tr('Dooro badeecad, muddada iyo lambarka M-Pesa. Xayeysiiska waxaa la daabacayaa marka lacagta la xaqiijiyo oo maamulka ansixiyo.', 'Choose a product, duration and M-Pesa number. Your ad is published after payment verification and admin approval.')}</Text></View></View>
+        <Text style={styles.label}>{tr('Dooro badeecadda', 'Choose your product')}</Text>
+        {sellerProducts.length === 0 ? <Text style={styles.myShopHint}>{tr('Marka hore ku dar badeecad dukaankaaga.', 'Add a product to your shop first.')}</Text> : sellerProducts.map(item => <TouchableOpacity key={'seller-ad-'+item.id} onPress={() => setSellerAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: sellerAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#3D2D52', fontWeight: '800' }}>{translateSweetName(item.name, language)}</Text><Text style={styles.myShopHint}>{money(item.price, language)}</Text></TouchableOpacity>)}
+        <Text style={styles.label}>{tr('Muddada xayeysiiska iyo qiimaha', 'Ad duration and price')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{[{days:3,price:2},{days:7,price:5},{days:14,price:8},{days:30,price:15}].map(option => <TouchableOpacity key={'seller-ad-days-'+option.days} onPress={() => setSellerAdDuration(option.days)} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: sellerAdDuration === option.days ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdDuration === option.days ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#4D376B', fontWeight: '900', fontSize: 12 }}>{option.days} {tr('maalmood','days')} · ${option.price}</Text></TouchableOpacity>)}</View>
+        <Text style={styles.label}>{tr('Lambarka M-Pesa', 'M-Pesa phone number')}</Text>
+        <TextInput style={styles.input} placeholder="07... ama 254..." value={sellerAdPhone} onChangeText={setSellerAdPhone} keyboardType="phone-pad" />
+        <TouchableOpacity style={[styles.primaryButton, { marginTop: 10 }]} onPress={startSellerAdvertisementPayment} disabled={sellerAdPaying || sellerProducts.length === 0}>{sellerAdPaying ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr('Ku bixi xayeysiiska Cyzora', 'Pay for ad with Cyzora M-Pesa')}</Text>}</TouchableOpacity>
+        <TouchableOpacity style={styles.myShopOutlineButton} onPress={loadSellerAdvertisementPayments} disabled={sellerAdPaymentsLoading}>{sellerAdPaymentsLoading ? <ActivityIndicator color="#4D376B" /> : <Text style={styles.myShopOutlineButtonText}>{tr('Hubi xaaladda lacag-bixinta', 'Refresh payment status')}</Text>}</TouchableOpacity>
+        {sellerAdPayments.map(payment => <View key={payment.id} style={{ borderTopWidth: 1, borderTopColor: '#EEE7F4', paddingTop: 9, marginTop: 9 }}><Text style={styles.myShopProductName}>{tr('Xayeysiis', 'Advertisement')} · {payment.duration_days} {tr('maalmood','days')} · ${Number(payment.amount_usd).toFixed(2)}</Text><Text style={styles.myShopHint}>KES {Number(payment.amount_kes).toLocaleString('en-KE')} · {payment.status === 'paid' ? tr('Lacagta waa la xaqiijiyey; maamulka ayaa ansixinaya.', 'Payment verified; awaiting admin approval.') : payment.status === 'published' ? tr('Xayeysiiska waa la daabacay.', 'Advertisement published.') : payment.status === 'failed' ? tr('Lacag-bixintu way fashilantay.', 'Payment failed.') : tr('Lacag-bixin sugaysa.', 'Payment pending.')}</Text></View>)}
+      </View>
+      <TouchableOpacity style={styles.myShopOutlineButton} onPress={() => setScreen('shop')}><Text style={styles.myShopOutlineButtonText}>{tr('← Ku noqo dukaankayga', '← Back to My Shop')}</Text></TouchableOpacity>
+    </View>
+  );
+
   const renderShop = () => (
     <View style={styles.myShopScreen}>
       <View style={styles.myShopHeader}>
@@ -2775,19 +2804,7 @@ function AppContent() {
             </View>
           )}
 
-          {myShop && (
-            <View style={[styles.myShopPanel, { borderColor: '#D8C8E8', borderWidth: 1 }]}>
-              <View style={styles.myShopSectionHeading}><Text style={styles.myShopSectionIcon}>📣</Text><View style={{ flex: 1 }}><Text style={styles.myShopSectionTitle}>{tr('Xayeysiis lacag leh', 'Paid Product Advertising')}</Text><Text style={styles.myShopHint}>{tr('Dooro badeecad, muddada iyo lambarka M-Pesa. Xayeysiiska waxaa la daabacayaa marka lacagta la xaqiijiyo oo maamulka ansixiyo.', 'Choose a product, duration and M-Pesa number. Your ad is published after payment verification and admin approval.')}</Text></View></View>
-              <Text style={styles.label}>{tr('Dooro badeecadda', 'Choose your product')}</Text>
-              {sellerProducts.length === 0 ? <Text style={styles.myShopHint}>{tr('Marka hore ku dar badeecad dukaankaaga.', 'Add a product to your shop first.')}</Text> : sellerProducts.map(item => <TouchableOpacity key={'seller-ad-'+item.id} onPress={() => setSellerAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: sellerAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#3D2D52', fontWeight: '800' }}>{translateSweetName(item.name, language)}</Text><Text style={styles.myShopHint}>{money(item.price, language)}</Text></TouchableOpacity>)}
-              <Text style={styles.label}>{tr('Muddada xayeysiiska iyo qiimaha', 'Ad duration and price')}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{[{days:3,price:2},{days:7,price:5},{days:14,price:8},{days:30,price:15}].map(option => <TouchableOpacity key={'seller-ad-days-'+option.days} onPress={() => setSellerAdDuration(option.days)} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: sellerAdDuration === option.days ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdDuration === option.days ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#4D376B', fontWeight: '900', fontSize: 12 }}>{option.days} {tr('maalmood','days')} · ${option.price}</Text></TouchableOpacity>)}</View>
-              <Text style={styles.label}>{tr('Lambarka M-Pesa', 'M-Pesa phone number')}</Text><TextInput style={styles.input} placeholder="07... ama 254..." value={sellerAdPhone} onChangeText={setSellerAdPhone} keyboardType="phone-pad" />
-              <TouchableOpacity style={[styles.primaryButton, { marginTop: 10 }]} onPress={startSellerAdvertisementPayment} disabled={sellerAdPaying || sellerProducts.length === 0}>{sellerAdPaying ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tr('Ku bixi xayeysiiska Cyzora', 'Pay for ad with Cyzora M-Pesa')}</Text>}</TouchableOpacity>
-              <TouchableOpacity style={styles.myShopOutlineButton} onPress={loadSellerAdvertisementPayments} disabled={sellerAdPaymentsLoading}>{sellerAdPaymentsLoading ? <ActivityIndicator color="#4D376B" /> : <Text style={styles.myShopOutlineButtonText}>{tr('Hubi xaaladda lacag-bixinta', 'Refresh payment status')}</Text>}</TouchableOpacity>
-              {sellerAdPayments.map(payment => <View key={payment.id} style={{ borderTopWidth: 1, borderTopColor: '#EEE7F4', paddingTop: 9, marginTop: 9 }}><Text style={styles.myShopProductName}>{tr('Xayeysiis', 'Advertisement')} · {payment.duration_days} {tr('maalmood','days')} · ${Number(payment.amount_usd).toFixed(2)}</Text><Text style={styles.myShopHint}>KES {Number(payment.amount_kes).toLocaleString('en-KE')} · {payment.status === 'paid' ? tr('Lacagta waa la xaqiijiyey; maamulka ayaa ansixinaya.', 'Payment verified; awaiting admin approval.') : payment.status === 'published' ? tr('Xayeysiiska waa la daabacay.', 'Advertisement published.') : payment.status === 'failed' ? tr('Lacag-bixintu way fashilantay.', 'Payment failed.') : tr('Lacag-bixin sugaysa.', 'Payment pending.')}</Text></View>)}
-            </View>
-          )}
+
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Dalabyada dukaankayga", "Shop Orders")}</Text>
@@ -2932,6 +2949,7 @@ function AppContent() {
         {screen === 'home' && renderHome()}
         {screen === 'cart' && renderCart()}
         {screen === 'shop' && renderShop()}
+        {screen === 'advertisements' && renderAdvertisements()}
         {screen === 'admin' && isAdmin && renderAdmin()}
         {screen === 'profile' && renderProfile()}
         {screen === 'favorites' && renderFavorites()}
