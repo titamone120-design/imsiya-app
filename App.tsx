@@ -2300,7 +2300,7 @@ function AppContent() {
               <View style={styles.authOrLine} />
             </View>
             <TouchableOpacity style={[styles.googleAuthButton, authLoading && styles.disabledButton]} onPress={signInWithGoogle} disabled={authLoading} accessibilityRole="button">
-              {authLoading ? <ActivityIndicator color="#4D376B" /> : <><Text style={styles.googleLogo}>G</Text><Text style={styles.googleAuthText}>{authMode === 'signup' ? tr('Google ku samee akoon', 'Sign up with Google') : tr('Ku sii wad Google', 'Continue with Google')}</Text></>}
+              {authLoading ? <ActivityIndicator color="#4D376B" /> : <><View style={styles.googleLogoMark}><Text style={styles.googleLogo}>G</Text></View><Text style={styles.googleAuthText}>{authMode === 'signup' ? tr('Google ku samee akoon', 'Sign up with Google') : tr('Ku sii wad Google', 'Continue with Google')}</Text></>}
             </TouchableOpacity>
             <Text style={styles.authBottomText}>{authMode === 'signup' ? tr("Akoon ma leedahay?", "Already have an account?") : tr("Akoon ma lihid?", "Don't have an account?")} <Text style={styles.authBottomLink} onPress={() => setAuthMode(current => current === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? tr("Gal", "Login") : tr("Isdiiwaangeli", "Sign Up")}</Text></Text>
           </View>
@@ -3127,8 +3127,9 @@ const styles = StyleSheet.create({
   authOrRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   authOrLine: { flex: 1, height: 1, backgroundColor: '#DCCFEA' },
   authOrText: { color: '#7A1BB1', fontSize: 13, fontWeight: '800' },
-  googleAuthButton: { minHeight: 54, borderRadius: 15, borderWidth: 1, borderColor: '#D8D4E1', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13, marginBottom: 16, elevation: 1 },
-  googleLogo: { color: '#4285F4', fontSize: 27, fontWeight: '900' },
+  googleAuthButton: { minHeight: 54, borderRadius: 15, borderWidth: 1, borderColor: '#DADCE0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13, marginBottom: 16, elevation: 0 },
+  googleLogoMark: { width: 27, height: 27, borderRadius: 14, borderWidth: 3, borderTopColor: '#EA4335', borderRightColor: '#FBBC05', borderBottomColor: '#34A853', borderLeftColor: '#4285F4', alignItems: 'center', justifyContent: 'center' },
+  googleLogo: { color: '#4285F4', fontSize: 15, fontWeight: '900', lineHeight: 18 },
   googleAuthText: { color: '#30283A', fontSize: 15, fontWeight: '800' },
   authBottomText: { color: '#766D82', textAlign: 'center', fontSize: 13, marginTop: 3 },
   authBottomLink: { color: '#6B4AA0', fontWeight: '900' },
