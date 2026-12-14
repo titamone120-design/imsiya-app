@@ -584,6 +584,14 @@ function AppContent() {
     }
   };
 
+  // Load the first page as soon as the app starts. Previously products were only
+  // fetched from the search/filter control, so Home looked empty until Load more
+  // was pressed (which accidentally fetched page zero).
+  useEffect(() => {
+    void loadCategories();
+    void loadProducts(true);
+  }, []);
+
   const loadAdvertisements = async () => {
     const { data, error } = await supabase
       .from('advertisements')
@@ -2354,7 +2362,7 @@ function AppContent() {
           <TouchableOpacity style={styles.profileAction} onPress={() => setLanguagePickerOpen(true)}><Text style={styles.profileActionText}>🌐  {tr('Luqadda', 'Language')}: {selectedLanguage[1]} {selectedLanguage[2]}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('favorites')}><Text style={styles.profileActionText}>♥  {tr("Alaabta aan jeclahay", "My Favorites")} ({favoriteIds.length})</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('shop')}><Text style={styles.profileActionText}>🏪  {tr("Dukaankayga iyo iibiyaha", "My Shop and Seller Account")}</Text></TouchableOpacity>
-          <TouchableOpacity style={[styles.profileAction, { borderColor: '#D8C8E8', backgroundColor: '#FBF8FF' }]} onPress={() => { setScreen('advertisements'); void loadMySellerProducts(); void loadSellerAdvertisementPayments(); }}><Text style={styles.profileActionText}>📣  {tr('Xayeysiisyada badeecadaha', 'Product Advertisements')}</Text><Text style={styles.shopStatusText}>{tr('Meel gooni ah oo aad ku dalbato xayeysiis lacag leh.', 'A separate place to request paid product ads.')}</Text></TouchableOpacity>
+          <TouchableOpacity style={[styles.profileAction, { borderColor: '#D8C8E8', backgroundColor: '#FBF8FF' }]} onPress={() => { setScreen('advertisements'); void loadMySellerProducts(); void loadSellerAdvertisementPayments(); }}><Text style={styles.profileActionText}>📣  {tr('Xayeysiisyada badeecadaha', 'Product Advertisements')}</Text><Text style={styles.shopStatusText}>{tr('Dooro alaabta aad rabto inaad xayeysiiso si ay macaamiil badan u arkaan.', 'Promote your products to reach more customers.')}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('orders'); loadMyOrders(); }}><Text style={styles.profileActionText}>📦  {tr("Dalabyadayda", "My Orders")}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('rewards'); loadMonthlyRewards(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🎁  {tr('IMSIYA Rewards — Abaalmarin bille ah', 'IMSIYA Rewards — Monthly Gifts')}  ✨</Text></TouchableOpacity>
