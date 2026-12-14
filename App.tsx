@@ -476,6 +476,32 @@ function AppContent() {
     ] as [string, string][]).catch(error => console.log('Local cart/favorites save failed:', error?.message || error));
   }, [cart, favoriteIds, session?.user?.id, localDataReadyForUser]);
 
+  // Load the signed-in user's own shop so seller-only wallet navigation is hidden from customers.
+  useEffect(() => {
+    let active = true;
+    const userId = session?.user?.id;
+    if (!userId) {
+      setMyShop(null);
+      return () => { active = false; };
+    }
+    const loadOwnedShopForAccess = async () => {
+      const { data, error } = await supabase
+        .from('shops')
+        .select('id, shop_name, description, phone, active')
+        .eq('owner_id', userId)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        console.log('Seller access check failed:', error.message);
+        setMyShop(null);
+        return;
+      }
+      setMyShop(data as Shop | null);
+    };
+    void loadOwnedShopForAccess();
+    return () => { active = false; };
+  }, [session?.user?.id]);
+
   // Load the administrator role from the protected public profile row.
   // The previous APK never populated profileRole, so the Admin Dashboard stayed hidden.
   useEffect(() => {
@@ -2075,7 +2101,7 @@ function AppContent() {
             <View style={styles.walletTransactionIcon}><Text style={styles.walletTransactionIconText}>↗</Text></View>
             <View style={styles.walletTransactionInfo}>
               <Text style={styles.walletTransactionTitle}>{tx.transaction_type === "sale" || tx.transaction_type === "Iib" ? tr("Iib", "Sale") : tx.transaction_type || tr("Dhaqdhaqaaq", "Transaction")}</Text>
-              <Text style={styles.walletMuted}>{(() => { const raw = String(tx.description || '').trim(); const normalized = raw.toLocaleLowerCase(); const isSaleDescription = ['lacagta iibka ee dalabka', 'lacagta iibka', 'sales payment', 'order sale payment'].includes(normalized); return isSaleDescription ? tr("Lacagta iibka ee dalabka", "Sales payment") : raw || tr("Lacagta iibka ee dalabka", "Sales payment"); })()}</Text>
+              <Text style={styles.walletMuted}>{(() => { const raw = String(tx.description || '').trim(); const normalized = raw.normalize('NFKC').toLocaleLowerCase(); const transactionType = String(tx.transaction_type || '').trim().toLocaleLowerCase(); const isSaleTransaction = ['sale', 'iib'].includes(transactionType) || ['lacagta iibka ee dalabka', 'lacagta iibka', 'sales payment', 'order sale payment'].includes(normalized); return isSaleTransaction ? tr("Lacagta iibka ee dalabka", "Sales payment") : raw || tr("Dhaqdhaqaaq", "Transaction"); })()}</Text>
               {tx.order_id ? <Text style={styles.walletMuted}>{tr("Dalab:", "Order:")} {String(tx.order_id).slice(0, 12)}</Text> : null}
               <Text style={styles.walletDate}>{tx.created_at ? new Date(tx.created_at).toLocaleString() : '—'}</Text>
             </View>
@@ -2363,7 +2389,7 @@ function AppContent() {
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('favorites')}><Text style={styles.profileActionText}>♥  {tr("Alaabta aan jeclahay", "My Favorites")} ({favoriteIds.length})</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => setScreen('shop')}><Text style={styles.profileActionText}>🏪  {tr("Dukaankayga iyo iibiyaha", "My Shop and Seller Account")}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D8C8E8', backgroundColor: '#FBF8FF' }]} onPress={() => { setScreen('advertisements'); void loadMySellerProducts(); void loadSellerAdvertisementPayments(); }}><Text style={styles.profileActionText}>📣  {tr('Xayeysiisyada badeecadaha', 'Product Advertisements')}</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text></TouchableOpacity>
+          {myShop && <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); void loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text></TouchableOpacity>}
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('orders'); loadMyOrders(); }}><Text style={styles.profileActionText}>📦  {tr("Dalabyadayda", "My Orders")}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('rewards'); loadMonthlyRewards(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🎁  {tr('IMSIYA Rewards — Abaalmarin bille ah', 'IMSIYA Rewards — Monthly Gifts')}  ✨</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('cart'); }}><Text style={styles.profileActionText}>🛒  {tr("Cart-kayga", "My Cart")} ({cart.length})</Text></TouchableOpacity>
@@ -2994,7 +3020,7 @@ function AppContent() {
         {screen === 'favorites' && renderFavorites()}
         {screen === 'orders' && renderOrderHistory()}
         {screen === 'seller-orders' && renderSellerOrders()}
-        {screen === 'wallet' && session && renderSellerWallet()}
+        {screen === 'wallet' && session && myShop && renderSellerWallet()}
         {screen === 'product' && renderProductDetails()}
         {screen === 'rewards' && renderRewards()}
       </ScrollView>
