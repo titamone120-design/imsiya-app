@@ -69,25 +69,38 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          match = re.search(r"(?m)^\\s*release\\s*\\{", source)
+          match = re.search(r"(?m)^\s*release\s*\{", source)
           if not match:
               raise SystemExit("Could not find Android release buildType")
+
           depth = 1
           i = match.end()
           while i < len(source) and depth:
-              if source[i] == "{": depth += 1
-              elif source[i] == "}": depth -= 1
+              if source[i] == "{":
+                  depth += 1
+              elif source[i] == "}":
+                  depth -= 1
               i += 1
+
           block = source[match.start():i]
-          if re.search(r"(?m)^\\s*signingConfig\\s+", block):
-              block = re.sub(r"(?m)^\\s*signingConfig\\s+[^\\n]+", "            signingConfig signingConfigs.debug", block, count=1)
+          if re.search(r"(?m)^\s*signingConfig\s+", block):
+              block = re.sub(
+                  r"(?m)^\s*signingConfig\s+[^\n]+",
+                  "            signingConfig signingConfigs.debug",
+                  block,
+                  count=1,
+              )
           else:
-              block = block.replace("{", "{\\n            signingConfig signingConfigs.debug", 1)
+              block = block.replace(
+                  "{", "{\n            signingConfig signingConfigs.debug", 1
+              )
+
           source = source[:match.start()] + block + source[i:]
           path.write_text(source)
-          print("Release buildType explicitly uses the generated debug signing key.")
+          print("Release APK signing configured.")
           PY
 
       - name: Build standalone release APK with embedded JavaScript bundle
