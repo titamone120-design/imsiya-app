@@ -342,11 +342,7 @@ function AppContent() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
-  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'ai'>('home');
-  const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
-  const [aiInput, setAiInput] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState('');
+  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements'>('home');
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -1789,115 +1785,8 @@ function AppContent() {
     </View>
   );
 
-  const sendImsiyaAIMessage = async () => {
-    const message = aiInput.trim();
-    if (!message || aiLoading) return;
-    if (!session?.access_token) {
-      setAiError(language === 'so' ? 'Fadlan marka hore akoonka gal.' : language === 'sw' ? 'Tafadhali ingia kwanza.' : language === 'ar' ? 'يرجى تسجيل الدخول أولاً.' : 'Please sign in first.');
-      return;
-    }
-    const nextMessages = [...aiMessages, { role: 'user' as const, content: message }];
-    setAiMessages(nextMessages);
-    setAiInput('');
-    setAiError('');
-    setAiLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('imsiya-ai', {
-        body: { message, language, history: aiMessages.slice(-8) },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      if (!data?.answer) throw new Error('No answer returned.');
-      setAiMessages([...nextMessages, { role: 'assistant', content: String(data.answer) }]);
-    } catch (error: any) {
-      let messageText = error?.message || 'IMSIYA AI is temporarily unavailable.';
-      if (error?.context && typeof error.context.clone === 'function') {
-        try {
-          const payload = await error.context.clone().json();
-          if (payload?.error) messageText = payload.error;
-        } catch {}
-      }
-      setAiError(messageText);
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const renderImsiyaAI = () => (
-    <View style={{ paddingBottom: 18 }}>
-      <TouchableOpacity onPress={() => setScreen('home')} style={{ paddingVertical: 10 }}>
-        <Text style={styles.refreshText}>{language === 'so' ? '← Ku noqo Home' : language === 'sw' ? '← Rudi Mwanzo' : language === 'ar' ? '← العودة للرئيسية' : '← Back to Home'}</Text>
-      </TouchableOpacity>
-      <View style={{ backgroundColor: '#F0EAF8', borderRadius: 18, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: '#E3D8F0' }}>
-        <Text style={{ color: '#4D376B', fontSize: 20, fontWeight: '900' }}>✨ IMSIYA AI</Text>
-        <Text style={{ color: '#6E6479', fontSize: 13, marginTop: 5 }}>
-          {language === 'so' ? 'Ku weydii macmacaanka, dalabyada ama sida IMSIYA loo isticmaalo.' : language === 'sw' ? 'Uliza kuhusu vitamu, maagizo au jinsi ya kutumia IMSIYA.' : language === 'ar' ? 'اسأل عن الحلويات والطلبات وكيفية استخدام IMSIYA.' : 'Ask about sweets, orders, or how to use IMSIYA.'}
-        </Text>
-      </View>
-      {aiMessages.length === 0 ? (
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#E9E2F1' }}>
-          <Text style={{ color: '#4D376B', fontWeight: '800', fontSize: 15 }}>
-            {language === 'so' ? 'Salaan! Waxaan ahay kaaliyaha IMSIYA.' : language === 'sw' ? 'Habari! Mimi ni msaidizi wa IMSIYA.' : language === 'ar' ? 'مرحباً! أنا مساعد IMSIYA.' : 'Hello! I am the IMSIYA assistant.'}
-          </Text>
-          <Text style={{ color: '#746B7E', marginTop: 6, lineHeight: 20 }}>
-            {language === 'so' ? 'Waxaan kaa caawin karaa inaad hesho macmacaan ama fahanto app-ka.' : language === 'sw' ? 'Naweza kukusaidia kupata vitamu au kuelewa programu.' : language === 'ar' ? 'يمكنني مساعدتك في العثور على الحلويات أو فهم التطبيق.' : 'I can help you find sweets or understand the app.'}
-          </Text>
-        </View>
-      ) : aiMessages.map((item, index) => (
-        <View key={'imsiya-ai-' + index} style={{ alignSelf: item.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '90%', backgroundColor: item.role === 'user' ? '#6B4AA0' : '#FFFFFF', borderRadius: 16, padding: 12, marginBottom: 10, borderWidth: item.role === 'assistant' ? 1 : 0, borderColor: '#E9E2F1' }}>
-          <Text style={{ color: item.role === 'user' ? '#FFFFFF' : '#342A40', fontSize: 14, lineHeight: 21 }}>{item.content}</Text>
-        </View>
-      ))}
-      {aiLoading && (
-        <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
-          <ActivityIndicator size="small" color="#6B4AA0" />
-          <Text style={{ color: '#6E6479', marginLeft: 8 }}>{language === 'so' ? 'IMSIYA AI way fikiraysaa...' : language === 'sw' ? 'IMSIYA AI inafikiria...' : language === 'ar' ? 'يفكر مساعد IMSIYA...' : 'IMSIYA AI is thinking...'}</Text>
-        </View>
-      )}
-      {!!aiError && <Text style={{ color: '#B42318', marginBottom: 10, fontSize: 13 }}>{aiError}</Text>}
-      <View style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DED5E8', borderRadius: 16, padding: 8 }}>
-        <TextInput
-          value={aiInput}
-          onChangeText={setAiInput}
-          placeholder={language === 'so' ? 'Halkan ku qor su’aashaada...' : language === 'sw' ? 'Andika swali lako hapa...' : language === 'ar' ? 'اكتب سؤالك هنا...' : 'Type your question here...'}
-          placeholderTextColor="#8A8293"
-          multiline
-          maxLength={2000}
-          editable={!aiLoading}
-          style={{ minHeight: 48, maxHeight: 120, paddingHorizontal: 8, paddingVertical: 8, color: '#30283A', textAlignVertical: 'top' }}
-        />
-        <TouchableOpacity
-          onPress={sendImsiyaAIMessage}
-          disabled={!aiInput.trim() || aiLoading}
-          style={{ alignSelf: 'flex-end', backgroundColor: '#6B4AA0', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10, opacity: !aiInput.trim() || aiLoading ? 0.5 : 1 }}
-        >
-          <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{language === 'so' ? 'Dir' : language === 'sw' ? 'Tuma' : language === 'ar' ? 'إرسال' : 'Send'} ➤</Text>
-        </TouchableOpacity>
-      </View>
-      <Text style={{ color: '#8A8293', fontSize: 11, marginTop: 8, textAlign: 'center' }}>
-        {language === 'so' ? 'Ha gelin PIN, furaha sirta ama xogta bangiga.' : language === 'sw' ? 'Usiweke PIN, nenosiri au taarifa za benki.' : language === 'ar' ? 'لا تدخل رقم PIN أو كلمة المرور أو بيانات البنك.' : 'Do not enter PINs, passwords, or bank details.'}
-      </Text>
-    </View>
-  );
-
   const renderHome = () => (
     <>
-      <TouchableOpacity
-        onPress={() => setScreen('ai')}
-        activeOpacity={0.88}
-        style={{ backgroundColor: '#F0EAF8', borderRadius: 18, padding: 15, marginBottom: 14, borderWidth: 1, borderColor: '#E3D8F0', flexDirection: 'row', alignItems: 'center' }}
-      >
-        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: '#6B4AA0', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 22 }}>✦</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: '#4D376B', fontSize: 16, fontWeight: '900' }}>IMSIYA AI</Text>
-          <Text style={{ color: '#6E6479', fontSize: 12, marginTop: 3 }}>
-            {language === 'so' ? 'Kaaliyahaaga macmacaanka iyo dukaanka' : language === 'sw' ? 'Msaidizi wa vitamu na duka lako' : language === 'ar' ? 'مساعدك للحلويات والمتجر' : 'Your sweets and shop assistant'}
-          </Text>
-        </View>
-        <Text style={{ color: '#6B4AA0', fontSize: 22, fontWeight: '900' }}>›</Text>
-      </TouchableOpacity>
       <View style={styles.homeSearchWrap}>
         <View style={styles.homeSearchPill}>
           <Text style={styles.searchGlyph}>⌕</Text>
@@ -3123,7 +3012,6 @@ function AppContent() {
         keyboardShouldPersistTaps="handled"
       >
         {screen === 'home' && renderHome()}
-        {screen === 'ai' && renderImsiyaAI()}
         {screen === 'cart' && renderCart()}
         {screen === 'shop' && renderShop()}
         {screen === 'advertisements' && renderAdvertisements()}
