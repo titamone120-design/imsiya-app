@@ -33,6 +33,7 @@ type Product = {
   category: string;
   description?: string;
   seller_id?: string;
+  shop_name?: string;
 };
 
 type CartItem = Product & {
@@ -585,9 +586,24 @@ function AppContent() {
 
       if (error) throw error;
 
+      const sellerIds = [...new Set((data || []).map((item: any) => item.seller_id).filter(Boolean))];
+      const shopNames = new Map<string, string>();
+      if (sellerIds.length) {
+        const { data: shops, error: shopsError } = await supabase
+          .from('shops')
+          .select('owner_id, shop_name')
+          .in('owner_id', sellerIds)
+          .eq('active', true);
+        if (shopsError) console.warn('Could not load product shop names:', shopsError.message);
+        (shops || []).forEach((shop: any) => {
+          if (shop.owner_id && shop.shop_name) shopNames.set(shop.owner_id, shop.shop_name);
+        });
+      }
+
       const formatted: Product[] = (data || []).map((item: any) => ({
         id: item.id,
         seller_id: item.seller_id,
+        shop_name: item.seller_id ? shopNames.get(item.seller_id) || '' : '',
         name: item.name,
         price: Number(item.price || 0),
         image_url: item.image_url,
@@ -1727,8 +1743,9 @@ function AppContent() {
   };
 
   const filteredProducts = products.filter(product => {
+    const canonicalCategory = (value: string) => translateSweetName(value, 'en').trim().toLocaleLowerCase();
     const matchesCategory =
-      category === 'Dhammaan' || product.category === category;
+      category === 'Dhammaan' || canonicalCategory(product.category) === canonicalCategory(category);
 
     const matchesSearch =
       product.name.toLowerCase().includes(search.toLowerCase());
@@ -1764,6 +1781,7 @@ function AppContent() {
         )}
         <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
       </TouchableOpacity>
+      {!!product.shop_name && <Text numberOfLines={1} style={styles.productShopName}>{product.shop_name}</Text>}
 
       <TouchableOpacity style={styles.favoriteToggle} onPress={() => toggleFavorite(product.id)}><Text style={styles.favoriteToggleText}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       {!featured && <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>}
@@ -3371,6 +3389,7 @@ const styles = StyleSheet.create({
   placeholderText: {
     fontSize: 28,
   },
+  productShopName: { color: '#81778C', fontSize: 11, fontWeight: '700', marginTop: 3, marginBottom: 2 },
   productName: {
     color: '#30283A',
     fontWeight: '800',
