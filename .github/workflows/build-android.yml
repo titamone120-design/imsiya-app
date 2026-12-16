@@ -53,6 +53,27 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Enlarge and center the original IMSIYA icon
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          for filename in ("assets/icon.png", "assets/adaptive-icon.png"):
+              path = Path(filename)
+              image = Image.open(path).convert("RGBA")
+              w, h = image.size
+              scale = 1.18
+              nw, nh = round(w / scale), round(h / scale)
+              left = (w - nw) // 2
+              top = (h - nh) // 2
+              image = image.crop((left, top, left + nw, top + nh))
+              image = image.resize((1024, 1024), Image.Resampling.LANCZOS)
+              image.save(path, format="PNG", optimize=True)
+              print(f"{filename}: enlarged 18%, centered, 1024x1024")
+          PY
+
       - name: Generate native Android project
         env:
           CI: "1"
@@ -105,7 +126,7 @@ jobs:
         run: |
           APK="app/build/outputs/apk/release/IMSIYA.apk"
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'assets/index\.android\.bundle|assets/index\.android\.bundle\.hbc'
+          unzip -l "$APK" | grep -E 'assets/index\\.android\\.bundle|assets/index\\.android\\.bundle\\.hbc'
           echo "Standalone JavaScript bundle is present."
 
       - name: Upload standalone installable APK
