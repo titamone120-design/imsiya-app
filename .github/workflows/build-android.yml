@@ -58,71 +58,52 @@ jobs:
           CI: "1"
         run: npx expo prebuild --platform android
 
-      - name: Sign release APK for Android installation
+      - name: Create Android signing key
         run: |
-          rm -f android/app/debug.keystore
+          rm -f android/app/imsiya-release.keystore
           keytool -genkeypair -v \
-            -keystore android/app/debug.keystore \
+            -keystore android/app/imsiya-release.keystore \
             -storepass android -keypass android \
-            -alias androiddebugkey \
+            -alias imsiya-release \
             -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US" -noprompt
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          path = Path("android/app/build.gradle")
-          source = path.read_text()
-          match = re.search(r"(?m)^\s*release\s*\{", source)
-          if not match:
-              raise SystemExit("Could not find Android release buildType")
-
-          depth = 1
-          i = match.end()
-          while i < len(source) and depth:
-              if source[i] == "{":
-                  depth += 1
-              elif source[i] == "}":
-                  depth -= 1
-              i += 1
-
-          block = source[match.start():i]
-          if re.search(r"(?m)^\s*signingConfig\s+", block):
-              block = re.sub(
-                  r"(?m)^\s*signingConfig\s+[^\n]+",
-                  "            signingConfig signingConfigs.debug",
-                  block,
-                  count=1,
-              )
-          else:
-              block = block.replace(
-                  "{", "{\n            signingConfig signingConfigs.debug", 1
-              )
-
-          source = source[:match.start()] + block + source[i:]
-          path.write_text(source)
-          print("Release APK signing configured.")
-          PY
+            -dname "CN=IMSIYA,O=IMSIYA,C=US" -noprompt
 
       - name: Build standalone release APK with embedded JavaScript bundle
         working-directory: android
         run: |
           for attempt in 1 2 3; do
             if ./gradlew assembleRelease --no-daemon --max-workers=2 --console=plain; then
-              exit 0
+              break
             fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Gradle build attempt $attempt failed; retrying after a short delay."
-              sleep $((attempt * 20))
+            if [ "$attempt" -eq 3 ]; then
+              echo "Android APK build failed after three attempts."
+              exit 1
             fi
+            echo "Gradle build attempt $attempt failed; retrying."
+            sleep $((attempt * 20))
           done
-          echo "Android APK build failed after three attempts."
-          exit 1
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk || test -s app/build/outputs/apk/release/app-release.apk
 
-      - name: Verify JavaScript bundle is packaged in APK
+      - name: Sign and verify Android APK
         working-directory: android
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ ! -s "$APK" ]; then APK="app/build/outputs/apk/release/app-release.apk"; fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" sign \
+            --ks app/imsiya-release.keystore \
+            --ks-key-alias imsiya-release \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out app/build/outputs/apk/release/IMSIYA.apk "$APK"
+          "$APKSIGNER" verify --verbose app/build/outputs/apk/release/IMSIYA.apk
+          echo "Android APK signature verified."
+
+      - name: Verify standalone JavaScript bundle
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/release/IMSIYA.apk"
           test -s "$APK"
           unzip -l "$APK" | grep -E 'assets/index\.android\.bundle|assets/index\.android\.bundle\.hbc'
           echo "Standalone JavaScript bundle is present."
@@ -131,6 +112,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: IMSIYA-Android-Standalone-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/release/IMSIYA.apk
           if-no-files-found: error
           retention-days: 14
