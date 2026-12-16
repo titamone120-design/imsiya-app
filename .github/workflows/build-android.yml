@@ -73,7 +73,7 @@ jobs:
 
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          match = re.search(r"(?m)^\\s*release\\s*\\{", source)
+          match = re.search(r"(?m)^\s*release\s*\{", source)
           if not match:
               raise SystemExit("Could not find Android release buildType")
 
@@ -87,16 +87,16 @@ jobs:
               i += 1
 
           block = source[match.start():i]
-          if re.search(r"(?m)^\\s*signingConfig\\s+", block):
+          if re.search(r"(?m)^\s*signingConfig\s+", block):
               block = re.sub(
-                  r"(?m)^\\s*signingConfig\\s+[^\\n]+",
+                  r"(?m)^\s*signingConfig\s+[^\n]+",
                   "            signingConfig signingConfigs.debug",
                   block,
                   count=1,
               )
           else:
               block = block.replace(
-                  "{", "{\\n            signingConfig signingConfigs.debug", 1
+                  "{", "{\n            signingConfig signingConfigs.debug", 1
               )
 
           source = source[:match.start()] + block + source[i:]
@@ -124,7 +124,7 @@ jobs:
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'assets/index\\.android\\.bundle|assets/index\\.android\\.bundle\\.hbc'
+          unzip -l "$APK" | grep -E 'assets/index\.android\.bundle|assets/index\.android\.bundle\.hbc'
           echo "Standalone JavaScript bundle is present."
 
       - name: Upload standalone installable APK
