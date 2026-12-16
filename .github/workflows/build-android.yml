@@ -126,7 +126,7 @@ jobs:
         run: |
           APK="app/build/outputs/apk/release/IMSIYA.apk"
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'assets/index\\.android\\.bundle|assets/index\\.android\\.bundle\\.hbc'
+          unzip -l "$APK" | grep -F 'index.android.bundle'
           echo "Standalone JavaScript bundle is present."
 
       - name: Upload standalone installable APK
