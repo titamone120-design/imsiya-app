@@ -563,7 +563,7 @@ function AppContent() {
     );
   };
 
-  const loadProducts = async (reset = true) => {
+  const loadProducts = async (reset = true, categoryFilter = category) => {
     const pageSize = 40;
     if (reset) {
       setProductsLoading(true);
@@ -577,13 +577,15 @@ function AppContent() {
     try {
       const page = reset ? 0 : productsPage;
       const from = page * pageSize;
-      const { data, error } = await supabase
+      let query = supabase
         .from('products')
-        .select('id, seller_id, name, price, image_url, image_urls, stock, description, categories(name)')
+        .select(categoryFilter === 'Dhammaan' ? 'id, seller_id, name, price, image_url, image_urls, stock, description, categories(name)' : 'id, seller_id, name, price, image_url, image_urls, stock, description, categories!inner(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
+      const { data, error } = await query;
 
+      if (categoryFilter !== 'Dhammaan') query = query.eq('categories.name', categoryFilter);
       if (error) throw error;
 
       const sellerIds = [...new Set((data || []).map((item: any) => item.seller_id).filter(Boolean))];
@@ -1879,7 +1881,7 @@ function AppContent() {
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Qaybaha", "Categories")}</Text>
-        <TouchableOpacity onPress={() => { setCategory('Dhammaan'); setSearch(''); }}>
+        <TouchableOpacity onPress={() => { setCategory('Dhammaan'); setSearch(''); loadProducts(true, 'Dhammaan'); }}>
           <Text style={styles.seeAllText}>{tr("Dhammaan", "See All")} →</Text>
         </TouchableOpacity>
       </View>
@@ -1891,7 +1893,7 @@ function AppContent() {
           { name: 'Shukulaato', icon: '🍫' },
           { name: 'Macmacaan kale', icon: '🍬', label: tr('Macmacaan kale', 'Other sweets') },
         ].map(item => (
-          <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => setCategory(item.name)}>
+          <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => { setCategory(item.name); loadProducts(true, item.name); }}>
             <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon]}>{item.icon}</Text>
             <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateSweetName(item.name, language)}</Text>
           </TouchableOpacity>
