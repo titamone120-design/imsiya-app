@@ -53,48 +53,6 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Safely resize and center the IMSIYA lettering
-        run: |
-          python3 -m pip install --quiet pillow opencv-python-headless
-          python3 - <<'PY'
-          from PIL import Image
-          from pathlib import Path
-          import cv2
-          import numpy as np
-
-          for filename in ("assets/icon.png", "assets/adaptive-icon.png"):
-              path = Path(filename)
-              image = Image.open(path).convert("RGBA")
-              rgba = np.array(image)
-              rgb = rgba[:, :, :3]
-              # Isolate only the white IMSIYA monogram, leaving the purple artwork intact.
-              spread = rgb.max(axis=2) - rgb.min(axis=2)
-              mask = ((rgb.min(axis=2) > 220) & (spread < 24)).astype(np.uint8) * 255
-              if cv2.countNonZero(mask) == 0:
-                  raise RuntimeError(f"No white monogram found in {filename}")
-
-              # Reconstruct the purple background where the old, oversized letters sit.
-              bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-              background = cv2.inpaint(bgr, mask, 7, cv2.INPAINT_TELEA)
-              background = cv2.cvtColor(background, cv2.COLOR_BGR2RGB)
-
-              # Shrink the complete 'im' mark together and center it with generous safe margins.
-              h, w = mask.shape
-              scale = 0.78
-              matrix = np.array([
-                  [scale, 0, (1 - scale) * w / 2],
-                  [0, scale, (1 - scale) * h / 2]
-              ], dtype=np.float32)
-              small_mask = cv2.warpAffine(mask, matrix, (w, h), flags=cv2.INTER_CUBIC)
-              small_mask = np.clip(small_mask, 0, 255).astype(np.uint8)
-              result = background.copy()
-              result[small_mask > 0] = 255
-
-              out = np.dstack((result, rgba[:, :, 3]))
-              Image.fromarray(out, "RGBA").resize((1024, 1024), Image.Resampling.LANCZOS).save(path, format="PNG", optimize=True)
-              print(f"{filename}: monogram reduced to 78%, centered, 1024x1024")
-          PY
-
       - name: Generate native Android project
         env:
           CI: "1"
