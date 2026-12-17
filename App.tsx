@@ -583,9 +583,8 @@ function AppContent() {
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
-      const { data, error } = await query;
-
       if (categoryFilter !== 'Dhammaan') query = query.eq('categories.name', categoryFilter);
+      const { data, error } = await query;
       if (error) throw error;
 
       const sellerIds = [...new Set((data || []).map((item: any) => item.seller_id).filter(Boolean))];
