@@ -1772,26 +1772,26 @@ function AppContent() {
         {(product.image_urls?.[0] || product.image_url) ? (
           <Image
             source={{ uri: product.image_urls?.[0] || product.image_url! }}
-            style={styles.productImage}
+            style={[styles.productImage, featured && styles.featuredProductImage]}
             resizeMode="cover"
           />
         ) : (
-          <View style={styles.imagePlaceholder}>
+          <View style={[styles.imagePlaceholder, featured && styles.featuredProductImage]}>
             <Text style={styles.placeholderText}>🍬</Text>
           </View>
         )}
-        <Text style={styles.productName}>{translateSweetName(product.name, language)}</Text>
+        <Text numberOfLines={2} style={[styles.productName, featured && styles.featuredProductName]}>{translateSweetName(product.name, language)}</Text>
       </TouchableOpacity>
-      {!!product.shop_name && <Text numberOfLines={1} style={styles.productShopName}>{product.shop_name}</Text>}
+      {!!product.shop_name && <Text numberOfLines={1} style={[styles.productShopName, featured && styles.featuredProductShopName]}>{product.shop_name}</Text>}
 
-      <TouchableOpacity style={styles.favoriteToggle} onPress={() => toggleFavorite(product.id)}><Text style={styles.favoriteToggleText}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
+      <TouchableOpacity style={[styles.favoriteToggle, featured && styles.featuredFavoriteToggle]} onPress={() => toggleFavorite(product.id)}><Text style={[styles.favoriteToggleText, featured && styles.featuredFavoriteToggleText]}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       {!featured && <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>}
       {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>}
-      <View style={styles.productPriceRow}>
-        <Text numberOfLines={1} style={styles.productPrice}>{money(product.price, language)}</Text>
-        <TouchableOpacity style={[styles.productCartIconButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)} accessibilityLabel={tr("Ku dar cart-ka", "Add to cart")}>
+      <View style={[styles.productPriceRow, featured && styles.featuredProductPriceRow]}>
+        <Text numberOfLines={2} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.price, language)}</Text>
+        <TouchableOpacity style={[styles.productCartIconButton, featured && styles.featuredProductCartIconButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)} accessibilityLabel={tr("Ku dar cart-ka", "Add to cart")}>
           <Text style={styles.productCartIconText}>🛒</Text>
         </TouchableOpacity>
       </View>
@@ -3722,7 +3722,16 @@ const styles = StyleSheet.create({
   homeCategoryNameActive: { color: '#6B4AA0' },
   productSectionTools: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
   featuredProductList: { paddingBottom: 6, paddingRight: 4 },
-  featuredProductCard: { width: 164, marginRight: 8, marginBottom: 7 },
+  featuredProductCard: { width: '31.8%', marginRight: 0, marginBottom: 11, padding: 6, borderRadius: 17, borderColor: '#E7DDF0', backgroundColor: '#FFFFFF', elevation: 3, shadowColor: '#4D376B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.10, shadowRadius: 5 },
+  featuredProductImage: { height: 88, borderRadius: 12 },
+  featuredProductName: { fontSize: 12, lineHeight: 15, marginTop: 6, minHeight: 30 },
+  featuredProductShopName: { fontSize: 10, marginTop: 2, marginBottom: 2 },
+  featuredFavoriteToggle: { alignSelf: 'flex-end', paddingHorizontal: 3, paddingVertical: 0 },
+  featuredFavoriteToggleText: { fontSize: 18 },
+  featuredProductPriceRow: { marginTop: 4, alignItems: 'center' },
+  featuredProductPrice: { fontSize: 10, lineHeight: 13, flex: 1, marginTop: 0 },
+  featuredProductCartIconButton: { width: 27, height: 27, borderRadius: 14, marginLeft: 2 },
+
 
   myShopScreen: { paddingBottom: 24 },
   myShopHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#4D376B', borderRadius: 22, padding: 18, marginBottom: 18, borderLeftWidth: 5, borderLeftColor: '#D5A65B', elevation: 3 },
