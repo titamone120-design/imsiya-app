@@ -83,6 +83,7 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
   'Books & Stationery': { en: 'Books & Stationery', so: 'Buugaag iyo qalabka qoraalka', sw: 'Vitabu na vifaa vya kuandikia', ar: 'الكتب والقرطاسية' },
   'Tools & Hardware': { en: 'Tools & Hardware', so: 'Qalabka shaqada iyo dhismaha', sw: 'Zana na vifaa vya ujenzi', ar: 'الأدوات ومستلزمات البناء' },
   'Garden & Outdoor': { en: 'Garden & Outdoor', so: 'Beerta iyo bannaanka', sw: 'Bustani na shughuli za nje', ar: 'الحدائق والهواء الطلق' },
+  'Other Products': { en: 'Other Products', so: 'Badeecooyin kale', sw: 'Bidhaa nyingine', ar: 'منتجات أخرى' },
 };
 
 const translateMarketplaceCategory = (value: string, language: string) => {
