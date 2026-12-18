@@ -68,6 +68,7 @@ const categories = [
   'Books & Stationery',
   'Tools & Hardware',
   'Garden & Outdoor',
+  'Other Products',
 ];
 
 const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
