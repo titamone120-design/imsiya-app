@@ -60,7 +60,42 @@ const categories = [
   'Keeg',
   'Shukulaato',
   'Macmacaan kale',
+  'Fashion & Clothing',
+  'Phones & Electronics',
+  'Shoes & Bags',
+  'Home & Kitchen',
+  'Beauty & Personal Care',
+  'Food & Groceries',
+  'Baby & Kids',
+  'Sports & Outdoors',
+  'Automotive',
+  'Books & Stationery',
+  'Tools & Hardware',
+  'Garden & Outdoor',
 ];
+
+const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
+  'Fashion & Clothing': { en: 'Fashion & Clothing', so: 'Dharka iyo moodada', sw: 'Mitindo na mavazi', ar: 'الأزياء والملابس' },
+  'Phones & Electronics': { en: 'Phones & Electronics', so: 'Telefoonno iyo elektaroonig', sw: 'Simu na vifaa vya elektroniki', ar: 'الهواتف والإلكترونيات' },
+  'Shoes & Bags': { en: 'Shoes & Bags', so: 'Kabo iyo boorsooyin', sw: 'Viatu na mifuko', ar: 'الأحذية والحقائب' },
+  'Home & Kitchen': { en: 'Home & Kitchen', so: 'Guriga iyo jikada', sw: 'Nyumbani na jikoni', ar: 'المنزل والمطبخ' },
+  'Beauty & Personal Care': { en: 'Beauty & Personal Care', so: 'Qurux iyo daryeel qofeed', sw: 'Urembo na huduma binafsi', ar: 'الجمال والعناية الشخصية' },
+  'Food & Groceries': { en: 'Food & Groceries', so: 'Cunto iyo raashin', sw: 'Chakula na bidhaa za dukani', ar: 'الطعام والبقالة' },
+  'Baby & Kids': { en: 'Baby & Kids', so: 'Dhallaanka iyo carruurta', sw: 'Watoto wachanga na watoto', ar: 'الأطفال والرضّع' },
+  'Sports & Outdoors': { en: 'Sports & Outdoors', so: 'Ciyaaraha iyo bannaanka', sw: 'Michezo na shughuli za nje', ar: 'الرياضة والأنشطة الخارجية' },
+  'Automotive': { en: 'Automotive', so: 'Baabuur iyo agabkooda', sw: 'Magari na vifaa vyake', ar: 'السيارات ومستلزماتها' },
+  'Books & Stationery': { en: 'Books & Stationery', so: 'Buugaag iyo qalabka qoraalka', sw: 'Vitabu na vifaa vya kuandikia', ar: 'الكتب والقرطاسية' },
+  'Tools & Hardware': { en: 'Tools & Hardware', so: 'Qalabka shaqada iyo dhismaha', sw: 'Zana na vifaa vya ujenzi', ar: 'الأدوات ومستلزمات البناء' },
+  'Garden & Outdoor': { en: 'Garden & Outdoor', so: 'Beerta iyo bannaanka', sw: 'Bustani na shughuli za nje', ar: 'الحدائق والهواء الطلق' },
+};
+
+const translateMarketplaceCategory = (value: string, language: string) => {
+  const key = Object.keys(MARKETPLACE_CATEGORY_TRANSLATIONS).find(
+    item => item.toLowerCase() === String(value || '').trim().toLowerCase()
+  );
+  if (key) return MARKETPLACE_CATEGORY_TRANSLATIONS[key][language] || key;
+  return translateSweetName(value, language);
+};
 
 
 const SWEET_TERM_TRANSLATIONS: Record<string, string[]> = {
@@ -386,7 +421,7 @@ function AppContent() {
   const [productImages, setProductImages] = useState<string[]>([]);
   const [productImageMimeTypes, setProductImageMimeTypes] = useState<string[]>([]);
   const [productImageUploading, setProductImageUploading] = useState(false);
-  const [productCategory, setProductCategory] = useState('Buskut');
+  const [productCategory, setProductCategory] = useState('Fashion & Clothing');
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
@@ -547,7 +582,8 @@ function AppContent() {
   const loadCategories = async () => {
     const { data, error } = await supabase
       .from('categories')
-      .select('id, name');
+      .select('id, name')
+      .order('name', { ascending: true });
 
     if (error) {
       console.log('Category error:', error.message);
@@ -559,7 +595,7 @@ function AppContent() {
     setProductCategory(current =>
       loadedCategories.some(item => item.name.toLowerCase() === current.toLowerCase())
         ? current
-        : loadedCategories[0]?.name || ''
+        : loadedCategories.find(item => item.name === 'Fashion & Clothing')?.name || loadedCategories[0]?.name || ''
     );
   };
 
@@ -1785,7 +1821,7 @@ function AppContent() {
       {!!product.shop_name && <Text numberOfLines={1} style={[styles.productShopName, featured && styles.featuredProductShopName]}>{product.shop_name}</Text>}
 
       <TouchableOpacity style={[styles.favoriteToggle, featured && styles.featuredFavoriteToggle]} onPress={() => toggleFavorite(product.id)}><Text style={[styles.favoriteToggleText, featured && styles.featuredFavoriteToggleText]}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
-      {!featured && <Text style={styles.productCategory}>{translateSweetName(product.category, language)}</Text>}
+      {!featured && <Text style={styles.productCategory}>{translateMarketplaceCategory(product.category, language)}</Text>}
       {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>}
@@ -1886,15 +1922,27 @@ function AppContent() {
       </View>
       <View style={styles.homeCategoryGrid}>
         {[
+          { name: 'Fashion & Clothing', icon: '👗' },
+          { name: 'Phones & Electronics', icon: '📱' },
+          { name: 'Shoes & Bags', icon: '👟' },
+          { name: 'Home & Kitchen', icon: '🏠' },
+          { name: 'Beauty & Personal Care', icon: '🧴' },
+          { name: 'Food & Groceries', icon: '🛒' },
+          { name: 'Baby & Kids', icon: '🧸' },
+          { name: 'Sports & Outdoors', icon: '⚽' },
+          { name: 'Automotive', icon: '🚗' },
+          { name: 'Books & Stationery', icon: '📚' },
+          { name: 'Tools & Hardware', icon: '🛠️' },
+          { name: 'Garden & Outdoor', icon: '🌱' },
           { name: 'Keeg', icon: '🍰' },
           { name: 'Buskut', icon: '🍪' },
           { name: 'Xalwo', icon: '🍯' },
           { name: 'Shukulaato', icon: '🍫' },
-          { name: 'Macmacaan kale', icon: '🍬', label: tr('Macmacaan kale', 'Other sweets') },
+          { name: 'Macmacaan kale', icon: '🍬' },
         ].map(item => (
           <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => { setCategory(item.name); loadProducts(true, item.name); }}>
             <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon]}>{item.icon}</Text>
-            <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateSweetName(item.name, language)}</Text>
+            <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -2437,7 +2485,7 @@ function AppContent() {
         <TouchableOpacity onPress={() => setScreen('home')}><Text style={styles.refreshText}>{tr('← Ku noqo alaabta', '← Back to Products')}</Text></TouchableOpacity>
         {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <Image key={selectedProduct.id + '-image-' + index} source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10 }} resizeMode="cover" />)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🍬</Text></View>}
         <Text style={styles.sectionTitle}>{translateSweetName(selectedProduct.name, language)}</Text>
-        <Text style={styles.productCategory}>{translateSweetName(selectedProduct.category, language)}</Text>
+        <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
         <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
@@ -2960,7 +3008,7 @@ function AppContent() {
             <View style={styles.categoryChoices}>
               {Array.from(new Set([...categories.slice(1), ...categoryRows.map(item => item.name)])).map(item => (
                 <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => setProductCategory(item)}>
-                  <Text style={[styles.categoryText, productCategory === item && styles.categorySelectedText]}>{translateSweetName(item, language)}</Text>
+                  <Text style={[styles.categoryText, productCategory === item && styles.categorySelectedText]}>{translateMarketplaceCategory(item, language)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
