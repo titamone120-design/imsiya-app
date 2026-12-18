@@ -1871,9 +1871,9 @@ function AppContent() {
           : null;
         const product = ad?.product as Product | undefined;
         const bannerImage = product?.image_urls?.[0] || product?.image_url || [
-          'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=1200&auto=format&fit=crop&q=85',
-          'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=1200&auto=format&fit=crop&q=85',
-          'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=1200&auto=format&fit=crop&q=85',
+          'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1200&auto=format&fit=crop&q=85',
+          'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1200&auto=format&fit=crop&q=85',
+          'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1200&auto=format&fit=crop&q=85',
         ][heroSlideIndex];
         const bannerContent = <>
           <Image source={{ uri: bannerImage }} style={styles.promoBackgroundImage} resizeMode="cover" />
