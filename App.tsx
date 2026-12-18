@@ -553,12 +553,19 @@ function AppContent() {
       try {
         const { data, error } = await supabase
           .from('profiles')
-          .select('role')
+          .select('role, full_name, phone, delivery_county, delivery_town, delivery_address, delivery_notes')
           .eq('id', userId)
           .maybeSingle();
 
         if (!active) return;
         if (error) throw error;
+
+        setDeliveryName(String(data?.full_name || session?.user?.user_metadata?.full_name || ''));
+        setDeliveryPhone(String(data?.phone || ''));
+        setDeliveryCounty(String(data?.delivery_county || ''));
+        setDeliveryTown(String(data?.delivery_town || ''));
+        setDeliveryAddress(String(data?.delivery_address || ''));
+        setDeliveryNotes(String(data?.delivery_notes || ''));
 
         const profileRoleValue = String(data?.role || '').trim().toLowerCase();
         const trustedAppRole = String(session?.user?.app_metadata?.role || '').trim().toLowerCase();
@@ -1999,6 +2006,17 @@ function AppContent() {
     }
     setCheckoutLoading(true);
     try {
+      // Keep the customer's delivery details on their account so checkout can prefill them next time.
+      const { error: profileSaveError } = await supabase.from('profiles').update({
+        full_name: deliveryName.trim(),
+        phone: deliveryPhone.trim(),
+        delivery_county: deliveryCounty.trim(),
+        delivery_town: deliveryTown.trim(),
+        delivery_address: deliveryAddress.trim(),
+        delivery_notes: deliveryNotes.trim() || null,
+      }).eq('id', session.user.id);
+      if (profileSaveError) throw profileSaveError;
+
       const isCyzora = true;
       const { data, error } = await supabase.functions.invoke(
         'create-cyzora-order',
