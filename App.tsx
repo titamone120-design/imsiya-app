@@ -55,11 +55,7 @@ type Category = {
 
 const categories = [
   'Dhammaan',
-  'Buskut',
-  'Xalwo',
-  'Keeg',
-  'Shukulaato',
-  'Macmacaan kale',
+  'All Sweets',
   'Fashion & Clothing',
   'Phones & Electronics',
   'Shoes & Bags',
@@ -133,6 +129,10 @@ const SWEET_TERM_TRANSLATIONS: Record<string, string[]> = {
 
 const translateSweetName = (value: string, language: string) => {
   if (!value) return value;
+  const sweetCategory = String(value).normalize('NFKC').trim().toLocaleLowerCase();
+  if (['all sweets', 'macmacaanka', 'vitamu vyote', 'كل الحلويات'].includes(sweetCategory)) {
+    return ({ en: 'All Sweets', so: 'Macmacaanka', sw: 'Vitamu vyote', ar: 'كل الحلويات' } as Record<string, string>)[language] || 'All Sweets';
+  }
   const normalizedLanguage = String(language || 'en').trim().toLowerCase();
   const terms = SWEET_TERM_TRANSLATIONS[normalizedLanguage] || SWEET_TERM_TRANSLATIONS.en;
   const normalizedValue = value.normalize('NFKC').trim().toLocaleLowerCase();
@@ -1941,11 +1941,7 @@ function AppContent() {
           { name: 'Books & Stationery', icon: '📚' },
           { name: 'Tools & Hardware', icon: '🛠️' },
           { name: 'Garden & Outdoor', icon: '🌱' },
-          { name: 'Keeg', icon: '🍰' },
-          { name: 'Buskut', icon: '🍪' },
-          { name: 'Xalwo', icon: '🍯' },
-          { name: 'Shukulaato', icon: '🍫' },
-          { name: 'Macmacaan kale', icon: '🍬' },
+          { name: 'All Sweets', icon: '🍬' },
         ].map(item => (
           <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => { setCategory(item.name); loadProducts(true, item.name); }}>
             <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon]}>{item.icon}</Text>
@@ -3007,7 +3003,7 @@ function AppContent() {
                 <Text style={styles.myShopHint}>{tr("Geli faahfaahinta alaabtaada.", "Enter the details of your product.")}</Text>
               </View>
             </View>
-            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Buskut'); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
+            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('All Sweets'); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
             <Text style={styles.label}>{tr("Magaca alaabta", "Product Name")}</Text>
             <TextInput style={styles.input} placeholder={tr("Magaca macmacaanka", "Sweet Name")} value={productName} onChangeText={setProductName} />
             <Text style={styles.label}>{tr("Sharaxaadda", "Description")}</Text>
