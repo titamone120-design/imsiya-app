@@ -655,8 +655,8 @@ function AppContent() {
         stock: Number(item.stock || 0),
         description: item.description || '',
         category: Array.isArray(item.categories)
-          ? item.categories[0]?.name || 'Macmacaan kale'
-          : item.categories?.name || 'Macmacaan kale',
+          ? item.categories[0]?.name || 'Other Products'
+          : item.categories?.name || 'Other Products',
       }));
 
       setProducts(current => reset ? formatted : [...current, ...formatted]);
@@ -704,7 +704,7 @@ function AppContent() {
           image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
           stock: Number(item.stock || 0),
           description: item.description || '',
-          category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Macmacaan kale' : item.categories?.name || 'Macmacaan kale',
+          category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Other Products' : item.categories?.name || 'Other Products',
         },
       };
     }).filter(Boolean);
@@ -996,7 +996,7 @@ function AppContent() {
         image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
         stock: Number(item.stock || 0),
         description: item.description || '',
-        category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Macmacaan kale' : item.categories?.name || 'Macmacaan kale',
+        category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Other Products' : item.categories?.name || 'Other Products',
       })));
     } catch (e: any) {
       Alert.alert('IMSIYA', e.message || tr('Alaabta dukaanka lama soo qaadi karin.', 'Could not load shop products.'));
@@ -2967,7 +2967,7 @@ function AppContent() {
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Alaabtayda", "My Products")}</Text>
-              <Text style={styles.myShopHint}>{tr("Maamul macmacaanka aad iibinayso.", "Manage the sweets you are selling.")}</Text>
+              <Text style={styles.myShopHint}>{deliveryTr('Maamul badeecooyinka aad iibinayso.', 'Manage the products you sell.', 'Dhibiti bidhaa unazouza.', 'أدر المنتجات التي تبيعها.')}</Text>
             </View>
             <Text style={styles.myShopSectionIcon}>🍰</Text>
           </View>
