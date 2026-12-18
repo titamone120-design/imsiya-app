@@ -1787,7 +1787,7 @@ function AppContent() {
   };
 
   const filteredProducts = products.filter(product => {
-    const canonicalCategory = (value: string) => translateSweetName(value, 'en').trim().toLocaleLowerCase();
+    const canonicalCategory = (value: string) => translateMarketplaceCategory(value, 'en').trim().toLocaleLowerCase();
     const matchesCategory =
       category === 'Dhammaan' || canonicalCategory(product.category) === canonicalCategory(category);
 
@@ -1820,10 +1820,10 @@ function AppContent() {
           />
         ) : (
           <View style={[styles.imagePlaceholder, featured && styles.featuredProductImage]}>
-            <Text style={styles.placeholderText}>🍬</Text>
+            <Text style={styles.placeholderText}>🛍️</Text>
           </View>
         )}
-        <Text numberOfLines={2} style={[styles.productName, featured && styles.featuredProductName]}>{translateSweetName(product.name, language)}</Text>
+        <Text numberOfLines={2} style={[styles.productName, featured && styles.featuredProductName]}>{product.name}</Text>
       </TouchableOpacity>
       {!!product.shop_name && <Text numberOfLines={1} style={[styles.productShopName, featured && styles.featuredProductShopName]}>{product.shop_name}</Text>}
 
@@ -1854,7 +1854,7 @@ function AppContent() {
           <Text style={styles.searchGlyph}>⌕</Text>
           <TextInput
             style={[styles.searchInput, styles.homeSearchInput]}
-            placeholder={tr("Raadi macmacaan...", "Search sweets, cakes, biscuits...")}
+            placeholder={deliveryTr('Raadi badeecooyin, magacyo summadeed iyo dukaamo...', 'Search products, brands and shops...', 'Tafuta bidhaa, chapa na maduka...', 'ابحث عن المنتجات والعلامات التجارية والمتاجر...')}
             placeholderTextColor="#77717F"
             value={search}
             onChangeText={setSearch}
@@ -1881,7 +1881,7 @@ function AppContent() {
           {product ? (
             <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28, zIndex: 2 }}>
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{tr('XAYEYSIIS', 'SPONSORED')}</Text>
-              <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{translateSweetName(product.name, language)}</Text>
+              <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{product.name}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
                 <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{money(product.price, language)}</Text>
                 <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12, marginLeft: 8 }}>
@@ -2381,7 +2381,7 @@ function AppContent() {
           <View style={styles.authBrand}>
             <Text style={styles.authBrandIcon}>🛍️</Text>
             <Text style={styles.authBrandName}>IMSIYA</Text>
-            <Text style={styles.authBrandTagline}>Sweetness for Everyone</Text>
+            <Text style={styles.authBrandTagline}>{deliveryTr('Raadi. Iibso. Ku xirnow.', 'Discover. Shop. Connect.', 'Gundua. Nunua. Ungana.', 'اكتشف. تسوّق. تواصل.')}</Text>
           </View>
           <View style={styles.authCard}>
             <Text style={styles.authHeading}>{tr('Samee password cusub', 'Set a new password')}</Text>
@@ -2402,7 +2402,7 @@ function AppContent() {
           <View style={styles.authBrand}>
             <Text style={styles.authBrandIcon}>🛍️</Text>
             <Text style={styles.authBrandName}>IMSIYA</Text>
-            <Text style={styles.authBrandTagline}>Sweetness for Everyone</Text>
+            <Text style={styles.authBrandTagline}>{deliveryTr('Raadi. Iibso. Ku xirnow.', 'Discover. Shop. Connect.', 'Gundua. Nunua. Ungana.', 'اكتشف. تسوّق. تواصل.')}</Text>
           </View>
           <View style={styles.authCard}>
             <View style={styles.authTabs}>
@@ -2414,7 +2414,7 @@ function AppContent() {
               </TouchableOpacity>
             </View>
             <Text style={styles.authHeading}>{authMode === 'signup' ? tr("Ku soo biir IMSIYA", "Create your account") : tr("Ku soo dhowow", "Welcome back")}</Text>
-            <Text style={styles.authDescription}>{authMode === 'signup' ? tr("Samee akoon si aad u iibsato ama u iibiso macmacaanka.", "Create an account to buy and sell sweets.") : tr("Gal akoonkaaga si aad u sii wadato.", "Sign in to continue shopping.")}</Text>
+            <Text style={styles.authDescription}>{authMode === 'signup' ? deliveryTr('Samee akoon si aad u iibsato ama u iibiso badeecooyin kala duwan.', 'Create an account to buy and sell products across categories.', 'Fungua akaunti ili kununua au kuuza bidhaa za aina mbalimbali.', 'أنشئ حسابًا لشراء وبيع منتجات من فئات متنوعة.') : tr("Gal akoonkaaga si aad u sii wadato.", "Sign in to continue shopping.")}</Text>
             {!!authMessage && <Text style={styles.authMessage}>{authMessage}</Text>}
             {authMode === 'signup' && <View style={styles.authInputWrap}><Text style={styles.authInputIcon}>👤</Text><TextInput style={styles.authInput} placeholder={tr("Magacaaga oo buuxa", "Full name")} placeholderTextColor="#8A8193" value={fullName} onChangeText={setFullName} /></View>}
             <View style={styles.authInputWrap}><Text style={styles.authInputIcon}>✉</Text><TextInput style={styles.authInput} placeholder={tr("Email-kaaga", "Email address")} placeholderTextColor="#8A8193" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" /></View>
@@ -2497,8 +2497,8 @@ function AppContent() {
     return (
       <View>
         <TouchableOpacity onPress={() => setScreen('home')}><Text style={styles.refreshText}>{tr('← Ku noqo alaabta', '← Back to Products')}</Text></TouchableOpacity>
-        {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <Image key={selectedProduct.id + '-image-' + index} source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10 }} resizeMode="cover" />)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🍬</Text></View>}
-        <Text style={styles.sectionTitle}>{translateSweetName(selectedProduct.name, language)}</Text>
+        {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <Image key={selectedProduct.id + '-image-' + index} source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10 }} resizeMode="cover" />)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🛍️</Text></View>}
+        <Text style={styles.sectionTitle}>{selectedProduct.name}</Text>
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
         <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
@@ -2537,7 +2537,7 @@ function AppContent() {
           {cart.map(item => (
             <View key={item.id} style={styles.cartItem}>
               <View style={styles.cartInfo}>
-                <Text style={styles.productName} >{translateSweetName(item.name, language)}</Text>
+                <Text style={styles.productName} >{item.name}</Text>
                 <Text style={styles.productPrice}>
                   {money(item.price * item.quantity, language)}
                 </Text>
@@ -2864,7 +2864,7 @@ function AppContent() {
       <View style={[styles.myShopPanel, { borderColor: '#D8C8E8', borderWidth: 1 }]}>
         <View style={styles.myShopSectionHeading}><Text style={styles.myShopSectionIcon}>📣</Text><View style={{ flex: 1 }}><Text style={styles.myShopSectionTitle}>{tr('Xayeysiis lacag leh', 'Paid Product Advertising')}</Text><Text style={styles.myShopHint}>{tr('Dooro badeecad, muddada iyo lambarka M-Pesa. Xayeysiiska waxaa la daabacayaa marka lacagta la xaqiijiyo oo maamulka ansixiyo.', 'Choose a product, duration and M-Pesa number. Your ad is published after payment verification and admin approval.')}</Text></View></View>
         <Text style={styles.label}>{tr('Dooro badeecadda', 'Choose your product')}</Text>
-        {sellerProducts.length === 0 ? <Text style={styles.myShopHint}>{tr('Marka hore ku dar badeecad dukaankaaga.', 'Add a product to your shop first.')}</Text> : sellerProducts.map(item => <TouchableOpacity key={'seller-ad-'+item.id} onPress={() => setSellerAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: sellerAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#3D2D52', fontWeight: '800' }}>{translateSweetName(item.name, language)}</Text><Text style={styles.myShopHint}>{money(item.price, language)}</Text></TouchableOpacity>)}
+        {sellerProducts.length === 0 ? <Text style={styles.myShopHint}>{tr('Marka hore ku dar badeecad dukaankaaga.', 'Add a product to your shop first.')}</Text> : sellerProducts.map(item => <TouchableOpacity key={'seller-ad-'+item.id} onPress={() => setSellerAdProductId(item.id)} style={{ padding: 10, marginBottom: 6, borderRadius: 10, borderWidth: 1, borderColor: sellerAdProductId === item.id ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdProductId === item.id ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#3D2D52', fontWeight: '800' }}>{item.name}</Text><Text style={styles.myShopHint}>{money(item.price, language)}</Text></TouchableOpacity>)}
         <Text style={styles.label}>{tr('Muddada xayeysiiska iyo qiimaha', 'Ad duration and price')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>{[{days:3,price:2},{days:7,price:5},{days:14,price:8},{days:30,price:15}].map(option => <TouchableOpacity key={'seller-ad-days-'+option.days} onPress={() => setSellerAdDuration(option.days)} style={{ paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: sellerAdDuration === option.days ? '#6B4AA0' : '#E7DFF0', backgroundColor: sellerAdDuration === option.days ? '#F3ECFA' : '#FFFFFF' }}><Text style={{ color: '#4D376B', fontWeight: '900', fontSize: 12 }}>{option.days} {tr('maalmood','days')} · ${option.price}</Text></TouchableOpacity>)}</View>
         <Text style={styles.label}>{tr('Lambarka M-Pesa', 'M-Pesa phone number')}</Text>
@@ -2900,7 +2900,7 @@ function AppContent() {
               </View>
             </View>
             <Text style={styles.label}>{tr("Magaca dukaanka", "Shop Name")}</Text>
-            <TextInput style={styles.input} placeholder={tr("Tusaale: IMSIYA Sweets", "Example: IMSIYA Sweets")} value={shopName} onChangeText={setShopName} />
+            <TextInput style={styles.input} placeholder={deliveryTr('Tusaale: IMSIYA Market', 'Example: IMSIYA Market', 'Mfano: IMSIYA Market', 'مثال: IMSIYA Market')} value={shopName} onChangeText={setShopName} />
             <Text style={styles.label}>{tr("Sharaxaadda dukaanka", "Shop Description")}</Text>
             <TextInput style={[styles.input, styles.multilineInput]} placeholder={tr("Wax ka sheeg dukaankaaga...", "Tell customers about your shop...")} value={shopDescription} onChangeText={setShopDescription} multiline />
             <Text style={styles.label}>{deliveryTr('Lambarka telefoonka dukaanka', 'Shop phone number', 'Nambari ya simu ya duka', 'رقم هاتف المتجر')}</Text>
@@ -2984,7 +2984,7 @@ function AppContent() {
             <View key={item.id} style={styles.myShopProductCard}>
               {item.image_url ? <Image source={{ uri: item.image_url }} style={styles.myShopProductImage} resizeMode="cover" /> : <View style={styles.myShopProductPlaceholder}><Text style={{ fontSize: 27 }}>🍰</Text></View>}
               <View style={styles.myShopProductInfo}>
-                <Text style={styles.myShopProductName}>{translateSweetName(item.name, language)}</Text>
+                <Text style={styles.myShopProductName}>{item.name}</Text>
                 <Text style={styles.myShopProductPrice}>{money(item.price, language)}</Text>
                 <Text style={styles.myShopHint}>{tr("Kaydka", "Stock")}: {item.stock}</Text>
                 <View style={styles.myShopProductActions}>
@@ -3003,9 +3003,9 @@ function AppContent() {
                 <Text style={styles.myShopHint}>{tr("Geli faahfaahinta alaabtaada.", "Enter the details of your product.")}</Text>
               </View>
             </View>
-            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('All Sweets'); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
+            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
             <Text style={styles.label}>{tr("Magaca alaabta", "Product Name")}</Text>
-            <TextInput style={styles.input} placeholder={tr("Magaca macmacaanka", "Sweet Name")} value={productName} onChangeText={setProductName} />
+            <TextInput style={styles.input} placeholder={deliveryTr('Magaca badeecadda', 'Product name', 'Jina la bidhaa', 'اسم المنتج')} value={productName} onChangeText={setProductName} />
             <Text style={styles.label}>{tr("Sharaxaadda", "Description")}</Text>
             <TextInput style={styles.input} placeholder={tr("Sharax alaabta", "Describe the product")} value={productDescription} onChangeText={setProductDescription} />
             <Text style={styles.label}>{tr("Qiimaha (KSh)", "Price (KSh)")}</Text>
@@ -3081,7 +3081,7 @@ function AppContent() {
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={styles.headerLogo}>IMSIYA</Text>
-          <Text style={styles.headerSubtitle}>{tr("Macaan qof walba", "Sweetness for Everyone")}</Text>
+          <Text style={styles.headerSubtitle}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
         </View>
         <TouchableOpacity style={styles.headerCartButton} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
           <Text style={styles.headerCartIcon}>🛒</Text>
