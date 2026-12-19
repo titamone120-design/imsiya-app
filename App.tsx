@@ -297,11 +297,11 @@ const CORE_TRANSLATIONS: Record<string, Record<string, string>> = {
 function AppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [language, setLanguage] = useState<string>('en');
-  const [themeMode, setThemeMode] = useState<'purple' | 'white' | 'black'>('purple');
-  const Text = (props: React.ComponentProps<typeof RNText>) => { const resolvedStyle = StyleSheet.flatten(props.style); const hasIntentionalTextColor = !!resolvedStyle?.color; return <RNText {...props} style={[props.style, themeMode === 'black' && !hasIntentionalTextColor ? { color: '#FFFFFF' } : null]} />; };
-  useEffect(() => { AsyncStorage.getItem('imsiya:theme').then(saved => { if (saved === 'purple' || saved === 'white' || saved === 'black') setThemeMode(saved); }).catch(error => console.log('Theme preference restore failed:', error?.message || error)); }, []);
-  const cycleThemeMode = () => { const next = themeMode === 'purple' ? 'white' : themeMode === 'white' ? 'black' : 'purple'; setThemeMode(next); AsyncStorage.setItem('imsiya:theme', next).catch(error => console.log('Theme preference save failed:', error?.message || error)); };
-  const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '◐' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
+  const [themeMode, setThemeMode] = useState<'purple' | 'white'>('purple');
+  const Text = (props: React.ComponentProps<typeof RNText>) => <RNText {...props} />;
+  useEffect(() => { AsyncStorage.getItem('imsiya:theme').then(saved => { if (saved === 'purple' || saved === 'white') setThemeMode(saved); else if (saved === 'black') { setThemeMode('purple'); AsyncStorage.setItem('imsiya:theme', 'purple').catch(() => {}); } }).catch(error => console.log('Theme preference restore failed:', error?.message || error)); }, []);
+  const cycleThemeMode = () => { const next = themeMode === 'purple' ? 'white' : 'purple'; setThemeMode(next); AsyncStorage.setItem('imsiya:theme', next).catch(error => console.log('Theme preference save failed:', error?.message || error)); };
+  const themePalette = themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
   const languageChangedByUser = useRef(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [accountDeletionModalOpen, setAccountDeletionModalOpen] = useState(false);
@@ -1954,8 +1954,8 @@ function AppContent() {
           { name: 'All Sweets', icon: '🍬' },
         ].map(item => (
           <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => { setCategory(item.name); loadProducts(true, item.name); }}>
-            <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon, themeMode === 'black' && { color: '#FFFFFF' }]}>{item.icon}</Text>
-            <Text style={[styles.homeCategoryName, themeMode === 'black' && { color: '#FFFFFF' }, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
+            <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon]}>{item.icon}</Text>
+            <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -2396,8 +2396,8 @@ function AppContent() {
         accessibilityRole="button"
         accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
       >
-        <Text style={styles.profileActionText}>{tr('Beddel muuqaalka', 'Change appearance')} · {themeMode === 'purple' ? 'Purple' : themeMode === 'white' ? 'White' : 'Black'}</Text>
-        <Text style={{ fontSize: 22, color: themeMode === 'white' ? '#4D078C' : themeMode === 'black' ? '#F2C66D' : '#4D078C' }}>{themeMode === 'purple' ? '☼' : themeMode === 'white' ? '☾' : '◐'}</Text>
+        <Text style={styles.profileActionText}>{tr('Beddel muuqaalka', 'Change appearance')} · {themeMode === 'purple' ? 'Purple' : 'White'}</Text>
+        <Text style={{ fontSize: 22, color: '#4D078C' }}>{themeMode === 'purple' ? '☼' : '☾'}</Text>
       </TouchableOpacity>
       {passwordRecoveryMode ? (
         <View style={styles.authPage}>
@@ -3066,7 +3066,7 @@ function AppContent() {
 
   return (
     <View style={[styles.container, { backgroundColor: themePalette.page }]}>
-      <StatusBar barStyle={themeMode === 'black' ? 'light-content' : 'dark-content'} backgroundColor={themePalette.page} />
+      <StatusBar barStyle="dark-content" backgroundColor={themePalette.page} />
       <Modal visible={languagePickerOpen} transparent animationType="slide" onRequestClose={() => setLanguagePickerOpen(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(20,10,30,0.55)", justifyContent: "flex-end" }}>
           <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "78%" }}>
@@ -3136,27 +3136,27 @@ function AppContent() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Home"
-          style={[styles.navItem, screen === 'home' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
+          style={[styles.navItem, screen === 'home' && styles.navItemActive]}
           onPress={() => setScreen('home')}
           activeOpacity={0.75}
         >
-          <Text style={[styles.navIcon, screen === 'home' && styles.navIconActive, themeMode === 'black' && { color: '#F2C66D' }]}>⌂</Text>
-          <Text style={[styles.navText, screen === 'home' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Home</Text>
+          <Text style={[styles.navIcon, screen === 'home' && styles.navIconActive]}>⌂</Text>
+          <Text style={[styles.navText, screen === 'home' && styles.navTextActive]}>Home</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Cart"
-          style={[styles.navItem, screen === 'cart' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
+          style={[styles.navItem, screen === 'cart' && styles.navItemActive]}
           onPress={() => setScreen('cart')}
           activeOpacity={0.75}
         >
           <View style={styles.navCartIconWrap}>
             <View style={styles.navCartGlyph}>
-              <View style={[styles.navCartHandle, themeMode === 'black' && { backgroundColor: '#F2C66D' }]} />
-              <View style={[styles.navCartBasket, themeMode === 'black' && { borderColor: '#F2C66D' }]} />
+              <View style={[styles.navCartHandle]} />
+              <View style={[styles.navCartBasket]} />
               <View style={styles.navCartWheels}>
-                <View style={[styles.navCartWheel, themeMode === 'black' && { backgroundColor: '#F2C66D' }]} />
+                <View style={[styles.navCartWheel]} />
                 <View style={styles.navCartWheel} />
               </View>
             </View>
@@ -3168,29 +3168,29 @@ function AppContent() {
               </View>
             )}
           </View>
-          <Text style={[styles.navText, screen === 'cart' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Cart</Text>
+          <Text style={[styles.navText, screen === 'cart' && styles.navTextActive]}>Cart</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Shops"
-          style={[styles.navItem, screen === 'shop' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
+          style={[styles.navItem, screen === 'shop' && styles.navItemActive]}
           onPress={() => setScreen('shop')}
           activeOpacity={0.75}
         >
-          <Text style={[styles.navIcon, screen === 'shop' && styles.navIconActive, themeMode === 'black' && { color: '#F2C66D' }]}>▤</Text>
-          <Text style={[styles.navText, screen === 'shop' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Shops</Text>
+          <Text style={[styles.navIcon, screen === 'shop' && styles.navIconActive]}>▤</Text>
+          <Text style={[styles.navText, screen === 'shop' && styles.navTextActive]}>Shops</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Profile"
-          style={[styles.navItem, screen === 'profile' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
+          style={[styles.navItem, screen === 'profile' && styles.navItemActive]}
           onPress={() => setScreen('profile')}
           activeOpacity={0.75}
         >
-          <Text style={[styles.navIcon, screen === 'profile' && styles.navIconActive, themeMode === 'black' && { color: '#F2C66D' }]}>◉</Text>
-          <Text style={[styles.navText, screen === 'profile' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Profile</Text>
+          <Text style={[styles.navIcon, screen === 'profile' && styles.navIconActive]}>◉</Text>
+          <Text style={[styles.navText, screen === 'profile' && styles.navTextActive]}>Profile</Text>
         </TouchableOpacity>
       </View>
     </View>
