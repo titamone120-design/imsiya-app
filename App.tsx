@@ -298,7 +298,7 @@ function AppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [language, setLanguage] = useState<string>('en');
   const [themeMode, setThemeMode] = useState<'purple' | 'white' | 'black'>('purple');
-  const Text = (props: React.ComponentProps<typeof RNText>) => <RNText {...props} style={[props.style, themeMode === 'black' ? { color: '#FFFFFF' } : null]} />;
+  const Text = (props: React.ComponentProps<typeof RNText>) => { const resolvedStyle = StyleSheet.flatten(props.style); const hasIntentionalTextColor = !!resolvedStyle?.color; return <RNText {...props} style={[props.style, themeMode === 'black' && !hasIntentionalTextColor ? { color: '#FFFFFF' } : null]} />; };
   useEffect(() => { AsyncStorage.getItem('imsiya:theme').then(saved => { if (saved === 'purple' || saved === 'white' || saved === 'black') setThemeMode(saved); }).catch(error => console.log('Theme preference restore failed:', error?.message || error)); }, []);
   const cycleThemeMode = () => { const next = themeMode === 'purple' ? 'white' : themeMode === 'white' ? 'black' : 'purple'; setThemeMode(next); AsyncStorage.setItem('imsiya:theme', next).catch(error => console.log('Theme preference save failed:', error?.message || error)); };
   const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '◐' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
