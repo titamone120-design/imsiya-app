@@ -413,6 +413,8 @@ function AppContent() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState('');
+  const [checkoutMessageType, setCheckoutMessageType] = useState<'success' | 'error' | 'info'>('info');
   const [checkoutMethod, setCheckoutMethod] = useState<'cyzora'>('cyzora');
   const [subscriptionPhone, setSubscriptionPhone] = useState('');
 
@@ -829,7 +831,8 @@ function AppContent() {
     } catch (error: any) {
       let message = error?.message || tr('Lacag-bixinta xayeysiiska lama bilaabi karin.', 'Could not start advertisement payment.');
       if (error?.context?.status) { try { const response = typeof error.context.clone === 'function' ? error.context.clone() : error.context; const payload = await response.json(); if (payload?.error) message = payload.error; } catch {} }
-      Alert.alert('IMSIYA', message);
+      setCheckoutMessageType('error');
+      setCheckoutMessage(message);
     } finally { setSellerAdPaying(false); }
   };
   const publishPaidAdvertisement = async (payment: any) => {
@@ -1986,23 +1989,30 @@ function AppContent() {
   );
 
   const checkoutCart = async () => {
+    setCheckoutMessage('');
     if (!session?.user?.id) {
-      Alert.alert('IMSIYA', tr('Marka hore akoonka gal.', 'Please sign in first.'));
+      setCheckoutMessageType('error');
+      setCheckoutMessage(tr('Marka hore akoonka gal.', 'Please sign in first.'));
       return;
     }
     if (cart.length === 0) {
-      Alert.alert('IMSIYA', tr("Cart-kaagu waa madhan yahay.", "Your cart is empty."));
+      setCheckoutMessageType('error');
+      setCheckoutMessage(tr("Cart-kaagu waa madhan yahay.", "Your cart is empty."));
       return;
     }
     if (!deliveryName.trim() || !deliveryPhone.trim() || !deliveryCounty.trim() || !deliveryTown.trim() || !deliveryAddress.trim()) {
-      Alert.alert('IMSIYA', tr('Fadlan buuxi magaca, telefoonka, county-ga, magaalada iyo cinwaanka gaarsiinta.', 'Please complete your name, phone, county, town and delivery address.'));
+      setCheckoutMessageType('error');
+      setCheckoutMessage(tr('Fadlan buuxi magaca, telefoonka, county-ga, magaalada iyo cinwaanka gaarsiinta.', 'Please complete your name, phone, county, town and delivery address.'));
       return;
     }
     if (deliveryPhone.replace(/[^0-9+]/g, '').length < 9) {
-      Alert.alert('IMSIYA', tr('Geli telefoon sax ah.', 'Enter a valid phone number.'));
+      setCheckoutMessageType('error');
+      setCheckoutMessage(tr('Geli telefoon sax ah.', 'Enter a valid phone number.'));
       return;
     }
     setCheckoutLoading(true);
+    setCheckoutMessageType('info');
+    setCheckoutMessage(tr('Codsiga lacag-bixinta waa la dirayaa...', 'Sending payment request...'));
     try {
       // Keep the customer's delivery details on their account so checkout can prefill them next time.
       const { error: profileSaveError } = await supabase.from('profiles').update({
@@ -2037,11 +2047,8 @@ function AppContent() {
       if (data?.error) throw new Error(data.error);
       if (isCyzora) {
         if (!data?.success || !data?.charge_id) throw new Error(tr('Cyzora ma bilaabin lacag-bixinta.', 'Cyzora did not start the payment.'));
-        Alert.alert(
-          'IMSIYA',
-          tr('Codsiga M-Pesa waa la diray. Ka eeg telefoonkaaga, geli PIN-ka haddii prompt-ku yimaado. Dalabka waxaa la xaqiijinayaa marka Cyzora ay lacagta xaqiijiso.', 'M-Pesa prompt sent. Check your phone and enter your PIN if prompted. Your order is confirmed only after Cyzora verifies the payment.')
-          + '\n' + tr('Wadarta:', 'Total:') + ' KES ' + Number(data.amount_kes).toLocaleString('en-KE')
-        );
+        setCheckoutMessageType('success');
+        setCheckoutMessage(tr('Codsiga M-Pesa waa la diray. Ka eeg telefoonkaaga oo geli PIN-ka haddii prompt-ku yimaado. Dalabka waxaa la xaqiijinayaa marka Cyzora ay lacagta xaqiijiso.', 'M-Pesa request sent. Check your phone and enter your PIN if prompted. Your order is confirmed only after Cyzora verifies payment.') + ' ' + tr('Wadarta:', 'Total:') + ' KES ' + Number(data.amount_kes).toLocaleString('en-KE'));
         return;
       }
     } catch (e: any) {
@@ -2628,6 +2635,12 @@ function AppContent() {
               </View>
             )}
           </TouchableOpacity>
+
+          {checkoutMessage ? (
+            <Text accessibilityRole="alert" style={{ marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: checkoutMessageType === 'error' ? '#FDECEC' : checkoutMessageType === 'success' ? '#E8F7EF' : '#F2EDF8', color: checkoutMessageType === 'error' ? '#A32020' : checkoutMessageType === 'success' ? '#176B3A' : '#4D376B', fontSize: 13, lineHeight: 19 }}>
+              {checkoutMessage}
+            </Text>
+          ) : null}
 
           <TouchableOpacity
             style={styles.secondaryButton}
