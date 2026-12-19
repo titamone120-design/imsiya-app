@@ -3104,13 +3104,13 @@ function AppContent() {
       </Modal>
 
       <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
-        <TouchableOpacity style={[styles.headerCartButton, { width: 38 }]} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
-          <Text style={styles.headerCartIcon}>🛒</Text>
-        </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
           <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
         </View>
+        <TouchableOpacity style={[styles.headerCartButton, { width: 38 }]} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
+          <Text style={styles.headerCartIcon}>🛒</Text>
+        </TouchableOpacity>
       </View>
       <ScrollView
         style={[styles.content, { backgroundColor: themePalette.page }]}
