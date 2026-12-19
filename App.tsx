@@ -300,7 +300,7 @@ function AppContent() {
   const [themeMode, setThemeMode] = useState<'purple' | 'white' | 'black'>('purple');
   useEffect(() => { AsyncStorage.getItem('imsiya:theme').then(saved => { if (saved === 'purple' || saved === 'white' || saved === 'black') setThemeMode(saved); }).catch(error => console.log('Theme preference restore failed:', error?.message || error)); }, []);
   const cycleThemeMode = () => { const next = themeMode === 'purple' ? 'white' : themeMode === 'white' ? 'black' : 'purple'; setThemeMode(next); AsyncStorage.setItem('imsiya:theme', next).catch(error => console.log('Theme preference save failed:', error?.message || error)); };
-  const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '☼' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '☾' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
+  const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '☀️' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '🌙' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '🌗' };
   const languageChangedByUser = useRef(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [accountDeletionModalOpen, setAccountDeletionModalOpen] = useState(false);
