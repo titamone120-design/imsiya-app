@@ -34,6 +34,7 @@ type Product = {
   description?: string;
   seller_id?: string;
   shop_name?: string;
+  size_options?: string[];
 };
 
 type CartItem = Product & {
@@ -431,6 +432,7 @@ function AppContent() {
   const [productImageMimeTypes, setProductImageMimeTypes] = useState<string[]>([]);
   const [productImageUploading, setProductImageUploading] = useState(false);
   const [productCategory, setProductCategory] = useState('Fashion & Clothing');
+  const [productSizeOptions, setProductSizeOptions] = useState<string[]>([]);
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
@@ -1050,6 +1052,7 @@ function AppContent() {
     setProductImages(product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []));
     setProductImageMimeTypes([]);
     setProductCategory(product.category);
+    setProductSizeOptions(product.size_options || []);
   };
 
   const deleteSellerProduct = (productId: string) => {
@@ -1772,6 +1775,7 @@ function AppContent() {
         image_url: savedImageUrl,
         image_urls: savedImageUrls,
         stock,
+        size_options: productSizeOptions,
       };
       const result = editingProductId
         ? await supabase.from('products').update(productPayload).eq('id', editingProductId).eq('seller_id', session.user.id)
@@ -1785,6 +1789,7 @@ function AppContent() {
       setProductStock('10');
       setProductImages([]);
       setProductImageMimeTypes([]);
+      setProductSizeOptions([]);
 
       Alert.alert('IMSIYA', editingProductId ? tr('Alaabta waa la cusboonaysiiyey.', 'Product updated.') : tr('Alaabta waa lagu daray dukaanka.', 'Product added to your shop.'));
       await Promise.all([loadProducts(), loadMySellerProducts()]);
@@ -2525,6 +2530,7 @@ function AppContent() {
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
         <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
+        {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
         {selectedShopContactLoading ? (
           <View style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8 }]}>
@@ -3032,7 +3038,7 @@ function AppContent() {
                 <Text style={styles.myShopHint}>{tr("Geli faahfaahinta alaabtaada.", "Enter the details of your product.")}</Text>
               </View>
             </View>
-            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
+            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); setProductSizeOptions([]); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
             <Text style={styles.label}>{tr("Magaca alaabta", "Product Name")}</Text>
             <TextInput style={styles.input} placeholder={deliveryTr('Magaca badeecadda', 'Product name', 'Jina la bidhaa', 'اسم المنتج')} value={productName} onChangeText={setProductName} />
             <Text style={styles.label}>{tr("Sharaxaadda", "Description")}</Text>
@@ -3055,6 +3061,19 @@ function AppContent() {
                 </TouchableOpacity>
               ))}
             </View>
+            {(productCategory === 'Fashion & Clothing' || productCategory === 'Shoes & Bags') && (
+              <View style={{ marginTop: 12, marginBottom: 14 }}>
+                <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
+                <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
+                <View style={styles.categoryChoices}>
+                  {(productCategory === 'Fashion & Clothing' ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : ['EU 36', 'EU 37', 'EU 38', 'EU 39', 'EU 40', 'EU 41', 'EU 42', 'EU 43', 'EU 44', 'EU 45', 'EU 46']).map(size => (
+                    <TouchableOpacity key={size} style={[styles.categoryButton, productSizeOptions.includes(size) && styles.categorySelected]} onPress={() => setProductSizeOptions(current => current.includes(size) ? current.filter(item => item !== size) : [...current, size])}>
+                      <Text style={[styles.categoryText, productSizeOptions.includes(size) && styles.categorySelectedText]}>{size}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
             <TouchableOpacity style={[styles.primaryButton, addingProduct && styles.disabledButton]} onPress={addProduct} disabled={addingProduct}>
               {addingProduct || productImageUploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{editingProductId ? tr("Kaydi isbeddelka", "Save Changes") : tr("Ku dar alaabta", "Add Product")}</Text>}
             </TouchableOpacity>
