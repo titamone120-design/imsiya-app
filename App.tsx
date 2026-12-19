@@ -2389,6 +2389,15 @@ function AppContent() {
 
   const renderProfile = () => (
     <View>
+      <TouchableOpacity
+        style={[styles.profileAction, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderColor: '#D5A65B' }]}
+        onPress={cycleThemeMode}
+        accessibilityRole="button"
+        accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
+      >
+        <Text style={styles.profileActionText}>{tr('Beddel muuqaalka', 'Change appearance')} · {themeMode === 'purple' ? 'Purple' : themeMode === 'white' ? 'White' : 'Black'}</Text>
+        <Text style={{ fontSize: 22, color: themeMode === 'white' ? '#4D078C' : themeMode === 'black' ? '#F2C66D' : '#4D078C' }}>{themeMode === 'purple' ? '☼' : themeMode === 'white' ? '☾' : '◐'}</Text>
+      </TouchableOpacity>
       {passwordRecoveryMode ? (
         <View style={styles.authPage}>
           <View style={styles.authBrand}>
@@ -3102,14 +3111,6 @@ function AppContent() {
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
           <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
         </View>
-        <TouchableOpacity
-          onPress={cycleThemeMode}
-          accessibilityRole="button"
-          accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
-          style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 2, backgroundColor: themeMode === 'white' ? '#F2E8FF' : themeMode === 'black' ? '#242424' : 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: '#D5A65B' }}
-        >
-          <Text style={{ color: themeMode === 'white' ? '#4D078C' : themeMode === 'black' ? '#F2C66D' : '#FFFFFF', fontSize: 23, fontWeight: '800', lineHeight: 27 }}>{themeMode === 'purple' ? '☼' : themeMode === 'white' ? '☾' : '◐'}</Text>
-        </TouchableOpacity>
       </View>
       <ScrollView
         style={[styles.content, { backgroundColor: themePalette.page }]}
