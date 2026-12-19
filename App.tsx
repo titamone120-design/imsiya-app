@@ -3153,16 +3153,16 @@ function AppContent() {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Cart"
-          style={[styles.navItem, screen === 'cart' && styles.navItemActive]}
+          style={[styles.navItem, screen === 'cart' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
           onPress={() => setScreen('cart')}
           activeOpacity={0.75}
         >
           <View style={styles.navCartIconWrap}>
             <View style={styles.navCartGlyph}>
-              <View style={styles.navCartHandle} />
-              <View style={styles.navCartBasket} />
+              <View style={[styles.navCartHandle, themeMode === 'black' && { backgroundColor: '#F2C66D' }]} />
+              <View style={[styles.navCartBasket, themeMode === 'black' && { borderColor: '#F2C66D' }]} />
               <View style={styles.navCartWheels}>
-                <View style={styles.navCartWheel} />
+                <View style={[styles.navCartWheel, themeMode === 'black' && { backgroundColor: '#F2C66D' }]} />
                 <View style={styles.navCartWheel} />
               </View>
             </View>
@@ -3174,29 +3174,29 @@ function AppContent() {
               </View>
             )}
           </View>
-          <Text style={[styles.navText, screen === 'cart' && styles.navTextActive]}>Cart</Text>
+          <Text style={[styles.navText, screen === 'cart' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Cart</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Shops"
-          style={[styles.navItem, screen === 'shop' && styles.navItemActive]}
+          style={[styles.navItem, screen === 'shop' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
           onPress={() => setScreen('shop')}
           activeOpacity={0.75}
         >
-          <Text style={[styles.navIcon, screen === 'shop' && styles.navIconActive]}>▤</Text>
-          <Text style={[styles.navText, screen === 'shop' && styles.navTextActive]}>Shops</Text>
+          <Text style={[styles.navIcon, screen === 'shop' && styles.navIconActive, themeMode === 'black' && { color: '#F2C66D' }]}>▤</Text>
+          <Text style={[styles.navText, screen === 'shop' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Shops</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Profile"
-          style={[styles.navItem, screen === 'profile' && styles.navItemActive]}
+          style={[styles.navItem, screen === 'profile' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
           onPress={() => setScreen('profile')}
           activeOpacity={0.75}
         >
-          <Text style={[styles.navIcon, screen === 'profile' && styles.navIconActive]}>◉</Text>
-          <Text style={[styles.navText, screen === 'profile' && styles.navTextActive]}>Profile</Text>
+          <Text style={[styles.navIcon, screen === 'profile' && styles.navIconActive, themeMode === 'black' && { color: '#F2C66D' }]}>◉</Text>
+          <Text style={[styles.navText, screen === 'profile' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Profile</Text>
         </TouchableOpacity>
       </View>
     </View>
