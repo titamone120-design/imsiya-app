@@ -3320,6 +3320,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    direction: 'ltr',
   },
   headerMenuButton: { width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
   headerMenuIcon: { color: '#FFFFFF', fontSize: 34, fontWeight: '500' },
