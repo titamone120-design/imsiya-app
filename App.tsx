@@ -3095,14 +3095,13 @@ function AppContent() {
       </Modal>
 
       <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
-        <TouchableOpacity style={styles.headerMenuButton} onPress={() => setScreen('profile')} accessibilityLabel="Open menu">
-          <Text style={styles.headerMenuIcon}>☰</Text>
+        <TouchableOpacity onPress={cycleThemeMode} accessibilityRole="button" accessibilityLabel="Change appearance" style={{ width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' }}>
+          <Text style={{ color: themePalette.headerText, fontSize: 25 }}>{themePalette.icon}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
           <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
         </View>
-        <TouchableOpacity onPress={cycleThemeMode} accessibilityRole="button" accessibilityLabel="Change appearance" style={{ width: 42, height: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: themePalette.headerText, fontSize: 22 }}>{themePalette.icon}</Text></TouchableOpacity>
         <TouchableOpacity style={styles.headerCartButton} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
           <Text style={styles.headerCartIcon}>🛒</Text>
         </TouchableOpacity>
