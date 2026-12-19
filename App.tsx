@@ -3100,22 +3100,22 @@ function AppContent() {
           accessibilityRole="button"
           accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
           style={{
-            width: 50,
-            height: 50,
-            borderRadius: 18,
+            width: 40,
+            height: 40,
+            borderRadius: 13,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: themeMode === 'white' ? '#F2E8FF' : themeMode === 'black' ? '#242424' : 'rgba(255,255,255,0.20)',
-            borderWidth: 1.5,
+            borderWidth: 1,
             borderColor: '#D5A65B',
-            elevation: 5,
+            elevation: 3,
             shadowColor: '#000000',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.22,
-            shadowRadius: 6,
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.14,
+            shadowRadius: 3,
           }}
         >
-          <Text style={{ color: themeMode === 'black' ? '#F2C66D' : themeMode === 'white' ? '#4D078C' : '#FFFFFF', fontSize: 34, fontWeight: '800', lineHeight: 40 }}>{themePalette.icon}</Text>
+          <Text style={{ color: themeMode === 'black' ? '#F2C66D' : themeMode === 'white' ? '#4D078C' : '#FFFFFF', fontSize: 27, fontWeight: '800', lineHeight: 31 }}>{themePalette.icon}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
