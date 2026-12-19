@@ -297,6 +297,10 @@ const CORE_TRANSLATIONS: Record<string, Record<string, string>> = {
 function AppContent() {
   const [session, setSession] = useState<Session | null>(null);
   const [language, setLanguage] = useState<string>('en');
+  const [themeMode, setThemeMode] = useState<'purple' | 'white' | 'black'>('purple');
+  useEffect(() => { AsyncStorage.getItem('imsiya:theme').then(saved => { if (saved === 'purple' || saved === 'white' || saved === 'black') setThemeMode(saved); }).catch(error => console.log('Theme preference restore failed:', error?.message || error)); }, []);
+  const cycleThemeMode = () => { const next = themeMode === 'purple' ? 'white' : themeMode === 'white' ? 'black' : 'purple'; setThemeMode(next); AsyncStorage.setItem('imsiya:theme', next).catch(error => console.log('Theme preference save failed:', error?.message || error)); };
+  const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '☀️' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '🌙' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
   const languageChangedByUser = useRef(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [accountDeletionModalOpen, setAccountDeletionModalOpen] = useState(false);
@@ -3051,8 +3055,8 @@ function AppContent() {
   );
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FAF8FC" />
+    <View style={[styles.container, { backgroundColor: themePalette.page }]}>
+      <StatusBar barStyle={themeMode === 'black' ? 'light-content' : 'dark-content'} backgroundColor={themePalette.page} />
       <Modal visible={languagePickerOpen} transparent animationType="slide" onRequestClose={() => setLanguagePickerOpen(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(20,10,30,0.55)", justifyContent: "flex-end" }}>
           <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "78%" }}>
@@ -3090,20 +3094,21 @@ function AppContent() {
         </View>
       </Modal>
 
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
         <TouchableOpacity style={styles.headerMenuButton} onPress={() => setScreen('profile')} accessibilityLabel="Open menu">
           <Text style={styles.headerMenuIcon}>☰</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
-          <Text style={styles.headerLogo}>IMSIYA</Text>
-          <Text style={styles.headerSubtitle}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
+          <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
+          <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
         </View>
+        <TouchableOpacity onPress={cycleThemeMode} accessibilityRole="button" accessibilityLabel="Change appearance" style={{ width: 42, height: 48, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: themePalette.headerText, fontSize: 22 }}>{themePalette.icon}</Text></TouchableOpacity>
         <TouchableOpacity style={styles.headerCartButton} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
           <Text style={styles.headerCartIcon}>🛒</Text>
         </TouchableOpacity>
       </View>
       <ScrollView
-        style={styles.content}
+        style={[styles.content, { backgroundColor: themePalette.page }]}
         contentContainerStyle={styles.contentContainer}
         keyboardShouldPersistTaps="handled"
       >
@@ -3121,7 +3126,7 @@ function AppContent() {
         {screen === 'rewards' && renderRewards()}
       </ScrollView>
 
-      <View style={styles.bottomNav}>
+      <View style={[styles.bottomNav, { backgroundColor: themePalette.bottom, borderTopColor: themePalette.border }]}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Home"
