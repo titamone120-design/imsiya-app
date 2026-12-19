@@ -1953,8 +1953,8 @@ function AppContent() {
           { name: 'All Sweets', icon: '🍬' },
         ].map(item => (
           <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => { setCategory(item.name); loadProducts(true, item.name); }}>
-            <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon]}>{item.icon}</Text>
-            <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
+            <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon, themeMode === 'black' && { color: '#FFFFFF' }]}>{item.icon}</Text>
+            <Text style={[styles.homeCategoryName, themeMode === 'black' && { color: '#FFFFFF' }, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -3096,32 +3096,26 @@ function AppContent() {
 
       <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
         <TouchableOpacity
-          onPress={cycleThemeMode}
+          onPress={() => setScreen('profile')}
           accessibilityRole="button"
-          accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 13,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: themeMode === 'white' ? '#F2E8FF' : themeMode === 'black' ? '#242424' : 'rgba(255,255,255,0.20)',
-            borderWidth: 1,
-            borderColor: '#D5A65B',
-            elevation: 3,
-            shadowColor: '#000000',
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.14,
-            shadowRadius: 3,
-          }}
+          accessibilityLabel="Open menu"
+          style={[styles.headerMenuButton, { backgroundColor: themeMode === 'white' ? '#F2E8FF' : themeMode === 'black' ? '#242424' : 'rgba(255,255,255,0.16)', borderRadius: 12 }]}
         >
-          <Text style={{ color: themeMode === 'black' ? '#F2C66D' : themeMode === 'white' ? '#4D078C' : '#FFFFFF', fontSize: 27, fontWeight: '800', lineHeight: 31 }}>{themePalette.icon}</Text>
+          <Text style={[styles.headerMenuIcon, { color: themeMode === 'white' ? '#4D078C' : '#FFFFFF' }]}>☰</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
           <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
         </View>
-        <TouchableOpacity style={styles.headerCartButton} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
+        <TouchableOpacity
+          onPress={cycleThemeMode}
+          accessibilityRole="button"
+          accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
+          style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 2, backgroundColor: themeMode === 'white' ? '#F2E8FF' : themeMode === 'black' ? '#242424' : 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: '#D5A65B' }}
+        >
+          <Text style={{ color: themeMode === 'white' ? '#4D078C' : themeMode === 'black' ? '#F2C66D' : '#FFFFFF', fontSize: 23, fontWeight: '800', lineHeight: 27 }}>{themeMode === 'purple' ? '☼' : themeMode === 'white' ? '☾' : '◐'}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.headerCartButton, { width: 38 }]} onPress={() => setScreen('cart')} accessibilityLabel="Open cart">
           <Text style={styles.headerCartIcon}>🛒</Text>
         </TouchableOpacity>
       </View>
@@ -3144,16 +3138,16 @@ function AppContent() {
         {screen === 'rewards' && renderRewards()}
       </ScrollView>
 
-      <View style={[styles.bottomNav, { backgroundColor: themePalette.bottom, borderTopColor: themePalette.border }]}>
+      <View style={[styles.bottomNav, { backgroundColor: themePalette.bottom, borderTopColor: themePalette.border, paddingBottom: Platform.OS === 'android' ? 12 : 14 }]}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Home"
-          style={[styles.navItem, screen === 'home' && styles.navItemActive]}
+          style={[styles.navItem, screen === 'home' && styles.navItemActive, themeMode === 'black' && { backgroundColor: '#242424' }]}
           onPress={() => setScreen('home')}
           activeOpacity={0.75}
         >
-          <Text style={[styles.navIcon, screen === 'home' && styles.navIconActive]}>⌂</Text>
-          <Text style={[styles.navText, screen === 'home' && styles.navTextActive]}>Home</Text>
+          <Text style={[styles.navIcon, screen === 'home' && styles.navIconActive, themeMode === 'black' && { color: '#F2C66D' }]}>⌂</Text>
+          <Text style={[styles.navText, screen === 'home' && styles.navTextActive, themeMode === 'black' && { color: '#FFFFFF' }]}>Home</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -3690,9 +3684,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 0,
-    minHeight: 58,
-    paddingHorizontal: 4,
-    paddingVertical: 5,
+    minHeight: 62,
+    paddingHorizontal: 3,
+    paddingVertical: 7,
     borderRadius: 14,
   },
   navItemActive: {
@@ -3711,8 +3705,10 @@ const styles = StyleSheet.create({
   navText: {
     color: '#7655A8',
     fontSize: 11,
+    lineHeight: 15,
+    includeFontPadding: false,
     fontWeight: '700',
-    marginTop: 2,
+    marginTop: 3,
   },
   navTextActive: {
     color: '#4D376B',
