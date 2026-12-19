@@ -300,7 +300,7 @@ function AppContent() {
   const [themeMode, setThemeMode] = useState<'purple' | 'white' | 'black'>('purple');
   useEffect(() => { AsyncStorage.getItem('imsiya:theme').then(saved => { if (saved === 'purple' || saved === 'white' || saved === 'black') setThemeMode(saved); }).catch(error => console.log('Theme preference restore failed:', error?.message || error)); }, []);
   const cycleThemeMode = () => { const next = themeMode === 'purple' ? 'white' : themeMode === 'white' ? 'black' : 'purple'; setThemeMode(next); AsyncStorage.setItem('imsiya:theme', next).catch(error => console.log('Theme preference save failed:', error?.message || error)); };
-  const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '☀️' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '🌙' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
+  const themePalette = themeMode === 'black' ? { page: '#111111', header: '#050505', headerText: '#FFFFFF', bottom: '#080808', border: '#333333', icon: '☼' } : themeMode === 'white' ? { page: '#FFFFFF', header: '#FFFFFF', headerText: '#4D078C', bottom: '#FFFFFF', border: '#E9E2F1', icon: '☾' } : { page: '#FAF8FC', header: '#4D078C', headerText: '#FFFFFF', bottom: '#FFFFFF', border: '#E9E2F1', icon: '◐' };
   const languageChangedByUser = useRef(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [accountDeletionModalOpen, setAccountDeletionModalOpen] = useState(false);
@@ -3095,8 +3095,27 @@ function AppContent() {
       </Modal>
 
       <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
-        <TouchableOpacity onPress={cycleThemeMode} accessibilityRole="button" accessibilityLabel="Change appearance" style={{ width: 46, height: 48, alignItems: 'flex-start', justifyContent: 'center' }}>
-          <Text style={{ color: themePalette.headerText, fontSize: 25 }}>{themePalette.icon}</Text>
+        <TouchableOpacity
+          onPress={cycleThemeMode}
+          accessibilityRole="button"
+          accessibilityLabel={`Change appearance. Current theme: ${themeMode}`}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 15,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: themeMode === 'white' ? '#F3EAFB' : 'rgba(255,255,255,0.16)',
+            borderWidth: 1,
+            borderColor: themeMode === 'white' ? '#E4D5F2' : 'rgba(255,255,255,0.32)',
+            elevation: 3,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.16,
+            shadowRadius: 4,
+          }}
+        >
+          <Text style={{ color: themePalette.headerText, fontSize: 25, fontWeight: '700', lineHeight: 30 }}>{themePalette.icon}</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
