@@ -3095,14 +3095,6 @@ function AppContent() {
       </Modal>
 
       <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
-        <TouchableOpacity
-          onPress={() => setScreen('profile')}
-          accessibilityRole="button"
-          accessibilityLabel="Open menu"
-          style={[styles.headerMenuButton, { backgroundColor: themeMode === 'white' ? '#F2E8FF' : themeMode === 'black' ? '#242424' : 'rgba(255,255,255,0.16)', borderRadius: 12 }]}
-        >
-          <Text style={[styles.headerMenuIcon, { color: themeMode === 'white' ? '#4D078C' : '#FFFFFF' }]}>☰</Text>
-        </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
           <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
