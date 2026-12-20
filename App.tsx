@@ -388,6 +388,24 @@ function AppContent() {
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
   const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements'>('home');
+  const [marketType, setMarketType] = useState<'cargo'|'job'>('cargo');
+  const [marketRows, setMarketRows] = useState<any[]>([]);
+  const [marketForm, setMarketForm] = useState(false);
+  const [marketBusy, setMarketBusy] = useState(false);
+  const [marketTitle, setMarketTitle] = useState('');
+  const [marketDesc, setMarketDesc] = useState('');
+  const [marketFrom, setMarketFrom] = useState('');
+  const [marketTo, setMarketTo] = useState('');
+  const [marketSkill, setMarketSkill] = useState('');
+  const [marketExperience, setMarketExperience] = useState('');
+  const [marketPay, setMarketPay] = useState('');
+  const [marketContact, setMarketContact] = useState('');
+  const [marketWhatsApp, setMarketWhatsApp] = useState('');
+  const [marketPhone, setMarketPhone] = useState('');
+  const [marketChatListing, setMarketChatListing] = useState<any>(null);
+  const [marketMessages, setMarketMessages] = useState<any[]>([]);
+  const [marketDraft, setMarketDraft] = useState('');
+
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -1917,6 +1935,82 @@ function AppContent() {
     </View>
   );
 
+
+  const loadMarketRows = async (type = marketType) => {
+    const { data, error } = await supabase.from('marketplace_listings').select('*').eq('listing_type', type).eq('status','open').order('created_at',{ascending:false}).limit(50);
+    if (error) Alert.alert('IMSIYA', error.message); else setMarketRows(data || []);
+  };
+  const publishMarketRow = async () => {
+    if (!session?.user?.id) { Alert.alert('IMSIYA', tr('Fadlan gal akoonkaaga.','Please sign in first.')); return; }
+    if (!marketTitle.trim() || marketDesc.trim().length < 10 || !marketContact.trim() || (!marketWhatsApp.trim() && !marketPhone.trim())) { Alert.alert('IMSIYA',tr('Buuxi xogta muhiimka ah iyo lambarka xiriirka.','Complete the required details and a contact number.')); return; }
+    if (marketType === 'cargo' && (!marketFrom.trim() || !marketTo.trim())) { Alert.alert('IMSIYA',tr('Geli meesha laga qaadayo iyo meesha loo dirayo.','Enter pickup and delivery locations.')); return; }
+    if (marketType === 'job' && !marketSkill.trim()) { Alert.alert('IMSIYA',tr('Geli xirfadda loo baahan yahay.','Enter the required skill.')); return; }
+    const budget = marketPay.trim() ? Number(marketPay) : null;
+    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) { Alert.alert('IMSIYA',tr('Lacag sax ah geli.','Enter a valid amount.')); return; }
+    setMarketBusy(true);
+    const { error } = await supabase.from('marketplace_listings').insert({
+      owner_id:session.user.id, listing_type:marketType, title:marketTitle.trim(), description:marketDesc.trim(),
+      origin:marketType==='cargo'?marketFrom.trim():null, destination:marketType==='cargo'?marketTo.trim():null,
+      skill_name:marketType==='job'?marketSkill.trim():null, experience:marketType==='job'?marketExperience.trim():null,
+      budget, contact_name:marketContact.trim(), whatsapp_number:marketWhatsApp.trim()||null, phone_number:marketPhone.trim()||null
+    });
+    setMarketBusy(false);
+    if(error){Alert.alert('IMSIYA',error.message);return;}
+    setMarketForm(false); setMarketTitle(''); setMarketDesc(''); setMarketFrom(''); setMarketTo(''); setMarketSkill(''); setMarketExperience(''); setMarketPay(''); setMarketContact(''); setMarketWhatsApp(''); setMarketPhone('');
+    await loadMarketRows(); Alert.alert('IMSIYA',tr('Waa la daabacay.','Published successfully.'));
+  };
+  const openMarketChat = async (row:any) => {
+    if(!session?.user?.id){Alert.alert('IMSIYA',tr('Fadlan gal akoonkaaga.','Please sign in first.'));return;}
+    if(row.owner_id===session.user.id){Alert.alert('IMSIYA',tr('Kani waa qoraalkaaga.','This is your own listing.'));return;}
+    setMarketChatListing(row); setMarketDraft('');
+    const {data,error}=await supabase.from('marketplace_messages').select('*').eq('listing_id',row.id).order('created_at',{ascending:true}).limit(100);
+    if(error) Alert.alert('IMSIYA',error.message); else setMarketMessages(data||[]);
+  };
+  const sendMarketChat = async () => {
+    if(!marketChatListing||!marketDraft.trim()||!session?.user?.id)return;
+    const {data,error}=await supabase.from('marketplace_messages').insert({listing_id:marketChatListing.id,sender_id:session.user.id,recipient_id:marketChatListing.owner_id,body:marketDraft.trim()}).select().single();
+    if(error) Alert.alert('IMSIYA',error.message); else {setMarketMessages(v=>[...v,data]);setMarketDraft('');}
+  };
+  const renderMarketplace = () => {
+    const field:any={backgroundColor:themePalette.card,color:themePalette.text,borderWidth:1,borderColor:themePalette.border,borderRadius:12,padding:12,marginBottom:9,minHeight:46};
+    const btn:any={backgroundColor:'#6B4AA0',padding:12,borderRadius:12,alignItems:'center',marginVertical:5};
+    return <View style={{padding:14}}>
+      <TouchableOpacity onPress={()=>{setMarketChatListing(null);setScreen('home')}}><Text style={{color:'#6B4AA0',fontWeight:'900',marginBottom:12}}>← {tr('Hoyga','Home')}</Text></TouchableOpacity>
+      <Text style={{fontSize:22,fontWeight:'900',color:themePalette.text,marginBottom:12}}>🚚 Cargo Orders · 💼 Jobs & Skills</Text>
+      <View style={{flexDirection:'row',gap:8}}>
+        {(['cargo','job'] as const).map(v=><TouchableOpacity key={v} style={{flex:1,backgroundColor:marketType===v?'#6B4AA0':themePalette.card,padding:12,borderRadius:12}} onPress={()=>{setMarketType(v);setMarketChatListing(null);void loadMarketRows(v)}}><Text style={{color:marketType===v?'#fff':themePalette.text,textAlign:'center',fontWeight:'900'}}>{v==='cargo'?'🚚 Cargo Orders':'💼 Jobs & Skills'}</Text></TouchableOpacity>)}
+      </View>
+      <TouchableOpacity style={btn} onPress={()=>setMarketForm(v=>!v)}><Text style={{color:'#fff',fontWeight:'900'}}>{marketForm?tr('Xir','Close'):marketType==='cargo'?'+ Post Cargo Order':'+ Post Job / Skill'}</Text></TouchableOpacity>
+      {marketForm?<View style={{backgroundColor:themePalette.card,padding:12,borderRadius:14,marginVertical:8}}>
+        <TextInput style={field} placeholder={marketType==='cargo'?'Cargo title':'Job title'} placeholderTextColor="#888" value={marketTitle} onChangeText={setMarketTitle}/>
+        <TextInput style={[field,{height:88,textAlignVertical:'top'}]} multiline placeholder={tr('Faahfaahin','Description')} placeholderTextColor="#888" value={marketDesc} onChangeText={setMarketDesc}/>
+        {marketType==='cargo'?<><TextInput style={field} placeholder={tr('Meesha laga qaadayo','Pickup location')} placeholderTextColor="#888" value={marketFrom} onChangeText={setMarketFrom}/><TextInput style={field} placeholder={tr('Meesha loo dirayo','Delivery destination')} placeholderTextColor="#888" value={marketTo} onChangeText={setMarketTo}/></>:<><TextInput style={field} placeholder={tr('Xirfadda loo baahan yahay','Required skill')} placeholderTextColor="#888" value={marketSkill} onChangeText={setMarketSkill}/><TextInput style={field} placeholder={tr('Khibradda','Experience')} placeholderTextColor="#888" value={marketExperience} onChangeText={setMarketExperience}/></>}
+        <TextInput style={field} placeholder={tr('Lacagta / miisaaniyadda (ikhtiyaari)','Pay / budget (optional)')} keyboardType="decimal-pad" placeholderTextColor="#888" value={marketPay} onChangeText={setMarketPay}/>
+        <TextInput style={field} placeholder={tr('Magaca qofka lala xiriirayo','Contact person name')} placeholderTextColor="#888" value={marketContact} onChangeText={setMarketContact}/>
+        <TextInput style={field} placeholder="WhatsApp (+254...)" keyboardType="phone-pad" placeholderTextColor="#888" value={marketWhatsApp} onChangeText={setMarketWhatsApp}/>
+        <TextInput style={field} placeholder={tr('Telefoon caadi ah','Regular phone number')} keyboardType="phone-pad" placeholderTextColor="#888" value={marketPhone} onChangeText={setMarketPhone}/>
+        <TouchableOpacity disabled={marketBusy} style={btn} onPress={publishMarketRow}><Text style={{color:'#fff',fontWeight:'900'}}>{marketBusy?tr('Sug...','Please wait...'):tr('Daabac','Publish')}</Text></TouchableOpacity>
+      </View>:null}
+      {marketRows.map(row=><View key={row.id} style={{backgroundColor:themePalette.card,borderWidth:1,borderColor:themePalette.border,borderRadius:14,padding:13,marginVertical:7}}>
+        <Text style={{color:themePalette.text,fontSize:17,fontWeight:'900'}}>{row.title}</Text><Text style={{color:themePalette.muted,marginTop:5}}>{row.description}</Text>
+        {row.listing_type==='cargo'?<Text style={{color:themePalette.text,marginTop:7}}>📍 {row.origin} → {row.destination}</Text>:<Text style={{color:themePalette.text,marginTop:7}}>🧰 {row.skill_name} {row.experience||''}</Text>}
+        {row.budget!=null?<Text style={{color:themePalette.text,fontWeight:'800',marginTop:5}}>KES {row.budget}</Text>:null}
+        <Text style={{color:themePalette.muted,marginTop:5}}>{tr('La xiriir:','Contact:')} {row.contact_name}</Text>
+        <View style={{flexDirection:'row',gap:7,flexWrap:'wrap',marginTop:9}}>
+          {row.whatsapp_number?<TouchableOpacity style={[btn,{flex:1}]} onPress={()=>Linking.openURL('https://wa.me/'+row.whatsapp_number.replace(/[^0-9]/g,''))}><Text style={{color:'#fff',fontWeight:'900'}}>WhatsApp</Text></TouchableOpacity>:null}
+          {row.phone_number?<TouchableOpacity style={[btn,{flex:1}]} onPress={()=>Linking.openURL('tel:'+row.phone_number)}><Text style={{color:'#fff',fontWeight:'900'}}>☎ {tr('Wac','Call')}</Text></TouchableOpacity>:null}
+          <TouchableOpacity style={[btn,{flex:1}]} onPress={()=>void openMarketChat(row)}><Text style={{color:'#fff',fontWeight:'900'}}>💬 Chat</Text></TouchableOpacity>
+        </View>
+      </View>)}
+      {marketChatListing?<View style={{backgroundColor:themePalette.card,borderRadius:14,padding:12,marginTop:12}}>
+        <Text style={{color:themePalette.text,fontWeight:'900'}}>Chat · {marketChatListing.title}</Text>
+        <ScrollView style={{maxHeight:170,marginVertical:8}}>{marketMessages.map(m=><Text key={m.id} style={{color:themePalette.text,padding:8,marginVertical:3,backgroundColor:m.sender_id===session?.user?.id?'#E9DDF7':themePalette.page,borderRadius:9}}>{m.body}</Text>)}</ScrollView>
+        <TextInput style={field} placeholder={tr('Qor fariin...','Write a message...')} placeholderTextColor="#888" value={marketDraft} onChangeText={setMarketDraft}/>
+        <TouchableOpacity style={btn} onPress={sendMarketChat}><Text style={{color:'#fff',fontWeight:'900'}}>{tr('Dir','Send')}</Text></TouchableOpacity>
+      </View>:null}
+    </View>;
+  };
+
   const renderHome = () => (
     <>
       <View style={styles.homeSearchWrap}>
@@ -1935,6 +2029,10 @@ function AppContent() {
         </View>
       </View>
 
+      <View style={{flexDirection:'row',gap:9,marginVertical:12}}>
+        <TouchableOpacity style={{flex:1,backgroundColor:'#6B4AA0',padding:13,borderRadius:13,alignItems:'center'}} onPress={()=>{setMarketType('cargo');setScreen('marketplace');void loadMarketRows('cargo')}}><Text style={{color:'#fff',fontWeight:'900'}}>🚚 Cargo Orders</Text></TouchableOpacity>
+        <TouchableOpacity style={{flex:1,backgroundColor:'#6B4AA0',padding:13,borderRadius:13,alignItems:'center'}} onPress={()=>{setMarketType('job');setScreen('marketplace');void loadMarketRows('job')}}><Text style={{color:'#fff',fontWeight:'900'}}>💼 Jobs & Skills</Text></TouchableOpacity>
+      </View>
       {(() => {
         const ad = activeAdvertisements.length > 0
           ? activeAdvertisements[activeAdvertisementIndex % activeAdvertisements.length]
@@ -3387,6 +3485,7 @@ function AppContent() {
         keyboardShouldPersistTaps="handled"
       >
         {screen === 'home' && renderHome()}
+        {screen === 'marketplace' && renderMarketplace()}
         {screen === 'cart' && renderCart()}
         {screen === 'shop' && renderShop()}
         {screen === 'advertisements' && renderAdvertisements()}
