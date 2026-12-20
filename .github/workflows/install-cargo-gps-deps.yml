@@ -1,0 +1,30 @@
+name: Install IMSIYA Cargo GPS dependencies
+on:
+  push:
+    branches:
+      - feature/cargo-marketplace-expansion
+    paths:
+      - package.json
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/cargo-marketplace-expansion
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install SDK-compatible location packages and refresh lockfile
+        run: npx expo install expo-location expo-task-manager
+      - name: Commit dependency lock
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git diff --cached --quiet || git commit -m "Add Expo GPS tracking dependencies"
+          git push
