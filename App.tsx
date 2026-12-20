@@ -467,6 +467,7 @@ function AppContent() {
   const [cargoOfferDrivers, setCargoOfferDrivers] = useState<Record<string,any>>({});
   const [cargoTrackingLocations, setCargoTrackingLocations] = useState<Record<string,any>>({});
   const cargoGpsWatchRef = useRef<Location.LocationSubscription | null>(null);
+  const cargoGpsSessionUserRef = useRef<string | null>(null);
 
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
@@ -2267,7 +2268,9 @@ function AppContent() {
   };
 
   useEffect(() => {
-    if (!session?.user?.id) void stopCargoGpsTracking();
+    const userId = session?.user?.id || null;
+    if (cargoGpsSessionUserRef.current && !userId) void stopCargoGpsTracking();
+    cargoGpsSessionUserRef.current = userId;
   }, [session?.user?.id]);
 
   const updateCargoProgress = async (booking:any, status:string) => {
