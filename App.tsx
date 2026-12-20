@@ -387,7 +387,7 @@ function AppContent() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
-  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements'>('home');
+  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
   const [marketType, setMarketType] = useState<'cargo'|'job'>('cargo');
   const [marketRows, setMarketRows] = useState<any[]>([]);
   const [marketForm, setMarketForm] = useState(false);
