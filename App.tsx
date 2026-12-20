@@ -2213,10 +2213,8 @@ function AppContent() {
         Alert.alert('IMSIYA Cargo', tr('Darawalku waa inuu oggolaadaa goobta GPS si macmiilku ula socdo rarista.','Allow location access so the customer can track this delivery.'));
         return;
       }
-      await AsyncStorage.multiSet([
-        [CARGO_ACTIVE_BOOKING_KEY, booking.id],
-        [CARGO_ACTIVE_DRIVER_KEY, session.user.id],
-      ]);
+      await AsyncStorage.setItem(CARGO_ACTIVE_BOOKING_KEY, booking.id);
+      await AsyncStorage.setItem(CARGO_ACTIVE_DRIVER_KEY, session.user.id);
       if (cargoGpsWatchRef.current) cargoGpsWatchRef.current.remove();
       cargoGpsWatchRef.current = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.Balanced, timeInterval: 8000, distanceInterval: 20 },
@@ -2267,6 +2265,10 @@ function AppContent() {
       Alert.alert('IMSIYA Cargo', error?.message || 'Could not start GPS tracking.');
     }
   };
+
+  useEffect(() => {
+    if (!session?.user?.id) void stopCargoGpsTracking();
+  }, [session?.user?.id]);
 
   const updateCargoProgress = async (booking:any, status:string) => {
     const patch:any = { status, updated_at: new Date().toISOString() };
