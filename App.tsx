@@ -1028,7 +1028,7 @@ function AppContent() {
     }
   };
 
-  const pickProductImage = async () => {
+  const pickProductImage = async (imageMode: 'fit' | 'crop') => {
     if (productImagePickerLock.current) return;
     if (productImages.length >= 5) {
       Alert.alert('IMSIYA', tr('Waxaad ku dari kartaa ugu badnaan 5 sawir.', 'You can add up to 5 photos.'));
@@ -1044,9 +1044,9 @@ function AppContent() {
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
+        allowsEditing: imageMode === 'crop',
+        ...(imageMode === 'crop' ? { aspect: [4, 3] as [number, number] } : {}),
+        quality: 0.85,
         allowsMultipleSelection: false,
       });
       const selectedAsset = !result.canceled ? result.assets?.[0] : undefined;
@@ -1066,6 +1066,20 @@ function AppContent() {
       productImagePickerLock.current = false;
       setProductImagePicking(false);
     }
+  };
+
+  const chooseProductImageMode = () => {
+    if (productImagePickerLock.current || productImagePicking || productImageUploading) return;
+    Alert.alert(
+      tr('Sida sawirka loo hagaajinayo', 'Adjust product photo'),
+      tr('Dooro habka sawirka ugu habboon alaabtaada.', 'Choose how you want the product photo to fit.'),
+      [
+        { text: tr('Sawirka oo dhan (Fit)', 'Show full photo (Fit)'), onPress: () => { void pickProductImage('fit'); } },
+        { text: tr('Jar oo geesaha jiid (Crop)', 'Crop and drag the edges'), onPress: () => { void pickProductImage('crop'); } },
+        { text: tr('Ka noqo', 'Cancel'), style: 'cancel' },
+      ],
+      { cancelable: true }
+    );
   };
 
   const beginEditProduct = (product: Product) => {
@@ -3247,11 +3261,11 @@ function AppContent() {
             <Text style={styles.label}>{tr("Tirada kaydka", "Stock Quantity")}</Text>
             <TextInput style={styles.input} placeholder="10" value={productStock} onChangeText={setProductStock} keyboardType="numeric" />
             <Text style={styles.label}>{tr("Sawirrada alaabta (ugu badnaan 5)", "Product Photos (up to 5)")}</Text>
-            <TouchableOpacity style={styles.myShopOutlineButton} onPress={pickProductImage} disabled={productImageUploading || productImagePicking || productImages.length >= 5}>
+            <TouchableOpacity style={styles.myShopOutlineButton} onPress={chooseProductImageMode} disabled={productImageUploading || productImagePicking || productImages.length >= 5}>
               <Text style={styles.myShopOutlineButtonText}>{tr("＋  Ku dar sawir", "＋  Add Photo")} ({productImages.length}/5)</Text>
             </TouchableOpacity>
             {productImages.length > 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 }}>{productImages.map((uri, index) => <View key={'selected-product-image-' + index} style={{ position: 'relative' }}><Image source={{ uri }} style={{ width: 88, height: 88, borderRadius: 10 }} resizeMode="cover" /><TouchableOpacity onPress={() => { setProductImages(current => current.filter((_, i) => i !== index)); setProductImageMimeTypes(current => current.filter((_, i) => i !== index)); }} style={{ position: 'absolute', top: 3, right: 3, backgroundColor: '#8B1E2D', borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700' }}>×</Text></TouchableOpacity>{index === 0 ? <Text style={{ fontSize: 10, color: '#4D376B', fontWeight: '700', textAlign: 'center' }}>{tr("Sawirka koowaad", "Main photo")}</Text> : null}</View>)}</View> : null}
-            <Text style={styles.myShopHint}>{tr("Dooro 1 ilaa 5 sawir. JPG, PNG ama WEBP; mid kasta ugu badnaan 5 MB. Sawirka koowaad ayaa noqonaya kan weyn.", "Choose 1 to 5 photos. JPG, PNG or WEBP; up to 5 MB each. The first photo is the main image.")}</Text>
+            <Text style={styles.myShopHint}>{tr("Dooro Fit si sawirka oo dhan u muuqdo, ama Crop si aad geesaha u jiiddo una hagaajiso 4:3. Waxaad ku dari kartaa 1 ilaa 5 sawir; JPG, PNG ama WEBP, ugu badnaan 5 MB midkiiba.", "Choose Fit to show the whole photo, or Crop to drag the edges and adjust it to 4:3. Add 1 to 5 photos; JPG, PNG or WEBP, up to 5 MB each.")}</Text>
             <Text style={styles.label}>{tr("Qaybta alaabta", "Product Category")}</Text>
             <View style={styles.categoryChoices}>
               {Array.from(new Set([...categories.slice(1), ...categoryRows.map(item => item.name)])).map(item => (
