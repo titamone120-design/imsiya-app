@@ -1940,6 +1940,16 @@ function AppContent() {
     const { data, error } = await supabase.from('marketplace_listings').select('*').eq('listing_type', type).eq('status','open').order('created_at',{ascending:false}).limit(50);
     if (error) Alert.alert('IMSIYA', error.message); else setMarketRows(data || []);
   };
+  const openMarketplace = async (type: 'cargo' | 'job') => {
+    setMarketType(type);
+    setMarketForm(false);
+    setMarketChatListing(null);
+    setMarketMessages([]);
+    setMarketDraft('');
+    setMarketRows([]);
+    setScreen(type === 'cargo' ? 'cargo' : 'jobs');
+    await loadMarketRows(type);
+  };
   const publishMarketRow = async () => {
     if (!session?.user?.id) { Alert.alert('IMSIYA', tr('Fadlan gal akoonkaaga.','Please sign in first.')); return; }
     if (!marketTitle.trim() || marketDesc.trim().length < 10 || !marketContact.trim() || (!marketWhatsApp.trim() && !marketPhone.trim())) { Alert.alert('IMSIYA',tr('Buuxi xogta muhiimka ah iyo lambarka xiriirka.','Complete the required details and a contact number.')); return; }
@@ -2112,6 +2122,14 @@ function AppContent() {
             <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
           </TouchableOpacity>
         ))}
+        <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
+          <Text style={styles.homeCategoryIcon}>🚚</Text>
+          <Text style={styles.homeCategoryName}>Cargo Orders</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
+          <Text style={styles.homeCategoryIcon}>💼</Text>
+          <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.sectionHeader}>
@@ -2553,14 +2571,6 @@ function AppContent() {
         <Text style={styles.profileActionText}>{tr('Beddel muuqaalka', 'Change appearance')} · {themeMode === 'purple' ? 'Purple' : 'White'}</Text>
         <Text style={{ fontSize: 22, color: '#4D078C' }}>{themeMode === 'purple' ? '☼' : '☾'}</Text>
       </TouchableOpacity>
-      <View style={{marginTop:12,marginBottom:14}}>
-        <TouchableOpacity style={[styles.profileAction,{borderColor:'#6B4AA0'}]} onPress={()=>{setMarketType('cargo');setMarketForm(false);setMarketChatListing(null);setScreen('cargo');void loadMarketRows('cargo')}}>
-          <Text style={styles.profileActionText}>🚚  Cargo Orders</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.profileAction,{borderColor:'#6B4AA0'}]} onPress={()=>{setMarketType('job');setMarketForm(false);setMarketChatListing(null);setScreen('jobs');void loadMarketRows('job')}}>
-          <Text style={styles.profileActionText}>💼  Jobs & Skills</Text>
-        </TouchableOpacity>
-      </View>
       {passwordRecoveryMode ? (
         <View style={styles.authPage}>
           <View style={styles.authBrand}>
