@@ -2104,7 +2104,7 @@ function AppContent() {
         <TouchableOpacity disabled={marketBusy} style={btn} onPress={saveCargoDriverProfile}><Text style={{color:'#fff',fontWeight:'900'}}>{marketBusy?'Saving...':'Save Driver Profile'}</Text></TouchableOpacity>
       </View>:null}
       {pageType==='cargo' && cargoSection==='deliveries'?<View style={{marginVertical:8}}>{cargoBookings.map(b=><View key={b.id} style={{backgroundColor:themePalette.card,padding:12,borderRadius:12,marginBottom:8}}><Text style={{color:themePalette.text,fontWeight:'900'}}>Cargo booking · KES {b.agreed_price}</Text><Text style={{color:themePalette.muted,marginVertical:5}}>Status: {b.status.replace('_',' ')}</Text>{b.driver_id===session?.user?.id && b.status==='booked'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'picked_up')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Pickup</Text></TouchableOpacity>:null}{b.driver_id===session?.user?.id && b.status==='picked_up'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'in_transit')}><Text style={{color:'#fff',fontWeight:'900'}}>Start Delivery</Text></TouchableOpacity>:null}{b.customer_id===session?.user?.id && b.status==='in_transit'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'delivered')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Delivery</Text></TouchableOpacity>:null}</View>)}{cargoBookings.length===0?<Text style={{color:themePalette.muted}}>No cargo bookings yet.</Text>:null}</View>:null}
-      {pageType==='cargo' && cargoSection==='requests'?<><TouchableOpacity style={btn} onPress={()=>setMarketForm(v=>!v)}><Text style={{color:'#fff',fontWeight:'900'}}>{marketForm?tr('Xir','Close'):marketType==='cargo'?'+ Post Cargo Order':'+ Post Job / Skill'}</Text></TouchableOpacity>
+      {(pageType==='job' || cargoSection==='requests')?<><TouchableOpacity style={btn} onPress={()=>setMarketForm(v=>!v)}><Text style={{color:'#fff',fontWeight:'900'}}>{marketForm?tr('Xir','Close'):marketType==='cargo'?'+ Post Cargo Order':'+ Post Job / Skill'}</Text></TouchableOpacity>
       {marketForm?<View style={{backgroundColor:themePalette.card,padding:12,borderRadius:14,marginVertical:8}}>
         <TextInput style={field} placeholder={marketType==='cargo'?'Cargo title':'Job title'} placeholderTextColor="#888" value={marketTitle} onChangeText={setMarketTitle}/>
         <TextInput style={[field,{height:88,textAlignVertical:'top'}]} multiline placeholder={tr('Faahfaahin','Description')} placeholderTextColor="#888" value={marketDesc} onChangeText={setMarketDesc}/>
@@ -2137,7 +2137,6 @@ function AppContent() {
         <TextInput style={field} placeholder={tr('Qor fariin...','Write a message...')} placeholderTextColor="#888" value={marketDraft} onChangeText={setMarketDraft}/>
         <TouchableOpacity style={btn} onPress={sendMarketChat}><Text style={{color:'#fff',fontWeight:'900'}}>{tr('Dir','Send')}</Text></TouchableOpacity>
       </View>:null}</>:null}
-      {pageType==='job'?<></>:null}
     </View>;
   };
 
