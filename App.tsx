@@ -2235,22 +2235,32 @@ function AppContent() {
         }
       );
       if (Platform.OS !== 'web') {
-        const background = await Location.requestBackgroundPermissionsAsync();
-        if (background.status === 'granted' && !(await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK))) {
-          await Location.startLocationUpdatesAsync(CARGO_LOCATION_TASK, {
-            accuracy: Location.Accuracy.Balanced,
-            timeInterval: 8000,
-            distanceInterval: 20,
-            pausesUpdatesAutomatically: false,
-            showsBackgroundLocationIndicator: true,
-            foregroundService: {
-              notificationTitle: 'IMSIYA Cargo live tracking',
-              notificationBody: 'Your delivery location is being shared with the customer.',
-              notificationColor: '#6B4AA0',
-            },
-          });
-        } else if (background.status !== 'granted') {
-          Alert.alert('IMSIYA Cargo', tr('GPS wuxuu shaqaynayaa inta app-ku furan yahay. Si uu gadaal uga shaqeeyo, oggolow Background Location gudaha Settings.','GPS will work while the app is open. Allow Background Location in Settings for tracking while the app is in the background.'));
+        const allowBackground = await new Promise<boolean>(resolve => {
+          Alert.alert(
+            tr('GPS gadaal ka shaqaynaya','Background GPS tracking'),
+            tr('Si macmiilku u arko gaariga marka aad app-ka ka baxdo, IMSIYA waxay u baahan tahay goobtaada inta raristu socoto. GPS-ku wuu istaagayaa marka rarista la dhammeeyo.','To let the customer follow the vehicle when you leave the app, IMSIYA needs your location during this delivery only. Tracking stops when the delivery is completed.'),
+            [
+              { text: tr('App-ka oo furan keliya','While app is open only'), onPress: () => resolve(false) },
+              { text: tr('Sii wad','Continue'), onPress: () => resolve(true) },
+            ]
+          );
+        });
+        if (allowBackground) {
+          const background = await Location.requestBackgroundPermissionsAsync();
+          if (background.status === 'granted' && !(await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK))) {
+            await Location.startLocationUpdatesAsync(CARGO_LOCATION_TASK, {
+              accuracy: Location.Accuracy.Balanced,
+              timeInterval: 8000,
+              distanceInterval: 20,
+              pausesUpdatesAutomatically: false,
+              showsBackgroundLocationIndicator: true,
+              foregroundService: {
+                notificationTitle: 'IMSIYA Cargo live tracking',
+                notificationBody: 'Your delivery location is being shared with the customer.',
+                notificationColor: '#6B4AA0',
+              },
+            });
+          }
         }
       }
     } catch (error:any) {
