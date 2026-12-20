@@ -440,6 +440,8 @@ function AppContent() {
   const [productImages, setProductImages] = useState<string[]>([]);
   const [productImageMimeTypes, setProductImageMimeTypes] = useState<string[]>([]);
   const [productImageUploading, setProductImageUploading] = useState(false);
+  const productImagePickerLock = useRef(false);
+  const [productImagePicking, setProductImagePicking] = useState(false);
   const [productCategory, setProductCategory] = useState('Fashion & Clothing');
   const [productSizeOptions, setProductSizeOptions] = useState<string[]>([]);
   const [addingProduct, setAddingProduct] = useState(false);
@@ -1027,10 +1029,13 @@ function AppContent() {
   };
 
   const pickProductImage = async () => {
+    if (productImagePickerLock.current) return;
     if (productImages.length >= 5) {
       Alert.alert('IMSIYA', tr('Waxaad ku dari kartaa ugu badnaan 5 sawir.', 'You can add up to 5 photos.'));
       return;
     }
+    productImagePickerLock.current = true;
+    setProductImagePicking(true);
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
@@ -1042,13 +1047,24 @@ function AppContent() {
         allowsEditing: true,
         aspect: [4, 3],
         quality: 0.8,
+        allowsMultipleSelection: false,
       });
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        setProductImages(current => current.length < 5 ? [...current, result.assets[0].uri] : current);
-        setProductImageMimeTypes(current => current.length < 5 ? [...current, result.assets[0].mimeType || 'image/jpeg'] : current);
+      const selectedAsset = !result.canceled ? result.assets?.[0] : undefined;
+      if (selectedAsset?.uri) {
+        setProductImages(current => {
+          if (current.some(uri => uri === selectedAsset.uri) || current.length >= 5) return current;
+          return [...current, selectedAsset.uri];
+        });
+        setProductImageMimeTypes(current => {
+          if (productImages.some(uri => uri === selectedAsset.uri) || current.length >= 5) return current;
+          return [...current, selectedAsset.mimeType || 'image/jpeg'];
+        });
       }
     } catch (e: any) {
       Alert.alert('IMSIYA', e.message || tr('Sawirka lama dooran karin.', 'Could not select the image.'));
+    } finally {
+      productImagePickerLock.current = false;
+      setProductImagePicking(false);
     }
   };
 
@@ -3231,7 +3247,7 @@ function AppContent() {
             <Text style={styles.label}>{tr("Tirada kaydka", "Stock Quantity")}</Text>
             <TextInput style={styles.input} placeholder="10" value={productStock} onChangeText={setProductStock} keyboardType="numeric" />
             <Text style={styles.label}>{tr("Sawirrada alaabta (ugu badnaan 5)", "Product Photos (up to 5)")}</Text>
-            <TouchableOpacity style={styles.myShopOutlineButton} onPress={pickProductImage} disabled={productImageUploading || productImages.length >= 5}>
+            <TouchableOpacity style={styles.myShopOutlineButton} onPress={pickProductImage} disabled={productImageUploading || productImagePicking || productImages.length >= 5}>
               <Text style={styles.myShopOutlineButtonText}>{tr("＋  Ku dar sawir", "＋  Add Photo")} ({productImages.length}/5)</Text>
             </TouchableOpacity>
             {productImages.length > 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 }}>{productImages.map((uri, index) => <View key={'selected-product-image-' + index} style={{ position: 'relative' }}><Image source={{ uri }} style={{ width: 88, height: 88, borderRadius: 10 }} resizeMode="cover" /><TouchableOpacity onPress={() => { setProductImages(current => current.filter((_, i) => i !== index)); setProductImageMimeTypes(current => current.filter((_, i) => i !== index)); }} style={{ position: 'absolute', top: 3, right: 3, backgroundColor: '#8B1E2D', borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700' }}>×</Text></TouchableOpacity>{index === 0 ? <Text style={{ fontSize: 10, color: '#4D376B', fontWeight: '700', textAlign: 'center' }}>{tr("Sawirka koowaad", "Main photo")}</Text> : null}</View>)}</View> : null}
