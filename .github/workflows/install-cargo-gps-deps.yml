@@ -19,7 +19,9 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Install SDK-compatible location packages and refresh lockfile
+      - name: Install project dependencies
+        run: npm install --ignore-scripts
+      - name: Align location packages with Expo SDK and refresh lockfile
         run: npx expo install expo-location expo-task-manager
       - name: Commit dependency lock
         run: |
