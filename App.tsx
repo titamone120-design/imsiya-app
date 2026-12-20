@@ -1,6 +1,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
@@ -21,7 +23,43 @@ import {
 } from 'react-native';
 
 import type { Session } from '@supabase/supabase-js';
+import { WebView } from 'react-native-webview';
 import { supabase } from './supabase';
+
+const CARGO_LOCATION_TASK = 'imsiya-cargo-live-location';
+const CARGO_ACTIVE_BOOKING_KEY = 'imsiya:cargo:active-booking';
+const CARGO_ACTIVE_DRIVER_KEY = 'imsiya:cargo:active-driver';
+
+if (Platform.OS !== 'web') {
+  TaskManager.defineTask(CARGO_LOCATION_TASK, async ({ data, error }) => {
+    if (error) return;
+    const locations = (data as any)?.locations;
+    const location = Array.isArray(locations) ? locations[locations.length - 1] : null;
+    if (!location?.coords) return;
+    const bookingId = await AsyncStorage.getItem(CARGO_ACTIVE_BOOKING_KEY);
+    const driverId = await AsyncStorage.getItem(CARGO_ACTIVE_DRIVER_KEY);
+    if (!bookingId || !driverId) return;
+    const { data: booking } = await supabase.from('cargo_bookings').select('status').eq('id', bookingId).maybeSingle();
+    if (!booking || booking.status === 'delivered') {
+      if (await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK)) {
+        await Location.stopLocationUpdatesAsync(CARGO_LOCATION_TASK);
+      }
+      await AsyncStorage.multiRemove([CARGO_ACTIVE_BOOKING_KEY, CARGO_ACTIVE_DRIVER_KEY]);
+      return;
+    }
+    await supabase.from('cargo_tracking_locations').upsert({
+      booking_id: bookingId,
+      driver_id: driverId,
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
+      accuracy_m: location.coords.accuracy ?? null,
+      heading: location.coords.heading ?? null,
+      speed_mps: location.coords.speed ?? null,
+      recorded_at: new Date(location.timestamp || Date.now()).toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'booking_id' });
+  });
+}
 
 type Product = {
   id: string;
@@ -427,6 +465,8 @@ function AppContent() {
   const [cargoReviewText, setCargoReviewText] = useState('');
   const [cargoReviewedBookingIds, setCargoReviewedBookingIds] = useState<string[]>([]);
   const [cargoOfferDrivers, setCargoOfferDrivers] = useState<Record<string,any>>({});
+  const [cargoTrackingLocations, setCargoTrackingLocations] = useState<Record<string,any>>({});
+  const cargoGpsWatchRef = useRef<Location.LocationSubscription | null>(null);
 
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
@@ -2138,17 +2178,118 @@ function AppContent() {
     if (error) Alert.alert('IMSIYA', error.message); else {
       setCargoBookings(data || []);
       const ids=(data||[]).map((b:any)=>b.id);
-      if(ids.length){const {data:reviews}=await supabase.from('cargo_reviews').select('booking_id').in('booking_id',ids);setCargoReviewedBookingIds((reviews||[]).map((r:any)=>r.booking_id));}
+      if(ids.length){
+        const [{data:reviews},{data:locations}] = await Promise.all([
+          supabase.from('cargo_reviews').select('booking_id').in('booking_id',ids),
+          supabase.from('cargo_tracking_locations').select('*').in('booking_id',ids),
+        ]);
+        setCargoReviewedBookingIds((reviews||[]).map((r:any)=>r.booking_id));
+        setCargoTrackingLocations(Object.fromEntries((locations||[]).map((loc:any)=>[loc.booking_id,loc])));
+      } else {
+        setCargoTrackingLocations({});
+      }
     }
   };
+  const stopCargoGpsTracking = async () => {
+    try {
+      if (cargoGpsWatchRef.current) {
+        cargoGpsWatchRef.current.remove();
+        cargoGpsWatchRef.current = null;
+      }
+      if (Platform.OS !== 'web' && await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK)) {
+        await Location.stopLocationUpdatesAsync(CARGO_LOCATION_TASK);
+      }
+      await AsyncStorage.multiRemove([CARGO_ACTIVE_BOOKING_KEY, CARGO_ACTIVE_DRIVER_KEY]);
+    } catch (error:any) {
+      console.log('Cargo GPS stop:', error?.message || error);
+    }
+  };
+
+  const startCargoGpsTracking = async (booking:any) => {
+    if (!session?.user?.id || booking.driver_id !== session.user.id) return;
+    try {
+      const foreground = await Location.requestForegroundPermissionsAsync();
+      if (foreground.status !== 'granted') {
+        Alert.alert('IMSIYA Cargo', tr('Darawalku waa inuu oggolaadaa goobta GPS si macmiilku ula socdo rarista.','Allow location access so the customer can track this delivery.'));
+        return;
+      }
+      await AsyncStorage.multiSet([
+        [CARGO_ACTIVE_BOOKING_KEY, booking.id],
+        [CARGO_ACTIVE_DRIVER_KEY, session.user.id],
+      ]);
+      if (cargoGpsWatchRef.current) cargoGpsWatchRef.current.remove();
+      cargoGpsWatchRef.current = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.Balanced, timeInterval: 8000, distanceInterval: 20 },
+        async (location) => {
+          await supabase.from('cargo_tracking_locations').upsert({
+            booking_id: booking.id,
+            driver_id: session.user.id,
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+            accuracy_m: location.coords.accuracy ?? null,
+            heading: location.coords.heading ?? null,
+            speed_mps: location.coords.speed ?? null,
+            recorded_at: new Date(location.timestamp || Date.now()).toISOString(),
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'booking_id' });
+        }
+      );
+      if (Platform.OS !== 'web') {
+        const background = await Location.requestBackgroundPermissionsAsync();
+        if (background.status === 'granted' && !(await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK))) {
+          await Location.startLocationUpdatesAsync(CARGO_LOCATION_TASK, {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 8000,
+            distanceInterval: 20,
+            pausesUpdatesAutomatically: false,
+            showsBackgroundLocationIndicator: true,
+            foregroundService: {
+              notificationTitle: 'IMSIYA Cargo live tracking',
+              notificationBody: 'Your delivery location is being shared with the customer.',
+              notificationColor: '#6B4AA0',
+            },
+          });
+        } else if (background.status !== 'granted') {
+          Alert.alert('IMSIYA Cargo', tr('GPS wuxuu shaqaynayaa inta app-ku furan yahay. Si uu gadaal uga shaqeeyo, oggolow Background Location gudaha Settings.','GPS will work while the app is open. Allow Background Location in Settings for tracking while the app is in the background.'));
+        }
+      }
+    } catch (error:any) {
+      Alert.alert('IMSIYA Cargo', error?.message || 'Could not start GPS tracking.');
+    }
+  };
+
   const updateCargoProgress = async (booking:any, status:string) => {
     const patch:any = { status, updated_at: new Date().toISOString() };
     if (status === 'picked_up') patch.picked_up_at = new Date().toISOString();
     if (status === 'delivered') patch.delivered_at = new Date().toISOString();
     const { error } = await supabase.from('cargo_bookings').update(patch).eq('id', booking.id);
     if (error) { Alert.alert('IMSIYA', error.message); return; }
+    if (booking.driver_id === session?.user?.id && (status === 'picked_up' || status === 'in_transit')) {
+      await startCargoGpsTracking(booking);
+    }
+    if (booking.driver_id === session?.user?.id && status === 'delivered') {
+      await stopCargoGpsTracking();
+    }
     await loadCargoBookings();
   };
+
+  useEffect(() => {
+    if (screen !== 'cargo' || cargoSection !== 'deliveries' || !cargoBookings.length) return;
+    const channels = cargoBookings.map((booking:any) =>
+      supabase.channel('cargo-gps-' + booking.id)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'cargo_tracking_locations',
+          filter: 'booking_id=eq.' + booking.id,
+        }, (payload:any) => {
+          const row = payload.new;
+          if (row?.booking_id) setCargoTrackingLocations(current => ({ ...current, [row.booking_id]: row }));
+        })
+        .subscribe()
+    );
+    return () => { channels.forEach(channel => { void supabase.removeChannel(channel); }); };
+  }, [screen, cargoSection, cargoBookings]);
 
   const renderMarketplace = (pageType: 'cargo' | 'job') => {
     const field:any={backgroundColor:themePalette.card,color:themePalette.text,borderWidth:1,borderColor:themePalette.border,borderRadius:12,padding:12,marginBottom:9,minHeight:46};
@@ -2170,7 +2311,7 @@ function AppContent() {
         <TouchableOpacity disabled={marketBusy} style={btn} onPress={saveCargoDriverProfile}><Text style={{color:'#fff',fontWeight:'900'}}>{marketBusy?'Saving...':'Save Driver Profile'}</Text></TouchableOpacity>
         {isAdmin?<View style={{marginTop:15,borderTopWidth:1,borderTopColor:themePalette.border,paddingTop:12}}><Text style={{color:themePalette.text,fontWeight:'900',fontSize:16,marginBottom:8}}>Driver verification queue</Text><TouchableOpacity style={btn} onPress={()=>void loadCargoPendingDrivers()}><Text style={{color:'#fff',fontWeight:'900'}}>Refresh pending drivers</Text></TouchableOpacity>{cargoPendingDrivers.map(d=><View key={d.user_id} style={{padding:10,backgroundColor:themePalette.page,borderRadius:9,marginVertical:4}}><Text style={{color:themePalette.text,fontWeight:'800'}}>{d.full_name} · {d.vehicle_type} · {d.vehicle_registration}</Text><Text style={{color:themePalette.muted}}>{d.phone_number} · {(d.service_areas||[]).join(', ')}</Text><TouchableOpacity style={btn} onPress={()=>void verifyCargoDriver(d)}><Text style={{color:'#fff',fontWeight:'900'}}>Verify driver</Text></TouchableOpacity></View>)}</View>:null}
       </View>:null}
-      {pageType==='cargo' && cargoSection==='deliveries'?<View style={{marginVertical:8}}>{cargoBookings.map(b=><View key={b.id} style={{backgroundColor:themePalette.card,padding:12,borderRadius:12,marginBottom:8}}><Text style={{color:themePalette.text,fontWeight:'900'}}>Cargo booking · KES {b.agreed_price}</Text><Text style={{color:themePalette.muted,marginVertical:5}}>Status: {b.status.replace('_',' ')}</Text>{b.driver_id===session?.user?.id && b.status==='booked'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'picked_up')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Pickup</Text></TouchableOpacity>:null}{b.driver_id===session?.user?.id && b.status==='picked_up'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'in_transit')}><Text style={{color:'#fff',fontWeight:'900'}}>Start Delivery</Text></TouchableOpacity>:null}{b.customer_id===session?.user?.id && b.status==='in_transit'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'delivered')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Delivery</Text></TouchableOpacity>:null}{b.customer_id===session?.user?.id && b.status==='delivered' && !cargoReviewedBookingIds.includes(b.id)?<View style={{marginTop:9,borderTopWidth:1,borderTopColor:themePalette.border,paddingTop:9}}><Text style={{color:themePalette.text,fontWeight:'900'}}>Rate your driver</Text><View style={{flexDirection:'row',gap:8,marginVertical:7}}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} onPress={()=>setCargoRating(n)}><Text style={{fontSize:25,color:n<=cargoRating?'#F5A623':'#999'}}>★</Text></TouchableOpacity>)}</View><TextInput style={field} placeholder="Write a review (optional)" placeholderTextColor="#888" value={cargoReviewText} onChangeText={setCargoReviewText}/><TouchableOpacity style={btn} onPress={()=>void submitCargoReview(b)}><Text style={{color:'#fff',fontWeight:'900'}}>Submit review</Text></TouchableOpacity></View>:null}</View>)}{cargoBookings.length===0?<Text style={{color:themePalette.muted}}>No cargo bookings yet.</Text>:null}</View>:null}
+      {pageType==='cargo' && cargoSection==='deliveries'?<View style={{marginVertical:8}}>{cargoBookings.map(b=>{const gps=cargoTrackingLocations[b.id];const mapUrl=gps?('https://www.google.com/maps?q='+gps.latitude+','+gps.longitude+'&z=15&output=embed'):'';return <View key={b.id} style={{backgroundColor:themePalette.card,padding:12,borderRadius:12,marginBottom:8}}><Text style={{color:themePalette.text,fontWeight:'900'}}>Cargo booking · KES {b.agreed_price}</Text><Text style={{color:themePalette.muted,marginVertical:5}}>Status: {b.status.replace('_',' ')}</Text>{b.status==='picked_up'||b.status==='in_transit'?<View style={{marginVertical:8,padding:10,borderRadius:10,backgroundColor:themePalette.page}}><Text style={{color:themePalette.text,fontWeight:'900',marginBottom:6}}>📍 Live GPS tracking</Text>{gps? <><Text style={{color:themePalette.muted,fontSize:12,marginBottom:7}}>Last update: {new Date(gps.updated_at||gps.recorded_at).toLocaleTimeString()}</Text>{Platform.OS!=='web'?<WebView source={{uri:mapUrl}} style={{height:220,borderRadius:9}} javaScriptEnabled domStorageEnabled originWhitelist={['*']}/>:<TouchableOpacity style={btn} onPress={()=>void Linking.openURL('https://www.google.com/maps?q='+gps.latitude+','+gps.longitude)}><Text style={{color:'#fff',fontWeight:'900'}}>Open live location in Maps</Text></TouchableOpacity>}<TouchableOpacity style={[btn,{backgroundColor:themePalette.card,borderWidth:1,borderColor:themePalette.border}]} onPress={()=>void Linking.openURL('https://www.google.com/maps?q='+gps.latitude+','+gps.longitude)}><Text style={{color:themePalette.text,fontWeight:'800'}}>Open in Google Maps ↗</Text></TouchableOpacity></>:<Text style={{color:themePalette.muted}}>Waiting for the driver to share GPS location…</Text>}</View>:null}{b.driver_id===session?.user?.id && b.status==='booked'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'picked_up')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Pickup & Start GPS</Text></TouchableOpacity>:null}{b.driver_id===session?.user?.id && b.status==='picked_up'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'in_transit')}><Text style={{color:'#fff',fontWeight:'900'}}>Start Delivery</Text></TouchableOpacity>:null}{b.customer_id===session?.user?.id && b.status==='in_transit'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'delivered')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Delivery</Text></TouchableOpacity>:null}{b.customer_id===session?.user?.id && b.status==='delivered' && !cargoReviewedBookingIds.includes(b.id)?<View style={{marginTop:9,borderTopWidth:1,borderTopColor:themePalette.border,paddingTop:9}}><Text style={{color:themePalette.text,fontWeight:'900'}}>Rate your driver</Text><View style={{flexDirection:'row',gap:8,marginVertical:7}}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} onPress={()=>setCargoRating(n)}><Text style={{fontSize:25,color:n<=cargoRating?'#F5A623':'#999'}}>★</Text></TouchableOpacity>)}</View><TextInput style={field} placeholder="Write a review (optional)" placeholderTextColor="#888" value={cargoReviewText} onChangeText={setCargoReviewText}/><TouchableOpacity style={btn} onPress={()=>void submitCargoReview(b)}><Text style={{color:'#fff',fontWeight:'900'}}>Submit review</Text></TouchableOpacity></View>:null}</View>})}{cargoBookings.length===0?<Text style={{color:themePalette.muted}}>No cargo bookings yet.</Text>:null}</View>:null}
       {(pageType==='job' || cargoSection==='requests')?<><TouchableOpacity style={btn} onPress={()=>setMarketForm(v=>!v)}><Text style={{color:'#fff',fontWeight:'900'}}>{marketForm?tr('Xir','Close'):marketType==='cargo'?'+ Post Cargo Order':'+ Post Job / Skill'}</Text></TouchableOpacity>
       {marketForm?<View style={{backgroundColor:themePalette.card,padding:12,borderRadius:14,marginVertical:8}}>
         <TextInput style={field} placeholder={marketType==='cargo'?'Cargo title':'Job title'} placeholderTextColor="#888" value={marketTitle} onChangeText={setMarketTitle}/>
