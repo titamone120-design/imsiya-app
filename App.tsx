@@ -731,7 +731,7 @@ function AppContent() {
       const from = page * pageSize;
       let query = supabase
         .from('products')
-        .select(categoryFilter === 'Dhammaan' ? 'id, seller_id, name, price, image_url, image_urls, stock, description, categories(name)' : 'id, seller_id, name, price, image_url, image_urls, stock, description, categories!inner(name)')
+        .select(categoryFilter === 'Dhammaan' ? 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, categories(name)' : 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, categories!inner(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
@@ -791,7 +791,7 @@ function AppContent() {
   const loadAdvertisements = async () => {
     const { data, error } = await supabase
       .from('advertisements')
-      .select('id, product_id, seller_id, starts_at, ends_at, duration_days, amount_usd, active, products(id, seller_id, name, price, image_url, image_urls, stock, description, categories(name))')
+      .select('id, product_id, seller_id, starts_at, ends_at, duration_days, amount_usd, active, products(id, seller_id, name, price, original_price, image_url, image_urls, stock, description, categories(name))')
       .eq('active', true)
       .lte('starts_at', new Date().toISOString())
       .gt('ends_at', new Date().toISOString())
@@ -1094,7 +1094,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price, image_url, image_urls, stock, description, categories(name)')
+        .select('id, name, price, original_price, image_url, image_urls, stock, description, categories(name)')
         .eq('seller_id', session.user.id)
         .eq('active', true)
         .order('created_at', { ascending: false });
