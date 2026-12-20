@@ -2714,6 +2714,7 @@ function AppContent() {
         <Text style={styles.sectionTitle}>{selectedProduct.name}</Text>
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
+        {selectedProduct.original_price != null && selectedProduct.original_price > selectedProduct.price ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}><Text style={{ color: '#8A8292', fontSize: 14, textDecorationLine: 'line-through' }}>{money(selectedProduct.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 13, fontWeight: '900' }}>-{Math.round((1 - selectedProduct.price / selectedProduct.original_price) * 100)}%</Text></View> : null}
         {!!selectedProduct.description?.trim() && <Text style={styles.shopStatusText}>{selectedProduct.description.trim()}</Text>}
         {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
@@ -3270,10 +3271,10 @@ function AppContent() {
             <TextInput style={styles.input} placeholder={deliveryTr('Magaca badeecadda', 'Product name', 'Jina la bidhaa', 'اسم المنتج')} value={productName} onChangeText={setProductName} />
             <Text style={styles.label}>{tr("Sharaxaadda", "Description")}</Text>
             <TextInput style={styles.input} placeholder={tr("Sharax alaabta", "Describe the product")} value={productDescription} onChangeText={setProductDescription} />
-            <Text style={styles.label}>{deliveryTr('Qiimaha hadda (USD)', 'Current price (USD)', 'Bei ya sasa (USD)', 'السعر الحالي (USD)')}</Text>
-            <TextInput style={styles.input} placeholder="Example: 79.99" value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" />
+            <Text style={styles.label}>{deliveryTr('Qiimaha hadda (KSh)', 'Current price (KSh)', 'Bei ya sasa (KSh)', 'السعر الحالي (KSh)')}</Text>
+            <TextInput style={styles.input} placeholder="Example: 7,999" value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" />
             <Text style={styles.label}>{deliveryTr('Qiimihii hore (ikhtiyaari)', 'Original price (optional)', 'Bei ya awali (si lazima)', 'السعر الأصلي (اختياري)')}</Text>
-            <TextInput style={styles.input} placeholder="Example: 99.99" value={productOriginalPrice} onChangeText={setProductOriginalPrice} keyboardType="decimal-pad" />
+            <TextInput style={styles.input} placeholder="Example: 9,999" value={productOriginalPrice} onChangeText={setProductOriginalPrice} keyboardType="decimal-pad" />
             <Text style={styles.myShopHint}>{deliveryTr('Haddii qiimihii hore ka sarreeyo kan hadda, macmiilku wuxuu arki doonaa qiimihii hore oo xarriiqan iyo qiimo-dhimista.', 'If the original price is higher, customers see it crossed out beside the current price and discount.', 'Ikiwa bei ya awali ni ya juu, wateja wataona bei ya awali ikiwa imekatwa pamoja na punguzo.', 'إذا كان السعر الأصلي أعلى، سيرى العملاء السعر القديم مشطوباً بجانب السعر الحالي والخصم.')}</Text>
             <Text style={styles.label}>{tr("Tirada kaydka", "Stock Quantity")}</Text>
             <TextInput style={styles.input} placeholder="10" value={productStock} onChangeText={setProductStock} keyboardType="numeric" />
