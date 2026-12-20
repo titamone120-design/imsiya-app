@@ -37,6 +37,16 @@
         {
           "photosPermission": "IMSIYA waxay u baahan tahay gelitaanka sawirrada si aad u doorato sawirka alaabta."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "IMSIYA Cargo uses your location while you are driving an active delivery so the customer can follow the shipment.",
+          "locationAlwaysAndWhenInUsePermission": "IMSIYA Cargo shares your location during an active delivery so the customer can follow the shipment, including when the app is in the background.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
       ]
     ]
   }
