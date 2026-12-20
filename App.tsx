@@ -3281,10 +3281,20 @@ function AppContent() {
           {cart.map(item => (
             <View key={item.id} style={styles.cartItem}>
               <View style={styles.cartInfo}>
-                <Text style={styles.productName} >{item.name}</Text>
-                <Text style={styles.productPrice}>
+                <Text style={styles.productName}>{item.name}</Text>
+                <Text style={[styles.productPrice, { color: '#16834A', fontWeight: '900' }]}>
                   {money(item.price * item.quantity, language)}
                 </Text>
+                {item.original_price != null && item.original_price > item.price ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 3 }}>
+                    <Text style={{ color: '#8A8292', fontSize: 12, textDecorationLine: 'line-through' }}>
+                      {money(item.original_price * item.quantity, language)}
+                    </Text>
+                    <Text style={{ color: '#16834A', fontSize: 11, fontWeight: '800' }}>
+                      -{Math.round((1 - item.price / item.original_price) * 100)}%
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               <View style={styles.quantityControls}>
@@ -3313,6 +3323,14 @@ function AppContent() {
             </View>
           ))}
 
+          {cart.some(item => item.original_price != null && item.original_price > item.price) ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 4 }}>
+              <Text style={{ color: '#16834A', fontSize: 13, fontWeight: '800' }}>{deliveryTr('Lacagta aad kaydsatay', 'You save', 'Umeokoa', 'المبلغ الذي وفرته')}</Text>
+              <Text style={{ color: '#16834A', fontSize: 13, fontWeight: '900' }}>
+                {money(cart.reduce((sum, item) => sum + (item.original_price != null && item.original_price > item.price ? (item.original_price - item.price) * item.quantity : 0), 0), language)}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>{tr("Wadarta", "Total")}</Text>
             <Text style={styles.totalAmount}>{money(cartTotal, language)}</Text>
