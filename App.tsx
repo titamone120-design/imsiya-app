@@ -2209,6 +2209,9 @@ function AppContent() {
   const startCargoGpsTracking = async (booking:any) => {
     if (!session?.user?.id || booking.driver_id !== session.user.id) return;
     try {
+      const activeBookingId = await AsyncStorage.getItem(CARGO_ACTIVE_BOOKING_KEY);
+      const backgroundAlreadyRunning = Platform.OS !== 'web' && await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK);
+      if (activeBookingId === booking.id && (backgroundAlreadyRunning || cargoGpsWatchRef.current)) return;
       const foreground = await Location.requestForegroundPermissionsAsync();
       if (foreground.status !== 'granted') {
         Alert.alert('IMSIYA Cargo', tr('Darawalku waa inuu oggolaadaa goobta GPS si macmiilku ula socdo rarista.','Allow location access so the customer can track this delivery.'));
@@ -2280,6 +2283,14 @@ function AppContent() {
     if (cargoGpsSessionUserRef.current && !userId) void stopCargoGpsTracking();
     cargoGpsSessionUserRef.current = userId;
   }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (screen !== 'cargo' || cargoSection !== 'deliveries' || !session?.user?.id) return;
+    const activeDriverBooking = cargoBookings.find((booking:any) =>
+      booking.driver_id === session.user.id && ['picked_up', 'in_transit'].includes(booking.status)
+    );
+    if (activeDriverBooking) void startCargoGpsTracking(activeDriverBooking);
+  }, [screen, cargoSection, cargoBookings, session?.user?.id]);
 
   const updateCargoProgress = async (booking:any, status:string) => {
     const patch:any = { status, updated_at: new Date().toISOString() };
