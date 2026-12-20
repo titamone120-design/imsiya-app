@@ -810,6 +810,7 @@ function AppContent() {
           seller_id: item.seller_id,
           name: item.name,
           price: Number(item.price || 0),
+          original_price: item.original_price == null ? null : Number(item.original_price),
           image_url: item.image_url,
           image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
           stock: Number(item.stock || 0),
@@ -1103,6 +1104,7 @@ function AppContent() {
         id: item.id,
         name: item.name,
         price: Number(item.price || 0),
+        original_price: item.original_price == null ? null : Number(item.original_price),
         image_url: item.image_url,
         image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
         stock: Number(item.stock || 0),
@@ -2430,7 +2432,12 @@ function AppContent() {
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 }}>{tr('XAYEYSIIS', 'SPONSORED')}</Text>
               <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '900', marginTop: 4 }}>{product.name}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{money(product.price, language)}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>{money(product.price, language)}</Text>
+                  {product.original_price != null && product.original_price > product.price ? (
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, textDecorationLine: 'line-through', opacity: 0.9 }}>{money(product.original_price, language)}</Text>
+                  ) : null}
+                </View>
                 <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12, marginLeft: 8 }}>
                   <Text style={{ color: '#4D078C', fontSize: 11, fontWeight: '900' }}>{tr('Hadda iibso', 'Shop Now')} ›</Text>
                 </View>
@@ -3754,6 +3761,12 @@ function AppContent() {
               <View style={styles.myShopProductInfo}>
                 <Text style={styles.myShopProductName}>{item.name}</Text>
                 <Text style={styles.myShopProductPrice}>{money(item.price, language)}</Text>
+                {item.original_price != null && item.original_price > item.price ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                    <Text style={{ color: '#8A8292', fontSize: 12, textDecorationLine: 'line-through' }}>{money(item.original_price, language)}</Text>
+                    <Text style={{ color: '#16834A', fontSize: 11, fontWeight: '900' }}>-{Math.round((1 - item.price / item.original_price) * 100)}% OFF</Text>
+                  </View>
+                ) : null}
                 <Text style={styles.myShopHint}>{tr("Kaydka", "Stock")}: {item.stock}</Text>
                 <View style={styles.myShopProductActions}>
                   <TouchableOpacity style={styles.myShopEditButton} onPress={() => beginEditProduct(item)}><Text style={styles.myShopEditText}>{tr("Tafatir", "Edit")}</Text></TouchableOpacity>
