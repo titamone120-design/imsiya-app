@@ -13,13 +13,15 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.0.0",
-    "react-native-url-polyfill": "^2.0.0",
     "expo": "~54.0.0",
-    "expo-status-bar": "~3.0.0",
-    "react": "19.1.0",
-    "react-native": "0.81.5",
     "expo-image-picker": "~17.0.11",
+    "expo-location": "~19.0.8",
+    "expo-status-bar": "~3.0.0",
+    "expo-task-manager": "~14.0.9",
+    "react": "19.1.0",
     "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-url-polyfill": "^2.0.0",
     "react-native-web": "~0.21.0",
     "react-native-webview": "13.15.0"
   },
@@ -27,5 +29,5 @@
     "@babel/core": "^7.25.2",
     "babel-preset-expo": "~54.0.0"
   },
-  "description": "IMSIYA sweets marketplace mobile app and web preview"
+  "description": "IMSIYA global marketplace with secure live Cargo GPS tracking"
 }
