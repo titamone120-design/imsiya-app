@@ -4600,7 +4600,7 @@ const styles = StyleSheet.create({
   productSectionTools: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
   featuredProductList: { paddingBottom: 6, paddingRight: 4 },
   featuredProductCard: { width: '48.5%', minHeight: 164, position: 'relative', marginRight: 0, marginBottom: 9, padding: 7, borderRadius: 16, borderColor: '#E7DDF0', backgroundColor: '#FFFFFF', elevation: 2, shadowColor: '#4D376B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 3 },
-  featuredProductImage: { height: 82, borderRadius: 11 },
+  featuredProductImage: { height: 118, borderRadius: 11 },
   featuredProductName: { fontSize: 13, lineHeight: 16, marginTop: 3, minHeight: 20 },
   featuredProductShopName: { fontSize: 10, lineHeight: 13, marginTop: 0, marginBottom: 0 },
   featuredFavoriteToggle: { position: 'absolute', right: 8, bottom: 39, alignSelf: 'flex-end', paddingHorizontal: 3, paddingVertical: 0 },
