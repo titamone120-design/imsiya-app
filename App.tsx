@@ -391,6 +391,8 @@ function AppContent() {
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [productImageViewerOpen, setProductImageViewerOpen] = useState(false);
+  const [productImageViewerIndex, setProductImageViewerIndex] = useState(0);
   const [productReviews, setProductReviews] = useState<any[]>([]);
   const [productReviewsLoading, setProductReviewsLoading] = useState(false);
   const [reviewCanSubmit, setReviewCanSubmit] = useState(false);
@@ -2710,7 +2712,7 @@ function AppContent() {
     return (
       <View>
         <TouchableOpacity onPress={() => setScreen('home')}><Text style={styles.refreshText}>{tr('← Ku noqo alaabta', '← Back to Products')}</Text></TouchableOpacity>
-        {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <Image key={selectedProduct.id + '-image-' + index} source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10 }} resizeMode="cover" />)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🛍️</Text></View>}
+        {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <TouchableOpacity key={selectedProduct.id + '-image-' + index} activeOpacity={0.9} onPress={() => { setProductImageViewerIndex(index); setProductImageViewerOpen(true); }} accessibilityRole="button" accessibilityLabel={tr('Sawirka weyn ku fur', 'Open image full screen')}><Image source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10, backgroundColor: '#F7F4FA' }} resizeMode="contain" /></TouchableOpacity>)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🛍️</Text></View>}
         <Text style={styles.sectionTitle}>{selectedProduct.name}</Text>
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
@@ -3317,6 +3319,22 @@ function AppContent() {
   return (
     <View style={[styles.container, { backgroundColor: themePalette.page }]}>
       <StatusBar barStyle="dark-content" backgroundColor={themePalette.page} />
+      <Modal visible={productImageViewerOpen} transparent animationType="fade" onRequestClose={() => setProductImageViewerOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: '#08060B', justifyContent: 'center' }}>
+          <TouchableOpacity onPress={() => setProductImageViewerOpen(false)} accessibilityRole="button" accessibilityLabel={tr('Xir sawirka', 'Close image')} style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 28, right: 20, zIndex: 2, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 30, lineHeight: 34 }}>×</Text>
+          </TouchableOpacity>
+          {selectedProduct && (selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? (
+            <Image source={{ uri: (selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!])[productImageViewerIndex] }} style={{ width: '100%', height: '82%' }} resizeMode="contain" />
+          ) : null}
+          <View style={{ position: 'absolute', bottom: 34, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 26 }}>
+            <TouchableOpacity disabled={productImageViewerIndex <= 0} onPress={() => setProductImageViewerIndex(index => Math.max(0, index - 1))} style={{ paddingHorizontal: 18, paddingVertical: 10, opacity: productImageViewerIndex <= 0 ? 0.3 : 1 }}><Text style={{ color: '#FFFFFF', fontSize: 28 }}>‹</Text></TouchableOpacity>
+            <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>{productImageViewerIndex + 1} / {selectedProduct ? (selectedProduct.image_urls?.length || (selectedProduct.image_url ? 1 : 0)) : 0}</Text>
+            <TouchableOpacity disabled={!selectedProduct || productImageViewerIndex >= (selectedProduct.image_urls?.length || (selectedProduct.image_url ? 1 : 0)) - 1} onPress={() => setProductImageViewerIndex(index => Math.min((selectedProduct?.image_urls?.length || (selectedProduct?.image_url ? 1 : 0)) - 1, index + 1))} style={{ paddingHorizontal: 18, paddingVertical: 10, opacity: !selectedProduct || productImageViewerIndex >= (selectedProduct.image_urls?.length || (selectedProduct.image_url ? 1 : 0)) - 1 ? 0.3 : 1 }}><Text style={{ color: '#FFFFFF', fontSize: 28 }}>›</Text></TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={languagePickerOpen} transparent animationType="slide" onRequestClose={() => setLanguagePickerOpen(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(20,10,30,0.55)", justifyContent: "flex-end" }}>
           <View style={{ backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: "78%" }}>
