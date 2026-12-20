@@ -2216,23 +2216,8 @@ function AppContent() {
       }
       await AsyncStorage.setItem(CARGO_ACTIVE_BOOKING_KEY, booking.id);
       await AsyncStorage.setItem(CARGO_ACTIVE_DRIVER_KEY, session.user.id);
-      if (cargoGpsWatchRef.current) cargoGpsWatchRef.current.remove();
-      cargoGpsWatchRef.current = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.Balanced, timeInterval: 8000, distanceInterval: 20 },
-        async (location) => {
-          await supabase.from('cargo_tracking_locations').upsert({
-            booking_id: booking.id,
-            driver_id: session.user.id,
-            latitude: location.coords.latitude,
-            longitude: location.coords.longitude,
-            accuracy_m: location.coords.accuracy ?? null,
-            heading: location.coords.heading ?? null,
-            speed_mps: location.coords.speed ?? null,
-            recorded_at: new Date(location.timestamp || Date.now()).toISOString(),
-            updated_at: new Date().toISOString(),
-          }, { onConflict: 'booking_id' });
-        }
-      );
+
+      let backgroundStarted = false;
       if (Platform.OS !== 'web') {
         const allowBackground = await new Promise<boolean>(resolve => {
           Alert.alert(
@@ -2246,21 +2231,44 @@ function AppContent() {
         });
         if (allowBackground) {
           const background = await Location.requestBackgroundPermissionsAsync();
-          if (background.status === 'granted' && !(await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK))) {
-            await Location.startLocationUpdatesAsync(CARGO_LOCATION_TASK, {
-              accuracy: Location.Accuracy.Balanced,
-              timeInterval: 8000,
-              distanceInterval: 20,
-              pausesUpdatesAutomatically: false,
-              showsBackgroundLocationIndicator: true,
-              foregroundService: {
-                notificationTitle: 'IMSIYA Cargo live tracking',
-                notificationBody: 'Your delivery location is being shared with the customer.',
-                notificationColor: '#6B4AA0',
-              },
-            });
+          if (background.status === 'granted') {
+            if (!(await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK))) {
+              await Location.startLocationUpdatesAsync(CARGO_LOCATION_TASK, {
+                accuracy: Location.Accuracy.Balanced,
+                timeInterval: 8000,
+                distanceInterval: 20,
+                pausesUpdatesAutomatically: false,
+                showsBackgroundLocationIndicator: true,
+                foregroundService: {
+                  notificationTitle: 'IMSIYA Cargo live tracking',
+                  notificationBody: 'Your delivery location is being shared with the customer.',
+                  notificationColor: '#6B4AA0',
+                },
+              });
+            }
+            backgroundStarted = true;
           }
         }
+      }
+
+      if (!backgroundStarted) {
+        if (cargoGpsWatchRef.current) cargoGpsWatchRef.current.remove();
+        cargoGpsWatchRef.current = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.Balanced, timeInterval: 8000, distanceInterval: 20 },
+          async (location) => {
+            await supabase.from('cargo_tracking_locations').upsert({
+              booking_id: booking.id,
+              driver_id: session.user.id,
+              latitude: location.coords.latitude,
+              longitude: location.coords.longitude,
+              accuracy_m: location.coords.accuracy ?? null,
+              heading: location.coords.heading ?? null,
+              speed_mps: location.coords.speed ?? null,
+              recorded_at: new Date(location.timestamp || Date.now()).toISOString(),
+              updated_at: new Date().toISOString(),
+            }, { onConflict: 'booking_id' });
+          }
+        );
       }
     } catch (error:any) {
       Alert.alert('IMSIYA Cargo', error?.message || 'Could not start GPS tracking.');
