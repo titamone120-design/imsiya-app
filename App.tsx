@@ -27,6 +27,7 @@ type Product = {
   id: string;
   name: string;
   price: number;
+  original_price?: number | null;
   image_url: string | null;
   image_urls: string[];
   stock: number;
@@ -436,6 +437,7 @@ function AppContent() {
   const [productName, setProductName] = useState('');
   const [productDescription, setProductDescription] = useState('');
   const [productPrice, setProductPrice] = useState('');
+  const [productOriginalPrice, setProductOriginalPrice] = useState('');
   const [productStock, setProductStock] = useState('10');
   const [productImages, setProductImages] = useState<string[]>([]);
   const [productImageMimeTypes, setProductImageMimeTypes] = useState<string[]>([]);
@@ -672,6 +674,7 @@ function AppContent() {
         shop_name: item.seller_id ? shopNames.get(item.seller_id) || '' : '',
         name: item.name,
         price: Number(item.price || 0),
+        original_price: item.original_price == null ? null : Number(item.original_price),
         image_url: item.image_url,
         image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
         stock: Number(item.stock || 0),
@@ -1087,6 +1090,7 @@ function AppContent() {
     setProductName(product.name);
     setProductDescription(product.description || '');
     setProductPrice(String(product.price));
+    setProductOriginalPrice(product.original_price != null ? String(product.original_price) : '');
     setProductStock(String(product.stock));
     setProductImages(product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []));
     setProductImageMimeTypes([]);
@@ -1733,6 +1737,7 @@ function AppContent() {
     }
 
     const price = Number(productPrice);
+    const originalPrice = productOriginalPrice.trim() ? Number(productOriginalPrice) : null;
     const stock = Number(productStock);
 
     if (!productName.trim() || !productPrice.trim()) {
@@ -1741,7 +1746,11 @@ function AppContent() {
     }
 
     if (!Number.isFinite(price) || price <= 0) {
-      Alert.alert('IMSIYA', tr('Qiimaha alaabtu sax ma aha.', 'The product price is invalid.'));
+      Alert.alert('IMSIYA', tr('Qiimaha hadda sax ma aha.', 'The current price is invalid.'));
+      return;
+    }
+    if (originalPrice !== null && (!Number.isFinite(originalPrice) || originalPrice <= price)) {
+      Alert.alert('IMSIYA', deliveryTr('Qiimihii hore waa inuu ka sarreeyaa qiimaha hadda.', 'The original price must be higher than the current price.', 'Bei ya awali lazima iwe juu kuliko bei ya sasa.', 'يجب أن يكون السعر الأصلي أعلى من السعر الحالي.'));
       return;
     }
 
@@ -1811,6 +1820,7 @@ function AppContent() {
         name: productName.trim(),
         description: productDescription.trim(),
         price,
+        original_price: originalPrice,
         image_url: savedImageUrl,
         image_urls: savedImageUrls,
         stock,
@@ -1825,6 +1835,7 @@ function AppContent() {
       setProductName('');
       setProductDescription('');
       setProductPrice('');
+      setProductOriginalPrice('');
       setProductStock('10');
       setProductImages([]);
       setProductImageMimeTypes([]);
@@ -1887,7 +1898,10 @@ function AppContent() {
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>}
       <View style={[styles.productPriceRow, featured && styles.featuredProductPriceRow]}>
-        <Text numberOfLines={2} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.price, language)}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.price, language)}</Text>
+          {product.original_price != null && product.original_price > product.price ? <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}><Text style={{ color: '#8A8292', fontSize: 9, textDecorationLine: 'line-through' }}>{money(product.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 9, fontWeight: '900' }}>-{Math.round((1 - product.price / product.original_price) * 100)}%</Text></View> : null}
+        </View>
         <TouchableOpacity style={[styles.productCartIconButton, featured && styles.featuredProductCartIconButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)} accessibilityLabel={tr("Ku dar cart-ka", "Add to cart")}>
           <Text style={styles.productCartIconText}>🛒</Text>
         </TouchableOpacity>
@@ -3251,13 +3265,16 @@ function AppContent() {
                 <Text style={styles.myShopHint}>{tr("Geli faahfaahinta alaabtaada.", "Enter the details of your product.")}</Text>
               </View>
             </View>
-            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); setProductSizeOptions([]); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
+            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductOriginalPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); setProductSizeOptions([]); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
             <Text style={styles.label}>{tr("Magaca alaabta", "Product Name")}</Text>
             <TextInput style={styles.input} placeholder={deliveryTr('Magaca badeecadda', 'Product name', 'Jina la bidhaa', 'اسم المنتج')} value={productName} onChangeText={setProductName} />
             <Text style={styles.label}>{tr("Sharaxaadda", "Description")}</Text>
             <TextInput style={styles.input} placeholder={tr("Sharax alaabta", "Describe the product")} value={productDescription} onChangeText={setProductDescription} />
-            <Text style={styles.label}>{tr("Qiimaha (KSh)", "Price (KSh)")}</Text>
-            <TextInput style={styles.input} placeholder={language === 'so' ? 'Tusaale: 500' : language === 'ar' ? 'مثال: 500' : language === 'sw' ? 'Mfano: 500' : 'Example: 500'} value={productPrice} onChangeText={setProductPrice} keyboardType="numeric" />
+            <Text style={styles.label}>{deliveryTr('Qiimaha hadda (USD)', 'Current price (USD)', 'Bei ya sasa (USD)', 'السعر الحالي (USD)')}</Text>
+            <TextInput style={styles.input} placeholder="Example: 79.99" value={productPrice} onChangeText={setProductPrice} keyboardType="decimal-pad" />
+            <Text style={styles.label}>{deliveryTr('Qiimihii hore (ikhtiyaari)', 'Original price (optional)', 'Bei ya awali (si lazima)', 'السعر الأصلي (اختياري)')}</Text>
+            <TextInput style={styles.input} placeholder="Example: 99.99" value={productOriginalPrice} onChangeText={setProductOriginalPrice} keyboardType="decimal-pad" />
+            <Text style={styles.myShopHint}>{deliveryTr('Haddii qiimihii hore ka sarreeyo kan hadda, macmiilku wuxuu arki doonaa qiimihii hore oo xarriiqan iyo qiimo-dhimista.', 'If the original price is higher, customers see it crossed out beside the current price and discount.', 'Ikiwa bei ya awali ni ya juu, wateja wataona bei ya awali ikiwa imekatwa pamoja na punguzo.', 'إذا كان السعر الأصلي أعلى، سيرى العملاء السعر القديم مشطوباً بجانب السعر الحالي والخصم.')}</Text>
             <Text style={styles.label}>{tr("Tirada kaydka", "Stock Quantity")}</Text>
             <TextInput style={styles.input} placeholder="10" value={productStock} onChangeText={setProductStock} keyboardType="numeric" />
             <Text style={styles.label}>{tr("Sawirrada alaabta (ugu badnaan 5)", "Product Photos (up to 5)")}</Text>
