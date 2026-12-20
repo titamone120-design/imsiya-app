@@ -2070,19 +2070,12 @@ function AppContent() {
   };
   const acceptCargoOffer = async (offer:any) => {
     if (!cargoOfferListing || !session?.user?.id) return;
-    const { error: acceptError } = await supabase.from('cargo_offers').update({ status: 'accepted' }).eq('id', offer.id);
-    if (acceptError) { Alert.alert('IMSIYA', acceptError.message); return; }
-    const { error: rejectError } = await supabase.from('cargo_offers').update({ status: 'rejected' }).eq('listing_id', cargoOfferListing.id).neq('id', offer.id).eq('status','pending');
-    if (rejectError) { Alert.alert('IMSIYA', rejectError.message); return; }
-    const { error: bookingError } = await supabase.from('cargo_bookings').insert({
-      listing_id: cargoOfferListing.id, offer_id: offer.id, customer_id: session.user.id,
-      driver_id: offer.driver_id, agreed_price: offer.price, currency: offer.currency || 'KES'
-    });
-    if (bookingError) { Alert.alert('IMSIYA', bookingError.message); return; }
-    await supabase.from('marketplace_listings').update({ status: 'closed', cargo_status: 'booked' }).eq('id', cargoOfferListing.id).eq('owner_id', session.user.id);
+    const { error } = await supabase.rpc('accept_cargo_offer', { p_offer_id: offer.id });
+    if (error) { Alert.alert('IMSIYA', error.message); return; }
     Alert.alert('IMSIYA', tr('Darawalka waa la doortay. Dalabka rarista waa la ballamiyey.','Driver selected. Cargo booking created.'));
     await loadMarketRows('cargo');
     await loadCargoOffers(cargoOfferListing);
+    await loadCargoBookings();
   };
   const loadCargoBookings = async () => {
     if (!session?.user?.id) return;
