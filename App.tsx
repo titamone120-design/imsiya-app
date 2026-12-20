@@ -390,6 +390,15 @@ function AppContent() {
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [productReviews, setProductReviews] = useState<any[]>([]);
+  const [productReviewsLoading, setProductReviewsLoading] = useState(false);
+  const [reviewCanSubmit, setReviewCanSubmit] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewImages, setReviewImages] = useState<{ uri: string; mimeType: string }[]>([]);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState('');
+
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [myOrders, setMyOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -2520,6 +2529,138 @@ function AppContent() {
     );
   };
 
+  const loadProductReviews = async (productId: string) => {
+    setProductReviewsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('product_reviews')
+        .select('id, rating, comment, photo_urls, verified_purchase, created_at')
+        .eq('product_id', productId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      setProductReviews(data || []);
+      setReviewCanSubmit(false);
+      if (session?.user?.id) {
+        const { data: eligible, error: eligibilityError } = await supabase
+          .from('order_items')
+          .select('id, orders!inner(customer_id, status, payment_status)')
+          .eq('product_id', productId)
+          .eq('orders.customer_id', session.user.id)
+          .eq('orders.payment_status', 'paid')
+          .eq('orders.status', 'delivered')
+          .limit(1)
+          .maybeSingle();
+        if (eligibilityError) throw eligibilityError;
+        setReviewCanSubmit(!!eligible);
+      }
+    } catch (e: any) {
+      console.log('Product reviews could not load:', e?.message || e);
+      setProductReviews([]);
+      setReviewCanSubmit(false);
+    } finally {
+      setProductReviewsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (screen === 'product' && selectedProduct?.id) {
+      setReviewMessage('');
+      void loadProductReviews(selectedProduct.id);
+    }
+  }, [selectedProduct?.id, screen, session?.user?.id]);
+
+  const pickReviewPhoto = async () => {
+    if (reviewImages.length >= 3) {
+      Alert.alert('IMSIYA', deliveryTr('Waxaad feedback-ga ku dari kartaa ilaa 3 sawir.', 'You can add up to 3 review photos.', 'Unaweza kuongeza picha 3 za maoni.', 'يمكنك إضافة 3 صور للتقييم.'));
+      return;
+    }
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('IMSIYA', deliveryTr('Oggolow IMSIYA inay gasho sawirrada.', 'Allow IMSIYA to access your photos.', 'Ruhusu IMSIYA kufikia picha zako.', 'اسمح لـ IMSIYA بالوصول إلى صورك.'));
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        setReviewImages(current => current.length < 3
+          ? [...current, { uri: result.assets[0].uri, mimeType: result.assets[0].mimeType || 'image/jpeg' }]
+          : current);
+      }
+    } catch (e: any) {
+      Alert.alert('IMSIYA', e?.message || deliveryTr('Sawirka lama dooran karin.', 'Could not select photo.', 'Picha haikuweza kuchaguliwa.', 'تعذر اختيار الصورة.'));
+    }
+  };
+
+  const submitProductReview = async () => {
+    if (!session?.user?.id || !selectedProduct?.id) {
+      Alert.alert('IMSIYA', deliveryTr('Marka hore gal akoonkaaga.', 'Please sign in first.', 'Tafadhali ingia kwanza.', 'يرجى تسجيل الدخول أولاً.'));
+      return;
+    }
+    if (!reviewCanSubmit) {
+      Alert.alert('IMSIYA', deliveryTr('Waxaad qiimeyn kartaa marka dalabka lacagtiisa la bixiyo oo laguu keeno.', 'You can review after a paid order has been delivered.', 'Unaweza kutoa maoni baada ya agizo lililolipwa kuwasilishwa.', 'يمكنك التقييم بعد دفع الطلب وتسليمه إليك.'));
+      return;
+    }
+    if (!reviewComment.trim() && reviewRating < 1) return;
+    setReviewSubmitting(true);
+    setReviewMessage('');
+    try {
+      const { data: eligible, error: eligibilityError } = await supabase
+        .from('order_items')
+        .select('id, orders!inner(customer_id, status, payment_status)')
+        .eq('product_id', selectedProduct.id)
+        .eq('orders.customer_id', session.user.id)
+        .eq('orders.payment_status', 'paid')
+        .eq('orders.status', 'delivered')
+        .limit(1)
+        .maybeSingle();
+      if (eligibilityError) throw eligibilityError;
+      if (!eligible?.id) throw new Error(deliveryTr('Dalab la xaqiijiyey oo alaabtu ku jirto lama helin.', 'No eligible delivered purchase was found.', 'Hakuna agizo lililowasilishwa lililopatikana.', 'لم يتم العثور على طلب مؤهل تم تسليمه.'));
+
+      const photoUrls: string[] = [];
+      for (let index = 0; index < reviewImages.length; index++) {
+        const photo = reviewImages[index];
+        const response = await fetch(photo.uri);
+        if (!response.ok) throw new Error('Could not read review photo.');
+        const buffer = await response.arrayBuffer();
+        const mimeType = String(photo.mimeType || 'image/jpeg').toLowerCase().split(';')[0];
+        const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : mimeType === 'image/jpeg' ? 'jpg' : '';
+        if (!extension) throw new Error('Review photos must be JPG, PNG or WEBP.');
+        if (!buffer.byteLength || buffer.byteLength > 5 * 1024 * 1024) throw new Error('Each review photo must be 5 MB or smaller.');
+        const path = session.user.id + '/reviews/' + Date.now() + '-' + index + '-' + Math.random().toString(36).slice(2, 9) + '.' + extension;
+        const { error: uploadError } = await supabase.storage.from('product-images').upload(path, buffer, {
+          contentType: mimeType, cacheControl: '3600', upsert: false,
+        });
+        if (uploadError) throw uploadError;
+        photoUrls.push(supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl);
+      }
+
+      const { error } = await supabase.from('product_reviews').upsert({
+        product_id: selectedProduct.id,
+        buyer_id: session.user.id,
+        order_item_id: eligible.id,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+        photo_urls: photoUrls,
+        verified_purchase: true,
+      }, { onConflict: 'buyer_id,product_id' });
+      if (error) throw error;
+      setReviewMessage(deliveryTr('Waad ku mahadsan tahay! Qiimeyntaada waa la kaydiyey.', 'Thank you! Your review has been saved.', 'Asante! Maoni yako yamehifadhiwa.', 'شكراً لك! تم حفظ تقييمك.'));
+      setReviewComment('');
+      setReviewImages([]);
+      await loadProductReviews(selectedProduct.id);
+    } catch (e: any) {
+      Alert.alert('IMSIYA', e?.message || deliveryTr('Feedback-ga lama kaydin karin.', 'Could not save your review.', 'Maoni hayakuweza kuhifadhiwa.', 'تعذر حفظ تقييمك.'));
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
   const renderProductDetails = () => {
     if (!selectedProduct) return <View><Text style={styles.emptyText}>{tr('Alaabta lama helin.', 'Product not found.')}</Text><TouchableOpacity onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('home'); }}><Text style={styles.refreshText}>{tr('← Ku noqo Hoyga', '← Back to Home')}</Text></TouchableOpacity></View>;
     return (
@@ -2529,7 +2670,7 @@ function AppContent() {
         <Text style={styles.sectionTitle}>{selectedProduct.name}</Text>
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
-        <Text style={styles.shopStatusText}>{selectedProduct.description?.trim() || tr('Sharaxaad dheeraad ah weli lama gelin.', 'No additional description has been added yet.')}</Text>
+        {!!selectedProduct.description?.trim() && <Text style={styles.shopStatusText}>{selectedProduct.description.trim()}</Text>}
         {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
         <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
         {selectedShopContactLoading ? (
@@ -2551,6 +2692,48 @@ function AppContent() {
         <TouchableOpacity style={[styles.primaryButton, selectedProduct.stock <= 0 && styles.disabledButton]} disabled={selectedProduct.stock <= 0} onPress={() => addToCart(selectedProduct)}>
           <Text style={styles.buttonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
         </TouchableOpacity>
+        <View style={{ marginTop: 24, paddingTop: 18, borderTopWidth: 1, borderTopColor: '#E8E0F0' }}>
+          <Text style={styles.sectionTitle}>{deliveryTr('Qiimeynta iyo faallooyinka', 'Ratings & Reviews', 'Ukadiriaji na maoni', 'التقييمات والمراجعات')}</Text>
+          {productReviews.length > 0 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+              <Text style={{ color: '#D99A19', fontSize: 25, fontWeight: '900' }}>★ {((productReviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / productReviews.length)).toFixed(1)}</Text>
+              <Text style={{ color: '#756B80', marginLeft: 9, fontSize: 13 }}>{productReviews.length} {deliveryTr('qiimeyn', 'reviews', 'maoni', 'مراجعة')}</Text>
+            </View>
+          ) : <Text style={styles.shopStatusText}>{deliveryTr('Weli qiimeyn lagama bixin alaabtan.', 'No reviews yet. Be the first to review.', 'Bado hakuna maoni. Kuwa wa kwanza.', 'لا توجد تقييمات بعد. كن أول من يقيّم.')}</Text>}
+          {productReviewsLoading ? <ActivityIndicator color="#6B4AA0" /> : productReviews.map(review => (
+            <View key={review.id} style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EEE7F4', borderRadius: 15, padding: 13, marginBottom: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: '#D99A19', fontSize: 18, fontWeight: '900' }}>{'★'.repeat(Number(review.rating || 0))}{'☆'.repeat(5 - Number(review.rating || 0))}</Text>
+                {review.verified_purchase ? <Text style={{ color: '#237347', fontSize: 11, fontWeight: '800' }}>✓ {deliveryTr('Iibsi la xaqiijiyey', 'Verified Purchase', 'Ununuzi umethibitishwa', 'شراء موثّق')}</Text> : null}
+              </View>
+              {!!review.comment && <Text style={{ color: '#3D3448', fontSize: 14, lineHeight: 20, marginTop: 7 }}>{review.comment}</Text>}
+              {!!review.photo_urls?.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 9 }}>{review.photo_urls.map((uri: string, index: number) => <Image key={review.id + '-photo-' + index} source={{ uri }} style={{ width: 104, height: 104, borderRadius: 10, marginRight: 8 }} resizeMode="cover" />)}</ScrollView>}
+              <Text style={{ color: '#91889A', fontSize: 10, marginTop: 8 }}>{review.created_at ? new Date(review.created_at).toLocaleDateString() : ''}</Text>
+            </View>
+          ))}
+          {reviewCanSubmit ? (
+            <View style={{ backgroundColor: '#F7F3FB', borderRadius: 16, padding: 14, marginTop: 8 }}>
+              <Text style={{ color: '#3D2D52', fontSize: 15, fontWeight: '900', marginBottom: 8 }}>{deliveryTr('Ka tag ra’yigaaga', 'Share your feedback', 'Toa maoni yako', 'شاركنا رأيك')}</Text>
+              <Text style={{ color: '#756B80', fontSize: 12, marginBottom: 7 }}>{deliveryTr('Dooro xiddigaha:', 'Choose your rating:', 'Chagua ukadiriaji:', 'اختر تقييمك:')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                {[1,2,3,4,5].map(star => <TouchableOpacity key={star} onPress={() => setReviewRating(star)} accessibilityRole="button" accessibilityLabel={String(star) + ' stars'} style={{ paddingHorizontal: 5, paddingVertical: 4 }}><Text style={{ color: star <= reviewRating ? '#E5A323' : '#CFC7D8', fontSize: 31 }}>★</Text></TouchableOpacity>)}
+              </View>
+              <TextInput value={reviewComment} onChangeText={setReviewComment} multiline maxLength={2000} placeholder={deliveryTr('Qor faallo ku saabsan alaabta...', 'Write a review about this product...', 'Andika maoni kuhusu bidhaa hii...', 'اكتب مراجعتك عن هذا المنتج...')} placeholderTextColor="#8A8292" style={[styles.input, { minHeight: 92, textAlignVertical: 'top' }]} />
+              <TouchableOpacity onPress={pickReviewPhoto} style={[styles.secondaryButton, { marginBottom: 8 }]}>
+                <Text style={styles.secondaryButtonText}>＋ {deliveryTr('Ku dar sawir (ikhtiyaari)', 'Add photo (optional)', 'Ongeza picha (si lazima)', 'أضف صورة (اختياري)')} · {reviewImages.length}/3</Text>
+              </TouchableOpacity>
+              {!!reviewImages.length && <ScrollView horizontal style={{ marginBottom: 8 }}>{reviewImages.map((photo, index) => <View key={photo.uri} style={{ marginRight: 8 }}><Image source={{ uri: photo.uri }} style={{ width: 76, height: 76, borderRadius: 9 }} /><TouchableOpacity onPress={() => setReviewImages(current => current.filter((_, i) => i !== index))}><Text style={{ color: '#A12D36', fontSize: 11, marginTop: 3 }}>{deliveryTr('Ka saar', 'Remove', 'Ondoa', 'إزالة')}</Text></TouchableOpacity></View>)}</ScrollView>}
+              <TouchableOpacity disabled={reviewSubmitting} onPress={submitProductReview} style={[styles.primaryButton, reviewSubmitting && styles.disabledButton]}>
+                {reviewSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{deliveryTr('Dir qiimeynta', 'Submit review', 'Tuma maoni', 'إرسال التقييم')}</Text>}
+              </TouchableOpacity>
+              {!!reviewMessage && <Text style={{ color: '#237347', fontSize: 12, marginTop: 5 }}>{reviewMessage}</Text>}
+            </View>
+          ) : session?.user?.id ? (
+            <Text style={{ color: '#756B80', fontSize: 12, lineHeight: 18, marginTop: 8 }}>{deliveryTr('Qiimeyn waxaad bixin kartaa marka dalabkaaga la bixiyo oo laguugu keeno.', 'Reviews are available after your paid order is delivered.', 'Unaweza kutoa maoni baada ya agizo lako kulipwa na kuwasilishwa.', 'يمكنك التقييم بعد دفع طلبك وتسليمه إليك.')}</Text>
+          ) : (
+            <Text style={{ color: '#756B80', fontSize: 12, marginTop: 8 }}>{deliveryTr('Gal akoonkaaga oo iibso alaabta si aad u qiimeyso.', 'Sign in and purchase this product to leave a review.', 'Ingia na ununue bidhaa ili kutoa maoni.', 'سجّل الدخول واشترِ المنتج لتتمكن من تقييمه.')}</Text>
+          )}
+        </View>
       </View>
     );
   };
