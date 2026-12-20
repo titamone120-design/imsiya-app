@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/cargo-marketplace-expansion
     paths:
       - package.json
       - .github/workflows/update-lockfile.yml
