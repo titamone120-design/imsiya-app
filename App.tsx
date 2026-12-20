@@ -1961,14 +1961,17 @@ function AppContent() {
   };
   const openMarketChat = async (row:any) => {
     if(!session?.user?.id){Alert.alert('IMSIYA',tr('Fadlan gal akoonkaaga.','Please sign in first.'));return;}
-    if(row.owner_id===session.user.id){Alert.alert('IMSIYA',tr('Kani waa qoraalkaaga.','This is your own listing.'));return;}
     setMarketChatListing(row); setMarketDraft('');
-    const {data,error}=await supabase.from('marketplace_messages').select('*').eq('listing_id',row.id).order('created_at',{ascending:true}).limit(100);
+    const {data,error}=await supabase.from('marketplace_messages').select('*').eq('listing_id',row.id).or('sender_id.eq.'+session.user.id+',recipient_id.eq.'+session.user.id).order('created_at',{ascending:true}).limit(100);
     if(error) Alert.alert('IMSIYA',error.message); else setMarketMessages(data||[]);
   };
   const sendMarketChat = async () => {
     if(!marketChatListing||!marketDraft.trim()||!session?.user?.id)return;
-    const {data,error}=await supabase.from('marketplace_messages').insert({listing_id:marketChatListing.id,sender_id:session.user.id,recipient_id:marketChatListing.owner_id,body:marketDraft.trim()}).select().single();
+    const other = marketChatListing.owner_id===session.user.id
+      ? marketMessages.find(m=>m.sender_id!==session.user.id)?.sender_id
+      : marketChatListing.owner_id;
+    if(!other){Alert.alert('IMSIYA',tr('Qofka kale wali fariin ma soo dirin.','The other person has not messaged yet.'));return;}
+    const {data,error}=await supabase.from('marketplace_messages').insert({listing_id:marketChatListing.id,sender_id:session.user.id,recipient_id:other,body:marketDraft.trim()}).select().single();
     if(error) Alert.alert('IMSIYA',error.message); else {setMarketMessages(v=>[...v,data]);setMarketDraft('');}
   };
   const renderMarketplace = () => {
