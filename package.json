@@ -29,5 +29,5 @@
     "@babel/core": "^7.25.2",
     "babel-preset-expo": "~54.0.0"
   },
-  "description": "IMSIYA global marketplace with Cargo GPS location sharing"
+  "description": "IMSIYA global marketplace with secure live Cargo GPS tracking"
 }
