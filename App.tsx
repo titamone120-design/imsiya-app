@@ -39,8 +39,9 @@ if (Platform.OS !== 'web') {
     const bookingId = await AsyncStorage.getItem(CARGO_ACTIVE_BOOKING_KEY);
     const driverId = await AsyncStorage.getItem(CARGO_ACTIVE_DRIVER_KEY);
     if (!bookingId || !driverId) return;
-    const { data: booking } = await supabase.from('cargo_bookings').select('status').eq('id', bookingId).maybeSingle();
-    if (!booking || booking.status === 'delivered') {
+    const { data: booking, error: bookingError } = await supabase.from('cargo_bookings').select('status').eq('id', bookingId).maybeSingle();
+    if (bookingError) return;
+    if (!booking || !['picked_up', 'in_transit'].includes(booking.status)) {
       if (await Location.hasStartedLocationUpdatesAsync(CARGO_LOCATION_TASK)) {
         await Location.stopLocationUpdatesAsync(CARGO_LOCATION_TASK);
       }
