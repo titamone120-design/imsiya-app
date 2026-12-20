@@ -416,6 +416,8 @@ function AppContent() {
   const [cargoServiceAreas, setCargoServiceAreas] = useState('');
   const [cargoDriverProfile, setCargoDriverProfile] = useState<any>(null);
   const [cargoOfferPrice, setCargoOfferPrice] = useState('');
+  const [cargoOfferEta, setCargoOfferEta] = useState('');
+  const [cargoOfferNote, setCargoOfferNote] = useState('');
   const [cargoOffers, setCargoOffers] = useState<any[]>([]);
   const [cargoOfferListing, setCargoOfferListing] = useState<any>(null);
   const [cargoBookings, setCargoBookings] = useState<any[]>([]);
@@ -2113,9 +2115,11 @@ function AppContent() {
     if (!cargoDriverProfile?.verified || !cargoDriverProfile?.active) { Alert.alert('IMSIYA', tr('Darawalka waa in marka hore la xaqiijiyaa.','Your driver profile must be verified before sending an offer.')); setCargoSection('driver'); return; }
     const price = Number(cargoOfferPrice);
     if (!Number.isFinite(price) || price <= 0) { Alert.alert('IMSIYA', tr('Geli qiime sax ah.','Enter a valid offer price.')); return; }
-    const { error } = await supabase.from('cargo_offers').insert({ listing_id: row.id, driver_id: session.user.id, price, currency: 'KES' });
+    const eta = cargoOfferEta.trim() ? Number(cargoOfferEta) : null;
+    if (eta !== null && (!Number.isInteger(eta) || eta <= 0)) { Alert.alert('IMSIYA', 'Enter ETA in whole hours.'); return; }
+    const { error } = await supabase.from('cargo_offers').insert({ listing_id: row.id, driver_id: session.user.id, price, currency: 'KES', eta_hours: eta, note: cargoOfferNote.trim() || null });
     if (error) { Alert.alert('IMSIYA', error.message); return; }
-    setCargoOfferPrice('');
+    setCargoOfferPrice(''); setCargoOfferEta(''); setCargoOfferNote('');
     Alert.alert('IMSIYA', tr('Qiimahaaga waa la diray.','Your transport offer has been sent.'));
     if (cargoOfferListing?.id === row.id) await loadCargoOffers(row);
   };
@@ -2131,7 +2135,11 @@ function AppContent() {
   const loadCargoBookings = async () => {
     if (!session?.user?.id) return;
     const { data, error } = await supabase.from('cargo_bookings').select('*').or('customer_id.eq.'+session.user.id+',driver_id.eq.'+session.user.id).order('created_at',{ascending:false});
-    if (error) Alert.alert('IMSIYA', error.message); else setCargoBookings(data || []);
+    if (error) Alert.alert('IMSIYA', error.message); else {
+      setCargoBookings(data || []);
+      const ids=(data||[]).map((b:any)=>b.id);
+      if(ids.length){const {data:reviews}=await supabase.from('cargo_reviews').select('booking_id').in('booking_id',ids);setCargoReviewedBookingIds((reviews||[]).map((r:any)=>r.booking_id));}
+    }
   };
   const updateCargoProgress = async (booking:any, status:string) => {
     const patch:any = { status, updated_at: new Date().toISOString() };
@@ -2187,8 +2195,8 @@ function AppContent() {
       </View>)}
       {pageType==='cargo' && cargoSection==='requests' && marketRows.filter(row=>row.listing_type==='cargo').map(row=><View key={'cargo-actions-'+row.id} style={{backgroundColor:themePalette.card,borderRadius:12,padding:12,marginTop:5,borderWidth:1,borderColor:themePalette.border}}>
         <TouchableOpacity onPress={()=>void loadCargoOffers(row)}><Text style={{color:'#6B4AA0',fontWeight:'900'}}>View transport offers · {row.title}</Text></TouchableOpacity>
-        {cargoOfferListing?.id===row.id?<View style={{marginTop:7}}>{cargoOffers.map(o=><View key={o.id} style={{padding:8,borderRadius:8,backgroundColor:themePalette.page,marginVertical:3}}><Text style={{color:themePalette.text,fontWeight:'800'}}>KES {o.price} · {o.status}</Text><Text style={{color:themePalette.muted,fontSize:12}}>{cargoOfferDrivers[o.driver_id]?.full_name||'Driver'} · {cargoOfferDrivers[o.driver_id]?.vehicle_type||'Vehicle'} · {cargoOfferDrivers[o.driver_id]?.vehicle_registration||''}</Text>{cargoOfferDrivers[o.driver_id]?.phone_number?<TouchableOpacity onPress={()=>Linking.openURL('tel:'+cargoOfferDrivers[o.driver_id].phone_number)}><Text style={{color:'#6B4AA0',fontWeight:'800'}}>☎ {cargoOfferDrivers[o.driver_id].phone_number}</Text></TouchableOpacity>:null}{row.owner_id===session?.user?.id && o.status==='pending'?<TouchableOpacity style={[btn,{marginTop:4}]} onPress={()=>void acceptCargoOffer(o)}><Text style={{color:'#fff',fontWeight:'900'}}>Accept this offer</Text></TouchableOpacity>:null}</View>)}{cargoOffers.length===0?<Text style={{color:themePalette.muted}}>No offers yet.</Text>:null}</View>:null}
-        {row.owner_id!==session?.user?.id?<View style={{flexDirection:'row',gap:6,alignItems:'center',marginTop:8}}><TextInput style={[field,{flex:1,marginBottom:0}]} placeholder="Your price (KES)" keyboardType="decimal-pad" placeholderTextColor="#888" value={cargoOfferPrice} onChangeText={setCargoOfferPrice}/><TouchableOpacity style={[btn,{marginVertical:0}]} onPress={()=>void submitCargoOffer(row)}><Text style={{color:'#fff',fontWeight:'900'}}>Make Offer</Text></TouchableOpacity></View>:null}
+        {cargoOfferListing?.id===row.id?<View style={{marginTop:7}}>{cargoOffers.map(o=><View key={o.id} style={{padding:8,borderRadius:8,backgroundColor:themePalette.page,marginVertical:3}}><Text style={{color:themePalette.text,fontWeight:'800'}}>KES {o.price} · {o.status}</Text><Text style={{color:themePalette.muted,fontSize:12}}>{cargoOfferDrivers[o.driver_id]?.full_name||'Driver'} · {cargoOfferDrivers[o.driver_id]?.vehicle_type||'Vehicle'} · {cargoOfferDrivers[o.driver_id]?.vehicle_registration||''}</Text>{o.eta_hours?<Text style={{color:themePalette.muted,fontSize:12}}>Estimated time: {o.eta_hours} hours</Text>:null}{o.note?<Text style={{color:themePalette.text,fontSize:12,marginTop:3}}>{o.note}</Text>:null}{cargoOfferDrivers[o.driver_id]?.phone_number?<TouchableOpacity onPress={()=>Linking.openURL('tel:'+cargoOfferDrivers[o.driver_id].phone_number)}><Text style={{color:'#6B4AA0',fontWeight:'800'}}>☎ {cargoOfferDrivers[o.driver_id].phone_number}</Text></TouchableOpacity>:null}{row.owner_id===session?.user?.id && o.status==='pending'?<TouchableOpacity style={[btn,{marginTop:4}]} onPress={()=>void acceptCargoOffer(o)}><Text style={{color:'#fff',fontWeight:'900'}}>Accept this offer</Text></TouchableOpacity>:null}</View>)}{cargoOffers.length===0?<Text style={{color:themePalette.muted}}>No offers yet.</Text>:null}</View>:null}
+        {row.owner_id!==session?.user?.id?<View style={{flexDirection:'row',gap:6,alignItems:'center',marginTop:8}}><View style={{flex:1}}><TextInput style={field} placeholder="Your price (KES)" keyboardType="decimal-pad" placeholderTextColor="#888" value={cargoOfferPrice} onChangeText={setCargoOfferPrice}/><TextInput style={field} placeholder="Estimated delivery hours" keyboardType="number-pad" placeholderTextColor="#888" value={cargoOfferEta} onChangeText={setCargoOfferEta}/><TextInput style={field} placeholder="Offer note (optional)" placeholderTextColor="#888" value={cargoOfferNote} onChangeText={setCargoOfferNote}/></View><TouchableOpacity style={[btn,{marginVertical:0}]} onPress={()=>void submitCargoOffer(row)}><Text style={{color:'#fff',fontWeight:'900'}}>Make Offer</Text></TouchableOpacity></View>:null}
       </View>)}
       {marketChatListing?<View style={{backgroundColor:themePalette.card,borderRadius:14,padding:12,marginTop:12}}>
         <Text style={{color:themePalette.text,fontWeight:'900'}}>Chat · {marketChatListing.title}</Text>
