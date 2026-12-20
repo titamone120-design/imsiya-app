@@ -405,6 +405,20 @@ function AppContent() {
   const [marketChatListing, setMarketChatListing] = useState<any>(null);
   const [marketMessages, setMarketMessages] = useState<any[]>([]);
   const [marketDraft, setMarketDraft] = useState('');
+  const [cargoSection, setCargoSection] = useState<'requests'|'driver'|'deliveries'>('requests');
+  const [cargoWeight, setCargoWeight] = useState('');
+  const [cargoVehicleNeeded, setCargoVehicleNeeded] = useState('any');
+  const [cargoDriverName, setCargoDriverName] = useState('');
+  const [cargoDriverPhone, setCargoDriverPhone] = useState('');
+  const [cargoVehicleType, setCargoVehicleType] = useState('pickup');
+  const [cargoVehicleRegistration, setCargoVehicleRegistration] = useState('');
+  const [cargoCapacity, setCargoCapacity] = useState('');
+  const [cargoServiceAreas, setCargoServiceAreas] = useState('');
+  const [cargoDriverProfile, setCargoDriverProfile] = useState<any>(null);
+  const [cargoOfferPrice, setCargoOfferPrice] = useState('');
+  const [cargoOffers, setCargoOffers] = useState<any[]>([]);
+  const [cargoOfferListing, setCargoOfferListing] = useState<any>(null);
+  const [cargoBookings, setCargoBookings] = useState<any[]>([]);
 
   const [monthlyRewards, setMonthlyRewards] = useState<any[]>([]);
   const [rewardsLoading, setRewardsLoading] = useState(false);
@@ -1947,8 +1961,12 @@ function AppContent() {
     setMarketMessages([]);
     setMarketDraft('');
     setMarketRows([]);
+    setCargoSection('requests');
+    setCargoOffers([]);
+    setCargoOfferListing(null);
     setScreen(type === 'cargo' ? 'cargo' : 'jobs');
     await loadMarketRows(type);
+    if (type === 'cargo') await loadCargoDriverProfile();
   };
   const publishMarketRow = async () => {
     if (!session?.user?.id) { Alert.alert('IMSIYA', tr('Fadlan gal akoonkaaga.','Please sign in first.')); return; }
@@ -1961,12 +1979,14 @@ function AppContent() {
     const { error } = await supabase.from('marketplace_listings').insert({
       owner_id:session.user.id, listing_type:marketType, title:marketTitle.trim(), description:marketDesc.trim(),
       origin:marketType==='cargo'?marketFrom.trim():null, destination:marketType==='cargo'?marketTo.trim():null,
+      cargo_weight_kg:marketType==='cargo' && cargoWeight.trim()?Number(cargoWeight):null,
+      vehicle_type_requested:marketType==='cargo'?cargoVehicleNeeded:null,
       skill_name:marketType==='job'?marketSkill.trim():null, experience:marketType==='job'?marketExperience.trim():null,
       budget, contact_name:marketContact.trim(), whatsapp_number:marketWhatsApp.trim()||null, phone_number:marketPhone.trim()||null
     });
     setMarketBusy(false);
     if(error){Alert.alert('IMSIYA',error.message);return;}
-    setMarketForm(false); setMarketTitle(''); setMarketDesc(''); setMarketFrom(''); setMarketTo(''); setMarketSkill(''); setMarketExperience(''); setMarketPay(''); setMarketContact(''); setMarketWhatsApp(''); setMarketPhone('');
+    setMarketForm(false); setMarketTitle(''); setMarketDesc(''); setMarketFrom(''); setMarketTo(''); setMarketSkill(''); setMarketExperience(''); setMarketPay(''); setMarketContact(''); setMarketWhatsApp(''); setMarketPhone(''); setCargoWeight('');
     await loadMarketRows(); Alert.alert('IMSIYA',tr('Waa la daabacay.','Published successfully.'));
   };
   const openMarketChat = async (row:any) => {
@@ -1984,17 +2004,111 @@ function AppContent() {
     const {data,error}=await supabase.from('marketplace_messages').insert({listing_id:marketChatListing.id,sender_id:session.user.id,recipient_id:other,body:marketDraft.trim()}).select().single();
     if(error) Alert.alert('IMSIYA',error.message); else {setMarketMessages(v=>[...v,data]);setMarketDraft('');}
   };
+  const loadCargoDriverProfile = async () => {
+    if (!session?.user?.id) return;
+    const { data, error } = await supabase.from('cargo_driver_profiles').select('*').eq('user_id', session.user.id).maybeSingle();
+    if (error) { Alert.alert('IMSIYA', error.message); return; }
+    setCargoDriverProfile(data || null);
+    if (data) {
+      setCargoDriverName(data.full_name || '');
+      setCargoDriverPhone(data.phone_number || '');
+      setCargoVehicleType(data.vehicle_type || 'pickup');
+      setCargoVehicleRegistration(data.vehicle_registration || '');
+      setCargoCapacity(data.capacity_kg ? String(data.capacity_kg) : '');
+      setCargoServiceAreas((data.service_areas || []).join(', '));
+    }
+  };
+  const saveCargoDriverProfile = async () => {
+    if (!session?.user?.id) { Alert.alert('IMSIYA', tr('Fadlan gal akoonkaaga.','Please sign in first.')); return; }
+    if (!cargoDriverName.trim() || !cargoDriverPhone.trim() || !cargoVehicleRegistration.trim()) {
+      Alert.alert('IMSIYA', tr('Buuxi magaca, telefoonka iyo taarikada gaariga.','Enter your name, phone and vehicle registration.')); return;
+    }
+    const capacity = cargoCapacity.trim() ? Number(cargoCapacity) : null;
+    if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0)) { Alert.alert('IMSIYA','Enter a valid vehicle capacity in kg.'); return; }
+    setMarketBusy(true);
+    const payload = {
+      user_id: session.user.id, full_name: cargoDriverName.trim(), phone_number: cargoDriverPhone.trim(),
+      vehicle_type: cargoVehicleType, vehicle_registration: cargoVehicleRegistration.trim().toUpperCase(),
+      capacity_kg: capacity, service_areas: cargoServiceAreas.split(',').map(v=>v.trim()).filter(Boolean), active: true
+    };
+    const { data, error } = await supabase.from('cargo_driver_profiles').upsert(payload, { onConflict: 'user_id' }).select().single();
+    setMarketBusy(false);
+    if (error) { Alert.alert('IMSIYA', error.message); return; }
+    setCargoDriverProfile(data);
+    Alert.alert('IMSIYA', tr('Codsiga darawalka waa la kaydiyey. Maamulka ayaa xaqiijinaya ka hor intaadan qiime dirin.','Driver profile saved. Admin verification is required before you can send offers.'));
+  };
+  const loadCargoOffers = async (row:any) => {
+    setCargoOfferListing(row); setCargoOffers([]);
+    const { data, error } = await supabase.from('cargo_offers').select('*').eq('listing_id', row.id).order('created_at',{ascending:false});
+    if (error) { Alert.alert('IMSIYA', error.message); return; }
+    setCargoOffers(data || []);
+  };
+  const submitCargoOffer = async (row:any) => {
+    if (!session?.user?.id) { Alert.alert('IMSIYA', tr('Fadlan gal akoonkaaga.','Please sign in first.')); return; }
+    if (!cargoDriverProfile?.verified || !cargoDriverProfile?.active) { Alert.alert('IMSIYA', tr('Darawalka waa in marka hore la xaqiijiyaa.','Your driver profile must be verified before sending an offer.')); setCargoSection('driver'); return; }
+    const price = Number(cargoOfferPrice);
+    if (!Number.isFinite(price) || price <= 0) { Alert.alert('IMSIYA', tr('Geli qiime sax ah.','Enter a valid offer price.')); return; }
+    const { error } = await supabase.from('cargo_offers').insert({ listing_id: row.id, driver_id: session.user.id, price, currency: 'KES' });
+    if (error) { Alert.alert('IMSIYA', error.message); return; }
+    setCargoOfferPrice('');
+    Alert.alert('IMSIYA', tr('Qiimahaaga waa la diray.','Your transport offer has been sent.'));
+    if (cargoOfferListing?.id === row.id) await loadCargoOffers(row);
+  };
+  const acceptCargoOffer = async (offer:any) => {
+    if (!cargoOfferListing || !session?.user?.id) return;
+    const { error: acceptError } = await supabase.from('cargo_offers').update({ status: 'accepted' }).eq('id', offer.id);
+    if (acceptError) { Alert.alert('IMSIYA', acceptError.message); return; }
+    const { error: rejectError } = await supabase.from('cargo_offers').update({ status: 'rejected' }).eq('listing_id', cargoOfferListing.id).neq('id', offer.id).eq('status','pending');
+    if (rejectError) { Alert.alert('IMSIYA', rejectError.message); return; }
+    const { error: bookingError } = await supabase.from('cargo_bookings').insert({
+      listing_id: cargoOfferListing.id, offer_id: offer.id, customer_id: session.user.id,
+      driver_id: offer.driver_id, agreed_price: offer.price, currency: offer.currency || 'KES'
+    });
+    if (bookingError) { Alert.alert('IMSIYA', bookingError.message); return; }
+    await supabase.from('marketplace_listings').update({ status: 'closed', cargo_status: 'booked' }).eq('id', cargoOfferListing.id).eq('owner_id', session.user.id);
+    Alert.alert('IMSIYA', tr('Darawalka waa la doortay. Dalabka rarista waa la ballamiyey.','Driver selected. Cargo booking created.'));
+    await loadMarketRows('cargo');
+    await loadCargoOffers(cargoOfferListing);
+  };
+  const loadCargoBookings = async () => {
+    if (!session?.user?.id) return;
+    const { data, error } = await supabase.from('cargo_bookings').select('*').or('customer_id.eq.'+session.user.id+',driver_id.eq.'+session.user.id).order('created_at',{ascending:false});
+    if (error) Alert.alert('IMSIYA', error.message); else setCargoBookings(data || []);
+  };
+  const updateCargoProgress = async (booking:any, status:string) => {
+    const patch:any = { status, updated_at: new Date().toISOString() };
+    if (status === 'picked_up') patch.picked_up_at = new Date().toISOString();
+    if (status === 'delivered') patch.delivered_at = new Date().toISOString();
+    const { error } = await supabase.from('cargo_bookings').update(patch).eq('id', booking.id);
+    if (error) { Alert.alert('IMSIYA', error.message); return; }
+    await loadCargoBookings();
+  };
+
   const renderMarketplace = (pageType: 'cargo' | 'job') => {
     const field:any={backgroundColor:themePalette.card,color:themePalette.text,borderWidth:1,borderColor:themePalette.border,borderRadius:12,padding:12,marginBottom:9,minHeight:46};
     const btn:any={backgroundColor:'#6B4AA0',padding:12,borderRadius:12,alignItems:'center',marginVertical:5};
     return <View style={{padding:14}}>
       <TouchableOpacity onPress={()=>{setMarketChatListing(null);setScreen('profile')}}><Text style={{color:'#6B4AA0',fontWeight:'900',marginBottom:12}}>← {tr('Dib u noqo','Back')}</Text></TouchableOpacity>
-      <Text style={{fontSize:22,fontWeight:'900',color:themePalette.text,marginBottom:12}}>{pageType==='cargo'?'🚚 Cargo Orders':'💼 Jobs & Skills'}</Text>
-      <TouchableOpacity style={btn} onPress={()=>setMarketForm(v=>!v)}><Text style={{color:'#fff',fontWeight:'900'}}>{marketForm?tr('Xir','Close'):marketType==='cargo'?'+ Post Cargo Order':'+ Post Job / Skill'}</Text></TouchableOpacity>
+      <Text style={{fontSize:22,fontWeight:'900',color:themePalette.text,marginBottom:12}}>{pageType==='cargo'?'🚚 IMSIYA Cargo':'💼 Jobs & Skills'}</Text>
+      {pageType==='cargo'?<View style={{flexDirection:'row',gap:6,flexWrap:'wrap',marginBottom:10}}>{[['requests','Cargo Requests'],['driver','Driver Registration'],['deliveries','My Deliveries']].map(([key,label])=><TouchableOpacity key={key} onPress={()=>{setCargoSection(key as any);if(key==='deliveries')void loadCargoBookings();if(key==='driver')void loadCargoDriverProfile();}} style={{paddingVertical:9,paddingHorizontal:11,borderRadius:18,backgroundColor:cargoSection===key?'#6B4AA0':themePalette.card,borderWidth:1,borderColor:themePalette.border}}><Text style={{color:cargoSection===key?'#fff':themePalette.text,fontWeight:'800',fontSize:12}}>{label}</Text></TouchableOpacity>)}</View>:null}
+      {pageType==='cargo' && cargoSection==='driver'?<View style={{backgroundColor:themePalette.card,padding:13,borderRadius:14,marginVertical:8}}>
+        <Text style={{color:themePalette.text,fontWeight:'900',fontSize:17,marginBottom:8}}>Register as a Transport Driver</Text>
+        <TextInput style={field} placeholder="Driver full name" placeholderTextColor="#888" value={cargoDriverName} onChangeText={setCargoDriverName}/>
+        <TextInput style={field} placeholder="Phone number (+254...)" keyboardType="phone-pad" placeholderTextColor="#888" value={cargoDriverPhone} onChangeText={setCargoDriverPhone}/>
+        <Text style={{color:themePalette.text,fontWeight:'800',marginBottom:7}}>Vehicle type</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:6,marginBottom:10}}>{[['bajaj','Bajaj'],['pickup','Pickup'],['van','Van'],['truck','Truck']].map(([v,label])=><TouchableOpacity key={v} onPress={()=>setCargoVehicleType(v)} style={{paddingVertical:8,paddingHorizontal:12,borderRadius:18,backgroundColor:cargoVehicleType===v?'#6B4AA0':themePalette.page,borderWidth:1,borderColor:themePalette.border}}><Text style={{color:cargoVehicleType===v?'#fff':themePalette.text,fontWeight:'800'}}>{label}</Text></TouchableOpacity>)}</View>
+        <TextInput style={field} placeholder="Vehicle registration / number plate" placeholderTextColor="#888" value={cargoVehicleRegistration} onChangeText={setCargoVehicleRegistration}/>
+        <TextInput style={field} placeholder="Vehicle capacity in kg (optional)" keyboardType="decimal-pad" placeholderTextColor="#888" value={cargoCapacity} onChangeText={setCargoCapacity}/>
+        <TextInput style={field} placeholder="Service areas (e.g. Nairobi, Thika, Nakuru)" placeholderTextColor="#888" value={cargoServiceAreas} onChangeText={setCargoServiceAreas}/>
+        {cargoDriverProfile?<Text style={{color:cargoDriverProfile.verified?'#16834A':'#B7791F',fontWeight:'800',marginBottom:8}}>{cargoDriverProfile.verified?'✓ Verified driver':'Verification pending — offers are locked'}</Text>:null}
+        <TouchableOpacity disabled={marketBusy} style={btn} onPress={saveCargoDriverProfile}><Text style={{color:'#fff',fontWeight:'900'}}>{marketBusy?'Saving...':'Save Driver Profile'}</Text></TouchableOpacity>
+      </View>:null}
+      {pageType==='cargo' && cargoSection==='deliveries'?<View style={{marginVertical:8}}>{cargoBookings.map(b=><View key={b.id} style={{backgroundColor:themePalette.card,padding:12,borderRadius:12,marginBottom:8}}><Text style={{color:themePalette.text,fontWeight:'900'}}>Cargo booking · KES {b.agreed_price}</Text><Text style={{color:themePalette.muted,marginVertical:5}}>Status: {b.status.replace('_',' ')}</Text>{b.driver_id===session?.user?.id && b.status==='booked'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'picked_up')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Pickup</Text></TouchableOpacity>:null}{b.driver_id===session?.user?.id && b.status==='picked_up'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'in_transit')}><Text style={{color:'#fff',fontWeight:'900'}}>Start Delivery</Text></TouchableOpacity>:null}{b.customer_id===session?.user?.id && b.status==='in_transit'?<TouchableOpacity style={btn} onPress={()=>void updateCargoProgress(b,'delivered')}><Text style={{color:'#fff',fontWeight:'900'}}>Confirm Delivery</Text></TouchableOpacity>:null}</View>)}{cargoBookings.length===0?<Text style={{color:themePalette.muted}}>No cargo bookings yet.</Text>:null}</View>:null}
+      {pageType==='cargo' && cargoSection==='requests'?<><TouchableOpacity style={btn} onPress={()=>setMarketForm(v=>!v)}><Text style={{color:'#fff',fontWeight:'900'}}>{marketForm?tr('Xir','Close'):marketType==='cargo'?'+ Post Cargo Order':'+ Post Job / Skill'}</Text></TouchableOpacity>
       {marketForm?<View style={{backgroundColor:themePalette.card,padding:12,borderRadius:14,marginVertical:8}}>
         <TextInput style={field} placeholder={marketType==='cargo'?'Cargo title':'Job title'} placeholderTextColor="#888" value={marketTitle} onChangeText={setMarketTitle}/>
         <TextInput style={[field,{height:88,textAlignVertical:'top'}]} multiline placeholder={tr('Faahfaahin','Description')} placeholderTextColor="#888" value={marketDesc} onChangeText={setMarketDesc}/>
-        {marketType==='cargo'?<><TextInput style={field} placeholder={tr('Meesha laga qaadayo','Pickup location')} placeholderTextColor="#888" value={marketFrom} onChangeText={setMarketFrom}/><TextInput style={field} placeholder={tr('Meesha loo dirayo','Delivery destination')} placeholderTextColor="#888" value={marketTo} onChangeText={setMarketTo}/></>:<><TextInput style={field} placeholder={tr('Xirfadda loo baahan yahay','Required skill')} placeholderTextColor="#888" value={marketSkill} onChangeText={setMarketSkill}/><TextInput style={field} placeholder={tr('Khibradda','Experience')} placeholderTextColor="#888" value={marketExperience} onChangeText={setMarketExperience}/></>}
+        {marketType==='cargo'?<><TextInput style={field} placeholder={tr('Meesha laga qaadayo','Pickup location')} placeholderTextColor="#888" value={marketFrom} onChangeText={setMarketFrom}/><TextInput style={field} placeholder={tr('Meesha loo dirayo','Delivery destination')} placeholderTextColor="#888" value={marketTo} onChangeText={setMarketTo}/><TextInput style={field} placeholder={tr('Miisaanka alaabta (kg)','Cargo weight (kg)')} keyboardType="decimal-pad" placeholderTextColor="#888" value={cargoWeight} onChangeText={setCargoWeight}/><Text style={{color:themePalette.text,fontWeight:'800',marginBottom:7}}>{tr('Nooca gaariga loo baahan yahay','Vehicle required')}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:6,marginBottom:10}}>{[['any','Any'],['bajaj','Bajaj'],['pickup','Pickup'],['van','Van'],['truck','Truck']].map(([v,label])=><TouchableOpacity key={v} onPress={()=>setCargoVehicleNeeded(v)} style={{paddingVertical:8,paddingHorizontal:12,borderRadius:18,backgroundColor:cargoVehicleNeeded===v?'#6B4AA0':themePalette.page,borderWidth:1,borderColor:themePalette.border}}><Text style={{color:cargoVehicleNeeded===v?'#fff':themePalette.text,fontWeight:'800'}}>{label}</Text></TouchableOpacity>)}</View></>:<><TextInput style={field} placeholder={tr('Xirfadda loo baahan yahay','Required skill')} placeholderTextColor="#888" value={marketSkill} onChangeText={setMarketSkill}/><TextInput style={field} placeholder={tr('Khibradda','Experience')} placeholderTextColor="#888" value={marketExperience} onChangeText={setMarketExperience}/></>}
         <TextInput style={field} placeholder={tr('Lacagta / miisaaniyadda (ikhtiyaari)','Pay / budget (optional)')} keyboardType="decimal-pad" placeholderTextColor="#888" value={marketPay} onChangeText={setMarketPay}/>
         <TextInput style={field} placeholder={tr('Magaca qofka lala xiriirayo','Contact person name')} placeholderTextColor="#888" value={marketContact} onChangeText={setMarketContact}/>
         <TextInput style={field} placeholder="WhatsApp (+254...)" keyboardType="phone-pad" placeholderTextColor="#888" value={marketWhatsApp} onChangeText={setMarketWhatsApp}/>
@@ -2012,12 +2126,18 @@ function AppContent() {
           <TouchableOpacity style={[btn,{flex:1}]} onPress={()=>void openMarketChat(row)}><Text style={{color:'#fff',fontWeight:'900'}}>💬 Chat</Text></TouchableOpacity>
         </View>
       </View>)}
+      {pageType==='cargo' && cargoSection==='requests' && marketRows.filter(row=>row.listing_type==='cargo').map(row=><View key={'cargo-actions-'+row.id} style={{backgroundColor:themePalette.card,borderRadius:12,padding:12,marginTop:5,borderWidth:1,borderColor:themePalette.border}}>
+        <TouchableOpacity onPress={()=>void loadCargoOffers(row)}><Text style={{color:'#6B4AA0',fontWeight:'900'}}>View transport offers · {row.title}</Text></TouchableOpacity>
+        {cargoOfferListing?.id===row.id?<View style={{marginTop:7}}>{cargoOffers.map(o=><View key={o.id} style={{padding:8,borderRadius:8,backgroundColor:themePalette.page,marginVertical:3}}><Text style={{color:themePalette.text,fontWeight:'800'}}>KES {o.price} · {o.status}</Text><Text style={{color:themePalette.muted,fontSize:12}}>Driver: {o.driver_id}</Text>{row.owner_id===session?.user?.id && o.status==='pending'?<TouchableOpacity style={[btn,{marginTop:4}]} onPress={()=>void acceptCargoOffer(o)}><Text style={{color:'#fff',fontWeight:'900'}}>Accept this offer</Text></TouchableOpacity>:null}</View>)}{cargoOffers.length===0?<Text style={{color:themePalette.muted}}>No offers yet.</Text>:null}</View>:null}
+        {row.owner_id!==session?.user?.id?<View style={{flexDirection:'row',gap:6,alignItems:'center',marginTop:8}}><TextInput style={[field,{flex:1,marginBottom:0}]} placeholder="Your price (KES)" keyboardType="decimal-pad" placeholderTextColor="#888" value={cargoOfferPrice} onChangeText={setCargoOfferPrice}/><TouchableOpacity style={[btn,{marginVertical:0}]} onPress={()=>void submitCargoOffer(row)}><Text style={{color:'#fff',fontWeight:'900'}}>Make Offer</Text></TouchableOpacity></View>:null}
+      </View>)}
       {marketChatListing?<View style={{backgroundColor:themePalette.card,borderRadius:14,padding:12,marginTop:12}}>
         <Text style={{color:themePalette.text,fontWeight:'900'}}>Chat · {marketChatListing.title}</Text>
         <ScrollView style={{maxHeight:170,marginVertical:8}}>{marketMessages.map(m=><Text key={m.id} style={{color:themePalette.text,padding:8,marginVertical:3,backgroundColor:m.sender_id===session?.user?.id?'#E9DDF7':themePalette.page,borderRadius:9}}>{m.body}</Text>)}</ScrollView>
         <TextInput style={field} placeholder={tr('Qor fariin...','Write a message...')} placeholderTextColor="#888" value={marketDraft} onChangeText={setMarketDraft}/>
         <TouchableOpacity style={btn} onPress={sendMarketChat}><Text style={{color:'#fff',fontWeight:'900'}}>{tr('Dir','Send')}</Text></TouchableOpacity>
-      </View>:null}
+      </View>:null}</>:null}
+      {pageType==='job'?<></>:null}
     </View>;
   };
 
