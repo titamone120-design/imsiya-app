@@ -2603,7 +2603,7 @@ function AppContent() {
             { name: 'Garden & Outdoor', icon: '🌱' },
             { name: 'All Sweets', icon: '🍬' },
           ].map(item => (
-            <TouchableOpacity key={item.name} style={styles.homeCategoryCard} onPress={() => {
+            <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => {
               const hasChildren = item.name !== 'All Sweets' && categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
               if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
               setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
@@ -2612,11 +2612,11 @@ function AppContent() {
               <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
+          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
             <Text style={styles.homeCategoryIcon}>🚚</Text>
             <Text style={styles.homeCategoryName}>Cargo Orders</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
+          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
             <Text style={styles.homeCategoryIcon}>💼</Text>
             <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
           </TouchableOpacity>
@@ -4754,9 +4754,11 @@ const styles = StyleSheet.create({
   promoOrb: { position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: '#FFA000', right: -70, top: -105, opacity: 1 },
   seeAllText: { color: '#6B4AA0', fontSize: 12, fontWeight: '900' },
   homeCategoryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 18, rowGap: 9, columnGap: 0 },
+  homeCategoryGridTight: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', marginBottom: 18, rowGap: 6, columnGap: 4 },
   homeCategoryCard: { width: '23.5%', minHeight: 94, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1E5F5', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, elevation: 1 },
+  homeCategoryCardCompact: { minHeight: 78, borderRadius: 10, paddingHorizontal: 3, paddingVertical: 5 },
   homeCategoryActive: { borderColor: '#6B4AA0', backgroundColor: '#F1EAF8' },
-  homeCategoryIcon: { fontSize: 29, marginBottom: 5 },
+  homeCategoryIcon: { fontSize: 25, marginBottom: 3 },
   homeCategoryAllIcon: { color: '#79009B', fontSize: 37, fontWeight: '800' },
   homeCategoryName: { color: '#30283A', fontSize: 10, fontWeight: '800', textAlign: 'center', lineHeight: 12 },
   homeCategoryNameActive: { color: '#6B4AA0' },
