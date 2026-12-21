@@ -756,11 +756,17 @@ function AppContent() {
       const from = page * pageSize;
       let query = supabase
         .from('products')
-        .select(categoryFilter === 'Dhammaan' ? 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories(name)' : 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories!inner(name)')
+        .select('id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
-      if (categoryFilter !== 'Dhammaan') query = query.eq('categories.name', categoryFilter);
+      if (categoryFilter !== 'Dhammaan') {
+        const exactCategory = categoryRows.find(row =>
+          row.name.trim().toLocaleLowerCase() === categoryFilter.trim().toLocaleLowerCase()
+        );
+        if (!exactCategory) throw new Error(tr('Qaybtan lama helin.', 'This category could not be found.'));
+        query = query.eq('category_id', exactCategory.id);
+      }
       const { data, error } = await query;
       if (error) throw error;
 
@@ -2601,14 +2607,6 @@ function AppContent() {
           ))}
         </View>
         {children.length === 0 ? <Text style={styles.emptyText}>{tr('Qaybo hoose lama helin.', 'No subcategories found.')}</Text> : null}
-        <TouchableOpacity onPress={() => {
-          setCategory(categoryParentOpen || 'Dhammaan');
-          setSearch('');
-          setScreen('category-products');
-          void loadProducts(true, categoryParentOpen || 'Dhammaan');
-        }} style={{ marginTop: 18, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#6B4AA0', alignItems: 'center' }}>
-          <Text style={{ color: '#6B4AA0', fontWeight: '900' }}>{tr('Eeg dhammaan alaabta qaybtaan', 'View all products in this category')}</Text>
-        </TouchableOpacity>
       </View>
     );
   };
