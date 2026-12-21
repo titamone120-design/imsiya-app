@@ -193,23 +193,23 @@ const getSubcategoryImage = (name: string) => {
 
     'baby clothing': 'photo-1519689680058-324335c77eba',
     'toys': 'photo-1558060370-d644479cb6f7',
-    'baby care': 'photo-1516627145497-ae6968895b74',
+    'baby care': 'photo-1512620913419-7e9b4e8b7c3d',
     'school supplies': 'photo-1455390582262-044cdead277a',
 
     'fitness equipment': 'photo-1571019613454-1cb2f99b2d8b',
     'sportswear': 'photo-1480237542-6c7aa5d8e3a7',
-    'team sports': 'photo-1461896836934-ffe607ba8211',
-    'outdoor & camping': 'photo-1478131143081-80f7f84ca84d',
+    'team sports': 'photo-1521412644187-c49fa049e84d',
+    'outdoor & camping': 'photo-1473448912268-2022ce9509d8',
 
     'cars': 'photo-1503376780353-7e6692767b70',
     'motorcycles': 'photo-1558981806-ec527fa84c39',
-    'bajaj & tuk tuk': 'photo-1558981806-ec527fa84c39',
+    'bajaj & tuk tuk': 'photo-1549317661-bd32c8ce0db2',
     'vehicle spare parts': 'photo-1486262715619-67b85e0b08d3',
-    'car accessories': 'photo-1503376780353-7e6692767b70',
+    'car accessories': 'photo-1487754180451-c456f719a1fc',
 
-    'books': 'photo-1544947950-fa07a98d237f',
-    'office supplies': 'photo-1455390582262-044cdead277a',
-    'school stationery': 'photo-1455390582262-044cdead277a',
+    'books': 'photo-1543002588-bfa74002ed7e',
+    'office supplies': 'photo-1498050108023-c5249f4df085',
+    'school stationery': 'photo-1583485088034-697b5bc54ccd',
 
     'power tools': 'photo-1504148455328-c376907d081c',
     'hand tools': 'photo-1581147036324-c1c89c2c8a0b',
@@ -219,7 +219,7 @@ const getSubcategoryImage = (name: string) => {
     'plants & seeds': 'photo-1416879595882-3373a0480b5b',
     'gardening tools': 'photo-1599685315640-6ec7c3a9b6a4',
     'outdoor furniture': 'photo-1600607687939-ce8a6c25118c',
-    'outdoor equipment': 'photo-1478131143081-80f7f84ca84d',
+    'outdoor equipment': 'photo-1500530855697-b586d89ba3ee',
 
     'other items': 'photo-1472851294608-062f824d29cc',
   };
