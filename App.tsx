@@ -139,7 +139,8 @@ const getSubcategoryImage = (name: string) => {
     [['sports & outdoors', 'sports and outdoors'], 'photo-1461896836934-ffe607ba8211'],
     [['tools & hardware'], 'photo-1504148455328-c376907d081c'],
     [['garden & outdoor', 'garden and outdoor'], 'photo-1416879595882-3373a0480b5b'],
-    [['books & stationery'], 'photo-1544947950-fa07a98d237f']
+    [['books & stationery'], 'photo-1544947950-fa07a98d237f'],
+    [['automotive'], 'photo-1492144534655-ae79c964c9d7']
   ];
   const mainMatch = mainCategoryPhotos.find(([terms]) => terms.some(term => value === term));
   if (mainMatch) {
@@ -157,9 +158,15 @@ const getSubcategoryImage = (name: string) => {
     [['electronics accessories'], 'photo-1503602642458-232111445657'],
     [['handbag'], 'photo-1584917865442-de89df76afd3'],
     [['backpack'], 'photo-1553062407-98eeb64c6a62'],
-    [['men shoes', 'women shoes', 'kids shoes', 'shoe'], 'photo-1542291026-7eec264c27ff'],
+    [['kids shoes'], 'https://rocketbaby.it/cdn/shop/files/Sb603ab3b0001481a8c97ef6430007d9av.webp?v=1701803004&width=1445'],
+    [['men shoes'], 'https://admin.mochishoes.com/product/19-1/660/19-1H11.jpg'],
+    [['women shoes'], 'photo-1543163521-1bf539c55dd2'],
+    [['shoe'], 'photo-1542291026-7eec264c27ff'],
     [['traditional wear'], 'photo-1490481651871-ab68de25d43d'],
-    [['men clothing', 'women clothing', 'kids clothing', 'clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
+    [['kids clothing'], 'photo-1519238263530-99bdd11df2ea'],
+    [['men clothing'], 'photo-1617137968427-85924c800a22'],
+    [['women clothing'], 'photo-1483985988355-763728e1935b'],
+    [['clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
     [['furniture'], 'photo-1555041469-a586c61ea9bc'],
     [['kitchen appliance', 'kitchen'], 'photo-1556911220-bff31c812dba'],
     [['home decor', 'lighting'], 'photo-1600210492486-724fe5c67fb0'],
