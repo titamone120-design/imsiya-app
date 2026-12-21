@@ -130,75 +130,118 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
 };
 
 const getSubcategoryImage = (name: string) => {
-  const value = String(name || '').toLowerCase().replace(/&amp;/g, '&').trim();
-  // Main category artwork: use a photo that represents the whole department.
-  const mainCategoryPhotos: Array<[string[], string]> = [
-    [['fashion & clothing', 'fashion', 'clothing'], 'photo-1483985988355-763728e1935b'],
-    [['shoes & bags'], 'photo-1542291026-7eec264c27ff'],
-    [['baby & kids', 'baby and kids'], 'photo-1516627145497-ae6968895b74'],
-    [['sports & outdoors', 'sports and outdoors'], 'photo-1461896836934-ffe607ba8211'],
-    [['tools & hardware'], 'photo-1504148455328-c376907d081c'],
-    [['garden & outdoor', 'garden and outdoor'], 'photo-1416879595882-3373a0480b5b'],
-    [['books & stationery'], 'photo-1544947950-fa07a98d237f'],
-    [['automotive'], 'photo-1492144534655-ae79c964c9d7']
-  ];
-  const mainMatch = mainCategoryPhotos.find(([terms]) => terms.some(term => value === term));
-  if (mainMatch) {
-    return `https://images.unsplash.com/${mainMatch[1]}?auto=format&fit=crop&w=640&q=82`;
+  const normalize = (input: string) => String(input || '').toLowerCase().replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();
+  const value = normalize(name);
+
+  // Main department images are separate from the images used on the subcategory page.
+  const mainCategoryPhotos: Record<string, string> = {
+    'fashion & clothing': 'photo-1483985988355-763728e1935b',
+    'shoes & bags': 'photo-1542291026-7eec264c27ff',
+    'baby & kids': 'photo-1516627145497-ae6968895b74',
+    'baby and kids': 'photo-1516627145497-ae6968895b74',
+    'sports & outdoors': 'photo-1461896836934-ffe607ba8211',
+    'sports and outdoors': 'photo-1461896836934-ffe607ba8211',
+    'tools & hardware': 'photo-1504148455328-c376907d081c',
+    'garden & outdoor': 'photo-1416879595882-3373a0480b5b',
+    'garden and outdoor': 'photo-1416879595882-3373a0480b5b',
+    'books & stationery': 'photo-1544947950-fa07a98d237f',
+    'automotive': 'photo-1492144534655-ae79c964c9d7',
+  };
+  if (mainCategoryPhotos[value]) {
+    return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82`;
   }
 
-  // Subcategory artwork: specific matches come before broader matches.
-  const photos: Array<[string[], string]> = [
-    [['mobile phone', 'phone'], 'photo-1511707171634-5f897ff02aa9'],
-    [['tablet'], 'photo-1544244015-0df4b3ffc6b0'],
-    [['laptop', 'computer'], 'photo-1498050108023-c5249f4df085'],
-    [['television', 'tv'], 'photo-1593359677879-a4bb92f829d1'],
-    [['audio', 'headphone'], 'photo-1505740420928-5e560c06d30e'],
-    [['camera'], 'photo-1516035069371-29a1b244cc32'],
-    [['electronics accessories'], 'photo-1503602642458-232111445657'],
-    [['handbag'], 'photo-1584917865442-de89df76afd3'],
-    [['backpack'], 'photo-1553062407-98eeb64c6a62'],
-    [['kids shoes'], 'https://rocketbaby.it/cdn/shop/files/Sb603ab3b0001481a8c97ef6430007d9av.webp?v=1701803004&width=1445'],
-    [['men shoes'], 'https://admin.mochishoes.com/product/19-1/660/19-1H11.jpg'],
-    [['women shoes'], 'photo-1543163521-1bf539c55dd2'],
-    [['shoe'], 'photo-1542291026-7eec264c27ff'],
-    [['traditional wear'], 'photo-1490481651871-ab68de25d43d'],
-    [['kids clothing'], 'photo-1519238263530-99bdd11df2ea'],
-    [['men clothing'], 'photo-1617137968427-85924c800a22'],
-    [['women clothing'], 'photo-1539109136881-3be0616acf4b'],
-    [['clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
-    [['furniture'], 'photo-1555041469-a586c61ea9bc'],
-    [['kitchen appliance', 'kitchen'], 'photo-1556911220-bff31c812dba'],
-    [['home decor', 'lighting'], 'photo-1600210492486-724fe5c67fb0'],
-    [['bedding', 'bath'], 'photo-1631049307264-da0ec9d70304'],
-    [['skincare', 'personal care'], 'photo-1556228720-195a672e8a03'],
-    [['hair care'], 'photo-1527799820374-dcf8d9d4a388'],
-    [['makeup'], 'photo-1522335789203-aabd1fc54bc9'],
-    [['fragrance'], 'photo-1594035910387-fea47794261f'],
-    [['fresh food', 'food'], 'photo-1542838132-92c53300491e'],
-    [['packaged food'], 'photo-1604908176997-125f25cc6f3d'],
-    [['drinks'], 'photo-1544145945-f90425340c7e'],
-    [['household essentials'], 'photo-1583947215259-38e31be8751f'],
-    [['baby clothing'], 'photo-1519689680058-324335c77eba'],
-    [['baby care'], 'photo-1516627145497-ae6968895b74'],
-    [['toy'], 'photo-1558060370-d644479cb6f7'],
-    [['school supplies', 'stationery', 'office supplies'], 'photo-1455390582262-044cdead277a'],
-    [['fitness equipment'], 'photo-1571019613454-1cb2f99b2d8b'],
-    [['sportswear'], 'photo-1480237542-6c7aa5d8e3a7'],
-    [['team sports'], 'photo-1461896836934-ffe607ba8211'],
-    [['camping', 'outdoor equipment'], 'photo-1478131143081-80f7f84ca84d'],
-    [['motorcycle', 'bajaj'], 'photo-1558981806-ec527fa84c39'],
-    [['spare parts', 'car accessories'], 'photo-1486262715619-67b85e0b08d3'],
-    [['car'], 'photo-1503376780353-7e6692767b70'],
-    [['book'], 'photo-1544947950-fa07a98d237f'],
-    [['power tools', 'hand tools', 'tools', 'hardware'], 'photo-1504148455328-c376907d081c'],
-    [['building materials', 'electrical supplies'], 'photo-1504307651254-35680f356dfd'],
-    [['plant', 'garden'], 'photo-1416879595882-3373a0480b5b'],
-    [['outdoor furniture'], 'photo-1600607687939-ce8a6c25118c'],
-    [['other items'], 'photo-1472851294608-062f824d29cc']
-  ];
-  const match = photos.find(([terms]) => terms.some(term => value.includes(term)));
-  const photoId = match?.[1] || 'photo-1472851294608-062f824d29cc';
+  // One explicit photo per subcategory. Exact-name matching prevents a broad
+  // word such as "car", "shoe", "food" or "clothing" stealing another card's image.
+  const photoByCategory: Record<string, string> = {
+    'men clothing': 'photo-1617137968427-85924c800a22',
+    'women clothing': 'photo-1539109136881-3be0616acf4b',
+    'kids clothing': 'photo-1519238263530-99bdd11df2ea',
+    'traditional wear': 'photo-1490481651871-ab68de25d43d',
+    'accessories': 'photo-1529139574466-a303027c1d8b',
+
+    'mobile phones': 'photo-1511707171634-5f897ff02aa9',
+    'tablets': 'photo-1544244015-0df4b3ffc6b0',
+    'laptops & computers': 'photo-1498050108023-c5249f4df085',
+    'televisions': 'photo-1593359677879-a4bb92f829d1',
+    'audio & headphones': 'photo-1505740420928-5e560c06d30e',
+    'cameras': 'photo-1516035069371-29a1b244cc32',
+    'electronics accessories': 'photo-1503602642458-232111445657',
+
+    'men shoes': 'photo-1519741497674-611481863552',
+    'women shoes': 'photo-1543163521-1bf539c55dd2',
+    'kids shoes': 'photo-1514989940723-e8e51635b782',
+    'handbags': 'photo-1584917865442-de89df76afd3',
+    'backpacks': 'photo-1553062407-98eeb64c6a62',
+
+    'furniture': 'photo-1555041469-a586c61ea9bc',
+    'kitchen appliances': 'photo-1556911220-bff31c812dba',
+    'home decor': 'photo-1600210492486-724fe5c67fb0',
+    'bedding & bath': 'photo-1631049307264-da0ec9d70304',
+    'lighting': 'photo-1507473885765-e6ed057f782c',
+
+    'skincare': 'photo-1556228720-195a672e8a03',
+    'hair care': 'photo-1527799820374-dcf8d9d4a388',
+    'makeup': 'photo-1522335789203-aabd1fc54bc9',
+    'fragrance': 'photo-1594035910387-fea47794261f',
+    'personal care': 'photo-1608248543803-ba4f8c70ae0b',
+
+    'fresh food': 'photo-1542838132-92c53300491e',
+    'packaged food': 'photo-1604908176997-125f25cc6f3d',
+    'drinks': 'photo-1544145945-f90425340c7e',
+    'household essentials': 'photo-1583947215259-38e31be8751f',
+
+    'baby clothing': 'photo-1519689680058-324335c77eba',
+    'toys': 'photo-1558060370-d644479cb6f7',
+    'baby care': 'photo-1516627145497-ae6968895b74',
+    'school supplies': 'photo-1455390582262-044cdead277a',
+
+    'fitness equipment': 'photo-1571019613454-1cb2f99b2d8b',
+    'sportswear': 'photo-1480237542-6c7aa5d8e3a7',
+    'team sports': 'photo-1461896836934-ffe607ba8211',
+    'outdoor & camping': 'photo-1478131143081-80f7f84ca84d',
+
+    'cars': 'photo-1503376780353-7e6692767b70',
+    'motorcycles': 'photo-1558981806-ec527fa84c39',
+    'bajaj & tuk tuk': 'photo-1558981806-ec527fa84c39',
+    'vehicle spare parts': 'photo-1486262715619-67b85e0b08d3',
+    'car accessories': 'photo-1503376780353-7e6692767b70',
+
+    'books': 'photo-1544947950-fa07a98d237f',
+    'office supplies': 'photo-1455390582262-044cdead277a',
+    'school stationery': 'photo-1455390582262-044cdead277a',
+
+    'power tools': 'photo-1504148455328-c376907d081c',
+    'hand tools': 'photo-1581147036324-c1c89c2c8a0b',
+    'building materials': 'photo-1504307651254-35680f356dfd',
+    'electrical supplies': 'photo-1621905251189-08b45d6a269e',
+
+    'plants & seeds': 'photo-1416879595882-3373a0480b5b',
+    'gardening tools': 'photo-1599685315640-6ec7c3a9b6a4',
+    'outdoor furniture': 'photo-1600607687939-ce8a6c25118c',
+    'outdoor equipment': 'photo-1478131143081-80f7f84ca84d',
+
+    'other items': 'photo-1472851294608-062f824d29cc',
+  };
+
+  // Handle small naming variations from translated or older category records.
+  const aliases: Record<string, string> = {
+    'laptops and computers': 'laptops & computers',
+    'audio and headphones': 'audio & headphones',
+    'bedding and bath': 'bedding & bath',
+    'outdoor and camping': 'outdoor & camping',
+    'bajaj and tuk tuk': 'bajaj & tuk tuk',
+    'plants and seeds': 'plants & seeds',
+    'men footwear': 'men shoes',
+    'women footwear': 'women shoes',
+    'children shoes': 'kids shoes',
+    'kids footwear': 'kids shoes',
+    'children clothing': 'kids clothing',
+    'men apparel': 'men clothing',
+    'women apparel': 'women clothing',
+  };
+  const key = aliases[value] || value;
+  const photoId = photoByCategory[key] || 'photo-1472851294608-062f824d29cc';
   return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=640&q=82`;
 };
 
