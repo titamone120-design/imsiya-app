@@ -2608,11 +2608,7 @@ function AppContent() {
               if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
               setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
-              {['Fashion & Clothing', 'Shoes & Bags', 'Baby & Kids', 'Sports & Outdoors', 'Tools & Hardware', 'Garden & Outdoor', 'Books & Stationery'].includes(item.name) ? (
-                <Image source={{ uri: getSubcategoryImage(item.name) }} style={{ width: '100%', height: 76, borderRadius: 10, marginBottom: 6, backgroundColor: '#F1EAF8' }} resizeMode="cover" />
-              ) : (
-                <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
-              )}
+              <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
               <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
             </TouchableOpacity>
           ))}
@@ -2672,7 +2668,7 @@ function AppContent() {
         <Text style={[styles.shopStatusText, { marginTop: 4, marginBottom: 16 }]}>{tr('Dooro qaybta aad rabto inaad ka dukaameysato.', 'Choose a subcategory to browse products.')}</Text>
         <View style={styles.homeCategoryGrid}>
           {children.map(row => (
-            <TouchableOpacity key={row.id} style={[styles.homeCategoryCard, { width: '23.5%', minHeight: 126, paddingHorizontal: 5, paddingVertical: 7, justifyContent: 'flex-start' }]} activeOpacity={0.82} onPress={() => {
+            <TouchableOpacity key={row.id} style={[styles.homeCategoryCard, { width: '48.5%', minHeight: 166, paddingHorizontal: 8, paddingVertical: 9, justifyContent: 'flex-start' }]} activeOpacity={0.82} onPress={() => {
               setCategory(row.name);
               setSearch('');
               setScreen('category-products');
@@ -2680,7 +2676,7 @@ function AppContent() {
             }}>
               <Image
                 source={{ uri: getSubcategoryImage(row.name) }}
-                style={{ width: '100%', height: 76, borderRadius: 10, marginBottom: 6, backgroundColor: '#F1EAF8' }}
+                style={{ width: '100%', height: 112, borderRadius: 10, marginBottom: 8, backgroundColor: '#F1EAF8' }}
                 resizeMode="cover"
               />
               <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(row.name, language)}</Text>
