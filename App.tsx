@@ -148,7 +148,7 @@ const getSubcategoryImage = (name: string) => {
     'automotive': 'photo-1492144534655-ae79c964c9d7',
   };
   if (value === 'furniture') {
-    return 'https://meblekenjoy.pl/userdata/public/news/images/59.jpg';
+    return 'https://www.landlordfurniturepackages.co.uk/upload/6537_furniture_Signature%20Belgravia%20Package.jpg';
   }
   if (mainCategoryPhotos[value]) {
     return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82`;
