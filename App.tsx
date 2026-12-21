@@ -165,7 +165,7 @@ const getSubcategoryImage = (name: string) => {
     [['traditional wear'], 'photo-1490481651871-ab68de25d43d'],
     [['kids clothing'], 'photo-1519238263530-99bdd11df2ea'],
     [['men clothing'], 'photo-1617137968427-85924c800a22'],
-    [['women clothing'], 'photo-1483985988355-763728e1935b'],
+    [['women clothing'], 'photo-1539109136881-3be0616acf4b'],
     [['clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
     [['furniture'], 'photo-1555041469-a586c61ea9bc'],
     [['kitchen appliance', 'kitchen'], 'photo-1556911220-bff31c812dba'],
