@@ -170,7 +170,7 @@ const getSubcategoryImage = (name: string) => {
 
     'men shoes': 'photo-1603191659812-ee978eeeef76',
     'women shoes': 'photo-1543163521-1bf539c55dd2',
-    'kids shoes': 'photo-1514989940723-e8e51635b782',
+    'kids shoes': 'photo-1707013537977-90e0a6cfa484',
     'handbags': 'photo-1584917865442-de89df76afd3',
     'backpacks': 'photo-1553062407-98eeb64c6a62',
 
