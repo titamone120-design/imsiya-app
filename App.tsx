@@ -92,6 +92,7 @@ type Shop = {
 type Category = {
   id: string;
   name: string;
+  parent_id?: string | null;
 };
 
 const categories = [
@@ -126,6 +127,29 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
   'Tools & Hardware': { en: 'Tools & Hardware', so: 'Qalabka shaqada iyo dhismaha', sw: 'Zana na vifaa vya ujenzi', ar: 'الأدوات ومستلزمات البناء' },
   'Garden & Outdoor': { en: 'Garden & Outdoor', so: 'Beerta iyo bannaanka', sw: 'Bustani na shughuli za nje', ar: 'الحدائق والهواء الطلق' },
   'Other Products': { en: 'Other Products', so: 'Badeecooyin kale', sw: 'Bidhaa nyingine', ar: 'منتجات أخرى' },
+};
+
+const getSubcategoryIcon = (name: string) => {
+  const value = String(name || '').toLowerCase();
+  if (value.includes('phone') || value.includes('mobile')) return '📱';
+  if (value.includes('laptop') || value.includes('computer')) return '💻';
+  if (value.includes('tv') || value.includes('television')) return '📺';
+  if (value.includes('shoe')) return '👟';
+  if (value.includes('bag') || value.includes('backpack')) return '👜';
+  if (value.includes('men')) return '👔';
+  if (value.includes('women')) return '👗';
+  if (value.includes('kid') || value.includes('baby')) return '🧸';
+  if (value.includes('car') || value.includes('vehicle')) return '🚗';
+  if (value.includes('motorcycle') || value.includes('bajaj')) return '🏍️';
+  if (value.includes('book')) return '📚';
+  if (value.includes('tool') || value.includes('power')) return '🛠️';
+  if (value.includes('food') || value.includes('fresh')) return '🥬';
+  if (value.includes('skin') || value.includes('makeup')) return '🧴';
+  if (value.includes('furniture')) return '🛋️';
+  if (value.includes('kitchen') || value.includes('appliance')) return '🍳';
+  if (value.includes('sport') || value.includes('fitness')) return '⚽';
+  if (value.includes('garden') || value.includes('plant')) return '🌱';
+  return '🛍️';
 };
 
 const translateMarketplaceCategory = (value: string, language: string) => {
@@ -501,6 +525,7 @@ function AppContent() {
   const [adminLoading, setAdminLoading] = useState(false);
 
   const [category, setCategory] = useState('Dhammaan');
+  const [categoryParentOpen, setCategoryParentOpen] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   const [shopName, setShopName] = useState('');
@@ -698,7 +723,7 @@ function AppContent() {
   const loadCategories = async () => {
     const { data, error } = await supabase
       .from('categories')
-      .select('id, name')
+      .select('id, name, parent_id')
       .order('name', { ascending: true });
 
     if (error) {
@@ -2483,36 +2508,61 @@ function AppContent() {
           <Text style={styles.seeAllText}>{tr("Dhammaan", "See All")} →</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.homeCategoryGrid}>
-        {[
-          { name: 'Fashion & Clothing', icon: '👗' },
-          { name: 'Phones & Electronics', icon: '📱' },
-          { name: 'Shoes & Bags', icon: '👟' },
-          { name: 'Home & Kitchen', icon: '🏠' },
-          { name: 'Beauty & Personal Care', icon: '🧴' },
-          { name: 'Food & Groceries', icon: '🛒' },
-          { name: 'Baby & Kids', icon: '🧸' },
-          { name: 'Sports & Outdoors', icon: '⚽' },
-          { name: 'Automotive', icon: '🚗' },
-          { name: 'Books & Stationery', icon: '📚' },
-          { name: 'Tools & Hardware', icon: '🛠️' },
-          { name: 'Garden & Outdoor', icon: '🌱' },
-          { name: 'All Sweets', icon: '🍬' },
-        ].map(item => (
-          <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, category === item.name && styles.homeCategoryActive]} onPress={() => { setCategory(item.name); loadProducts(true, item.name); }}>
-            <Text style={[styles.homeCategoryIcon, item.name === 'Dhammaan' && styles.homeCategoryAllIcon]}>{item.icon}</Text>
-            <Text style={[styles.homeCategoryName, category === item.name && styles.homeCategoryNameActive]}>{item.label || translateMarketplaceCategory(item.name, language)}</Text>
+      {categoryParentOpen ? (
+        <View style={{ marginBottom: 16 }}>
+          <TouchableOpacity onPress={() => setCategoryParentOpen(null)} style={{ alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#F1EAF8', marginBottom: 10 }}>
+            <Text style={{ color: '#5A3788', fontWeight: '900' }}>← {tr('Ku noqo Categories', 'Back to Categories')}</Text>
           </TouchableOpacity>
-        ))}
-        <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
-          <Text style={styles.homeCategoryIcon}>🚚</Text>
-          <Text style={styles.homeCategoryName}>Cargo Orders</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
-          <Text style={styles.homeCategoryIcon}>💼</Text>
-          <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
-        </TouchableOpacity>
-      </View>
+          <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>{translateMarketplaceCategory(categoryParentOpen, language)}</Text>
+          <View style={styles.homeCategoryGrid}>
+            <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { setCategory(categoryParentOpen); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, categoryParentOpen); }}>
+              <Text style={styles.homeCategoryIcon}>🛍️</Text>
+              <Text style={styles.homeCategoryName}>{tr('Dhammaan qaybtaan', 'All in this category')}</Text>
+            </TouchableOpacity>
+            {categoryRows.filter(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === categoryParentOpen)).map(row => (
+              <TouchableOpacity key={row.id} style={[styles.homeCategoryCard, category === row.name && styles.homeCategoryActive]} onPress={() => { setCategory(row.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, row.name); }}>
+                <Text style={styles.homeCategoryIcon}>{getSubcategoryIcon(row.name)}</Text>
+                <Text style={[styles.homeCategoryName, category === row.name && styles.homeCategoryNameActive]}>{translateMarketplaceCategory(row.name, language)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.homeCategoryGrid}>
+          {[
+            { name: 'Fashion & Clothing', icon: '👗' },
+            { name: 'Phones & Electronics', icon: '📱' },
+            { name: 'Shoes & Bags', icon: '👟' },
+            { name: 'Home & Kitchen', icon: '🏠' },
+            { name: 'Beauty & Personal Care', icon: '🧴' },
+            { name: 'Food & Groceries', icon: '🛒' },
+            { name: 'Baby & Kids', icon: '🧸' },
+            { name: 'Sports & Outdoors', icon: '⚽' },
+            { name: 'Automotive', icon: '🚗' },
+            { name: 'Books & Stationery', icon: '📚' },
+            { name: 'Tools & Hardware', icon: '🛠️' },
+            { name: 'Garden & Outdoor', icon: '🌱' },
+            { name: 'All Sweets', icon: '🍬' },
+          ].map(item => (
+            <TouchableOpacity key={item.name} style={styles.homeCategoryCard} onPress={() => {
+              const hasChildren = item.name !== 'All Sweets' && categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
+              if (hasChildren) { setCategoryParentOpen(item.name); return; }
+              setCategory(item.name); setSearch(''); void loadProducts(true, item.name);
+            }}>
+              <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
+              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
+            <Text style={styles.homeCategoryIcon}>🚚</Text>
+            <Text style={styles.homeCategoryName}>Cargo Orders</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
+            <Text style={styles.homeCategoryIcon}>💼</Text>
+            <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Alaabta caanka ah", "Popular Products")}</Text>
