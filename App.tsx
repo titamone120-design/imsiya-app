@@ -130,18 +130,36 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
 };
 
 const getSubcategoryImage = (name: string) => {
-  const value = String(name || '').toLowerCase();
+  const value = String(name || '').toLowerCase().replace(/&amp;/g, '&').trim();
+  // Main category artwork: use a photo that represents the whole department.
+  const mainCategoryPhotos: Array<[string[], string]> = [
+    [['fashion & clothing', 'fashion', 'clothing'], 'photo-1483985988355-763728e1935b'],
+    [['shoes & bags'], 'photo-1542291026-7eec264c27ff'],
+    [['baby & kids', 'baby and kids'], 'photo-1516627145497-ae6968895b74'],
+    [['sports & outdoors', 'sports and outdoors'], 'photo-1461896836934-ffe607ba8211'],
+    [['tools & hardware'], 'photo-1504148455328-c376907d081c'],
+    [['garden & outdoor', 'garden and outdoor'], 'photo-1416879595882-3373a0480b5b'],
+    [['books & stationery'], 'photo-1544947950-fa07a98d237f']
+  ];
+  const mainMatch = mainCategoryPhotos.find(([terms]) => terms.some(term => value === term));
+  if (mainMatch) {
+    return `https://images.unsplash.com/${mainMatch[1]}?auto=format&fit=crop&w=640&q=82`;
+  }
+
+  // Subcategory artwork: specific matches come before broader matches.
   const photos: Array<[string[], string]> = [
     [['mobile phone', 'phone'], 'photo-1511707171634-5f897ff02aa9'],
     [['tablet'], 'photo-1544244015-0df4b3ffc6b0'],
-    [['laptop', 'computer'], 'photo-149 laptops'],
+    [['laptop', 'computer'], 'photo-1498050108023-c5249f4df085'],
     [['television', 'tv'], 'photo-1593359677879-a4bb92f829d1'],
     [['audio', 'headphone'], 'photo-1505740420928-5e560c06d30e'],
-    [['camera'], 'photo- cámaras'],
+    [['camera'], 'photo-1516035069371-29a1b244cc32'],
     [['electronics accessories'], 'photo-1503602642458-232111445657'],
+    [['handbag'], 'photo-1584917865442-de89df76afd3'],
+    [['backpack'], 'photo-1553062407-98eeb64c6a62'],
     [['men shoes', 'women shoes', 'kids shoes', 'shoe'], 'photo-1542291026-7eec264c27ff'],
-    [['handbag', 'backpack'], 'photo-1553062407-98eeb64c6a62'],
-    [['clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
+    [['traditional wear'], 'photo-1490481651871-ab68de25d43d'],
+    [['men clothing', 'women clothing', 'kids clothing', 'clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
     [['furniture'], 'photo-1555041469-a586c61ea9bc'],
     [['kitchen appliance', 'kitchen'], 'photo-1556911220-bff31c812dba'],
     [['home decor', 'lighting'], 'photo-1600210492486-724fe5c67fb0'],
@@ -154,16 +172,19 @@ const getSubcategoryImage = (name: string) => {
     [['packaged food'], 'photo-1604908176997-125f25cc6f3d'],
     [['drinks'], 'photo-1544145945-f90425340c7e'],
     [['household essentials'], 'photo-1583947215259-38e31be8751f'],
-    [['baby clothing', 'baby care'], 'photo-1519689680058-324335c77eba'],
+    [['baby clothing'], 'photo-1519689680058-324335c77eba'],
+    [['baby care'], 'photo-1516627145497-ae6968895b74'],
     [['toy'], 'photo-1558060370-d644479cb6f7'],
     [['school supplies', 'stationery', 'office supplies'], 'photo-1455390582262-044cdead277a'],
-    [['fitness', 'sportswear', 'team sports'], 'photo-1571019613454-1cb2f99b2d8b'],
+    [['fitness equipment'], 'photo-1571019613454-1cb2f99b2d8b'],
+    [['sportswear'], 'photo-1480237542-6c7aa5d8e3a7'],
+    [['team sports'], 'photo-1461896836934-ffe607ba8211'],
     [['camping', 'outdoor equipment'], 'photo-1478131143081-80f7f84ca84d'],
     [['motorcycle', 'bajaj'], 'photo-1558981806-ec527fa84c39'],
     [['spare parts', 'car accessories'], 'photo-1486262715619-67b85e0b08d3'],
     [['car'], 'photo-1503376780353-7e6692767b70'],
     [['book'], 'photo-1544947950-fa07a98d237f'],
-    [['power tools', 'hand tools', 'tools', 'hardware'], 'photo-1581147036324-c1c89c2c8b5c'],
+    [['power tools', 'hand tools', 'tools', 'hardware'], 'photo-1504148455328-c376907d081c'],
     [['building materials', 'electrical supplies'], 'photo-1504307651254-35680f356dfd'],
     [['plant', 'garden'], 'photo-1416879595882-3373a0480b5b'],
     [['outdoor furniture'], 'photo-1600607687939-ce8a6c25118c'],
