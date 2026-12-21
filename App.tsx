@@ -129,6 +129,52 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
   'Other Products': { en: 'Other Products', so: 'Badeecooyin kale', sw: 'Bidhaa nyingine', ar: 'منتجات أخرى' },
 };
 
+const getSubcategoryImage = (name: string) => {
+  const value = String(name || '').toLowerCase();
+  const photos: Array<[string[], string]> = [
+    [['mobile phone', 'phone'], 'photo-1511707171634-5f897ff02aa9'],
+    [['tablet'], 'photo-1544244015-0df4b3ffc6b0'],
+    [['laptop', 'computer'], 'photo-149 laptops'],
+    [['television', 'tv'], 'photo-1593359677879-a4bb92f829d1'],
+    [['audio', 'headphone'], 'photo-1505740420928-5e560c06d30e'],
+    [['camera'], 'photo- cámaras'],
+    [['electronics accessories', 'accessories'], 'photo-1503602642458-232111445657'],
+    [['men shoes', 'women shoes', 'kids shoes', 'shoe'], 'photo-1542291026-7eec264c27ff'],
+    [['handbag', 'backpack'], 'photo-1553062407-98eeb64c6a62'],
+    [['clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
+    [['furniture'], 'photo-1555041469-a586c61ea9bc'],
+    [['kitchen appliance', 'kitchen'], 'photo-1556911220-bff31c812dba'],
+    [['home decor', 'lighting'], 'photo-1600210492486-724fe5c67fb0'],
+    [['bedding', 'bath'], 'photo-1631049307264-da0ec9d70304'],
+    [['skincare', 'personal care'], 'photo-1556228720-195a672e8a03'],
+    [['hair care'], 'photo-1527799820374-dcf8d9d4a388'],
+    [['makeup'], 'photo-1522335789203-aabd1fc54bc9'],
+    [['fragrance'], 'photo-1594035910387-fea47794261f'],
+    [['fresh food', 'food'], 'photo-1542838132-92c53300491e'],
+    [['packaged food'], 'photo-1604908176997-125f25cc6f3d'],
+    [['drinks'], 'photo-1544145945-f90425340c7e'],
+    [['household essentials'], 'photo-1583947215259-38e31be8751f'],
+    [['baby clothing', 'baby care'], 'photo-1519689680058-324335c77eba'],
+    [['toy'], 'photo-1558060370-d644479cb6f7'],
+    [['school supplies', 'stationery', 'office supplies'], 'photo-1455390582262-044cdead277a'],
+    [['fitness', 'sportswear', 'team sports'], 'photo-1571019613454-1cb2f99b2d8b'],
+    [['camping', 'outdoor equipment'], 'photo-1478131143081-80f7f84ca84d'],
+    [['motorcycle', 'bajaj'], 'photo-1558981806-ec527fa84c39'],
+    [['car'], 'photo-1503376780353-7e6692767b70'],
+    [['spare parts', 'car accessories'], 'photo-1486262715619-67b85e0b08d3'],
+    [['book'], 'photo-1544947950-fa07a98d237f'],
+    [['power tools', 'hand tools', 'tools', 'hardware'], 'photo-1581147036324-c1c89c2c8b5c'],
+    [['building materials', 'electrical supplies'], 'photo-1504307651254-35680f356dfd'],
+    [['plant', 'garden'], 'photo-1416879595882-3373a0480b5b'],
+    [['outdoor furniture'], 'photo-1600607687939-ce8a6c25118c'],
+    [['other items'], 'photo-1472851294608-062f824d29cc']
+  ];
+  const match = photos.find(([terms]) => terms.some(term => value.includes(term)));
+  const photoId = match?.[1] || 'photo-1472851294608-062f824d29cc';
+  const safeId = photoId.includes(' ') ? 'photo-1472851294608-062f824d29cc' : photoId;
+  return `https://images.unsplash.com/${safeId}?auto=format&fit=crop&w=640&q=82`;
+};
+
 const getSubcategoryIcon = (name: string) => {
   const value = String(name || '').toLowerCase();
   if (value.includes('phone') || value.includes('mobile')) return '📱';
@@ -2602,7 +2648,7 @@ function AppContent() {
               void loadProducts(true, row.name);
             }}>
               <Image
-                source={{ uri: `https://loremflickr.com/480/320/${encodeURIComponent(row.name.toLowerCase())}?lock=${row.name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0)}` }}
+                source={{ uri: getSubcategoryImage(row.name) }}
                 style={{ width: '100%', height: 76, borderRadius: 10, marginBottom: 6, backgroundColor: '#F1EAF8' }}
                 resizeMode="cover"
               />
