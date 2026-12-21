@@ -731,7 +731,7 @@ function AppContent() {
       const from = page * pageSize;
       let query = supabase
         .from('products')
-        .select(categoryFilter === 'Dhammaan' ? 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, categories(name)' : 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, categories!inner(name)')
+        .select(categoryFilter === 'Dhammaan' ? 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories(name)' : 'id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories!inner(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
@@ -764,6 +764,7 @@ function AppContent() {
         image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
         stock: Number(item.stock || 0),
         description: item.description || '',
+        size_options: Array.isArray(item.size_options) ? item.size_options : [],
         category: Array.isArray(item.categories)
           ? item.categories[0]?.name || 'Other Products'
           : item.categories?.name || 'Other Products',
@@ -1095,7 +1096,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price, original_price, image_url, image_urls, stock, description, categories(name)')
+        .select('id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories(name)')
         .eq('seller_id', session.user.id)
         .eq('active', true)
         .order('created_at', { ascending: false });
@@ -1109,6 +1110,7 @@ function AppContent() {
         image_urls: Array.isArray(item.image_urls) && item.image_urls.length ? item.image_urls : (item.image_url ? [item.image_url] : []),
         stock: Number(item.stock || 0),
         description: item.description || '',
+        size_options: Array.isArray(item.size_options) ? item.size_options : [],
         category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Other Products' : item.categories?.name || 'Other Products',
       })));
     } catch (e: any) {
@@ -3761,6 +3763,7 @@ function AppContent() {
               <View style={styles.myShopProductInfo}>
                 <Text style={styles.myShopProductName}>{item.name}</Text>
                 <Text style={styles.myShopProductPrice}>{money(item.price, language)}</Text>
+                {!!item.size_options?.length && <Text style={styles.myShopHint}>{deliveryTr('Cabbirrada:', 'Sizes:', 'Ukubwa:', 'المقاسات:')} {item.size_options.join(', ')}</Text>}
                 {item.original_price != null && item.original_price > item.price ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                     <Text style={{ color: '#8A8292', fontSize: 12, textDecorationLine: 'line-through' }}>{money(item.original_price, language)}</Text>
