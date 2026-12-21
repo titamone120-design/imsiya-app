@@ -157,7 +157,7 @@ const getSubcategoryImage = (name: string) => {
   // One explicit photo per subcategory. Exact-name matching prevents a broad
   // word such as "car", "shoe", "food" or "clothing" stealing another card's image.
   const photoByCategory: Record<string, string> = {
-    'men clothing': 'photo-1617137968427-85924c800a22',
+    'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
     'kids clothing': 'photo-1519238263530-99bdd11df2ea',
     'traditional wear': 'photo-1490481651871-ab68de25d43d',
