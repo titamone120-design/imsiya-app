@@ -147,6 +147,9 @@ const getSubcategoryImage = (name: string) => {
     'books & stationery': 'photo-1544947950-fa07a98d237f',
     'automotive': 'photo-1492144534655-ae79c964c9d7',
   };
+  if (value === 'furniture') {
+    return 'https://meblekenjoy.pl/userdata/public/news/images/59.jpg';
+  }
   if (mainCategoryPhotos[value]) {
     return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82`;
   }
