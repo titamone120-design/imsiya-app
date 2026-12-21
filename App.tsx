@@ -2630,7 +2630,7 @@ function AppContent() {
           <Text style={styles.seeAllText}>{tr("Dhammaan", "See All")} →</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.homeCategoryGrid}>
+      <View style={styles.homeCategoryGridTight}>
           {[
             { name: 'Fashion & Clothing', icon: '👗' },
             { name: 'Phones & Electronics', icon: '📱' },
