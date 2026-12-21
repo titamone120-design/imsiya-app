@@ -450,7 +450,7 @@ function AppContent() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
-  const [screen, setScreen] = useState<'home' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
+  const [screen, setScreen] = useState<'home' | 'subcategories' | 'category-products' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
   const [marketType, setMarketType] = useState<'cargo'|'job'>('cargo');
   const [marketRows, setMarketRows] = useState<any[]>([]);
   const [marketForm, setMarketForm] = useState(false);
@@ -2508,27 +2508,7 @@ function AppContent() {
           <Text style={styles.seeAllText}>{tr("Dhammaan", "See All")} →</Text>
         </TouchableOpacity>
       </View>
-      {categoryParentOpen ? (
-        <View style={{ marginBottom: 16 }}>
-          <TouchableOpacity onPress={() => setCategoryParentOpen(null)} style={{ alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#F1EAF8', marginBottom: 10 }}>
-            <Text style={{ color: '#5A3788', fontWeight: '900' }}>← {tr('Ku noqo Categories', 'Back to Categories')}</Text>
-          </TouchableOpacity>
-          <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>{translateMarketplaceCategory(categoryParentOpen, language)}</Text>
-          <View style={styles.homeCategoryGrid}>
-            <TouchableOpacity style={styles.homeCategoryCard} onPress={() => { setCategory(categoryParentOpen); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, categoryParentOpen); }}>
-              <Text style={styles.homeCategoryIcon}>🛍️</Text>
-              <Text style={styles.homeCategoryName}>{tr('Dhammaan qaybtaan', 'All in this category')}</Text>
-            </TouchableOpacity>
-            {categoryRows.filter(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === categoryParentOpen)).map(row => (
-              <TouchableOpacity key={row.id} style={[styles.homeCategoryCard, category === row.name && styles.homeCategoryActive]} onPress={() => { setCategory(row.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, row.name); }}>
-                <Text style={styles.homeCategoryIcon}>{getSubcategoryIcon(row.name)}</Text>
-                <Text style={[styles.homeCategoryName, category === row.name && styles.homeCategoryNameActive]}>{translateMarketplaceCategory(row.name, language)}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      ) : (
-        <View style={styles.homeCategoryGrid}>
+      <View style={styles.homeCategoryGrid}>
           {[
             { name: 'Fashion & Clothing', icon: '👗' },
             { name: 'Phones & Electronics', icon: '📱' },
@@ -2546,8 +2526,8 @@ function AppContent() {
           ].map(item => (
             <TouchableOpacity key={item.name} style={styles.homeCategoryCard} onPress={() => {
               const hasChildren = item.name !== 'All Sweets' && categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
-              if (hasChildren) { setCategoryParentOpen(item.name); return; }
-              setCategory(item.name); setSearch(''); void loadProducts(true, item.name);
+              if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
+              setCategory(item.name); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
               <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
               <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
@@ -2561,8 +2541,7 @@ function AppContent() {
             <Text style={styles.homeCategoryIcon}>💼</Text>
             <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
           </TouchableOpacity>
-        </View>
-      )}
+      </View>
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Alaabta caanka ah", "Popular Products")}</Text>
@@ -2595,6 +2574,60 @@ function AppContent() {
         </TouchableOpacity>
       )}
     </>
+  );
+
+
+  const renderSubcategories = () => {
+    const parent = categoryRows.find(row => row.name === categoryParentOpen && !row.parent_id);
+    const children = categoryRows.filter(row => row.parent_id === parent?.id);
+    return (
+      <View style={{ paddingBottom: 24 }}>
+        <TouchableOpacity onPress={() => setScreen('home')} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#F1EAF8', marginBottom: 16 }}>
+          <Text style={{ color: '#5A3788', fontWeight: '900' }}>← {tr('Ku noqo Categories', 'Back to Categories')}</Text>
+        </TouchableOpacity>
+        <Text style={styles.sectionTitle}>{translateMarketplaceCategory(categoryParentOpen || '', language)}</Text>
+        <Text style={[styles.shopStatusText, { marginTop: 4, marginBottom: 16 }]}>{tr('Dooro qaybta aad rabto inaad ka dukaameysato.', 'Choose a subcategory to browse products.')}</Text>
+        <View style={styles.homeCategoryGrid}>
+          {children.map(row => (
+            <TouchableOpacity key={row.id} style={styles.homeCategoryCard} activeOpacity={0.82} onPress={() => {
+              setCategory(row.name);
+              setSearch('');
+              setScreen('category-products');
+              void loadProducts(true, row.name);
+            }}>
+              <Text style={styles.homeCategoryIcon}>{getSubcategoryIcon(row.name)}</Text>
+              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(row.name, language)}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {children.length === 0 ? <Text style={styles.emptyText}>{tr('Qaybo hoose lama helin.', 'No subcategories found.')}</Text> : null}
+        <TouchableOpacity onPress={() => {
+          setCategory(categoryParentOpen || 'Dhammaan');
+          setSearch('');
+          setScreen('category-products');
+          void loadProducts(true, categoryParentOpen || 'Dhammaan');
+        }} style={{ marginTop: 18, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#6B4AA0', alignItems: 'center' }}>
+          <Text style={{ color: '#6B4AA0', fontWeight: '900' }}>{tr('Eeg dhammaan alaabta qaybtaan', 'View all products in this category')}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderCategoryProducts = () => (
+    <View style={{ paddingBottom: 24 }}>
+      <TouchableOpacity onPress={() => {
+        const parent = categoryRows.find(row => row.name === category && !row.parent_id);
+        if (parent) { setCategoryParentOpen(parent.name); setScreen('subcategories'); }
+        else if (categoryParentOpen) setScreen('subcategories');
+        else setScreen('home');
+      }} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#F1EAF8', marginBottom: 16 }}>
+        <Text style={{ color: '#5A3788', fontWeight: '900' }}>← {tr('Ku noqo qaybaha', 'Back to categories')}</Text>
+      </TouchableOpacity>
+      <Text style={styles.sectionTitle}>{translateMarketplaceCategory(category, language)}</Text>
+      <Text style={[styles.shopStatusText, { marginTop: 4, marginBottom: 16 }]}>{tr('Alaabta qaybtaan', 'Products in this category')}</Text>
+      {productsLoading ? <ActivityIndicator size="large" color="#6B4AA0" /> : productError ? <Text style={styles.errorText}>{productError}</Text> : filteredProducts.length === 0 ? <Text style={styles.emptyText}>{tr('Weli alaab laguma darin qaybtan.', 'No products have been added to this category yet.')}</Text> : <View style={styles.productGrid}>{filteredProducts.map(product => renderProduct(product, true))}</View>}
+      {productsHasMore && !productsLoading ? <TouchableOpacity style={[styles.secondaryButton, { marginTop: 12 }]} onPress={() => loadProducts(false)} disabled={productsLoadingMore}>{productsLoadingMore ? <ActivityIndicator size="small" color="#4D376B" /> : <Text style={styles.secondaryButtonText}>{tr('Soo rar badeecooyin dheeraad ah', 'Load more products')}</Text>}</TouchableOpacity> : null}
+    </View>
   );
 
   const checkoutCart = async () => {
@@ -3956,6 +3989,8 @@ function AppContent() {
         keyboardShouldPersistTaps="handled"
       >
         {screen === 'home' && renderHome()}
+        {screen === 'subcategories' && renderSubcategories()}
+        {screen === 'category-products' && renderCategoryProducts()}
         {screen === 'cargo' && renderMarketplace('cargo')}
         {screen === 'jobs' && renderMarketplace('job')}
         {screen === 'cart' && renderCart()}
