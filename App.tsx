@@ -138,7 +138,7 @@ const getSubcategoryImage = (name: string) => {
     [['television', 'tv'], 'photo-1593359677879-a4bb92f829d1'],
     [['audio', 'headphone'], 'photo-1505740420928-5e560c06d30e'],
     [['camera'], 'photo- cámaras'],
-    [['electronics accessories', 'accessories'], 'photo-1503602642458-232111445657'],
+    [['electronics accessories'], 'photo-1503602642458-232111445657'],
     [['men shoes', 'women shoes', 'kids shoes', 'shoe'], 'photo-1542291026-7eec264c27ff'],
     [['handbag', 'backpack'], 'photo-1553062407-98eeb64c6a62'],
     [['clothing', 'wear', 'fashion'], 'photo-1483985988355-763728e1935b'],
@@ -160,8 +160,8 @@ const getSubcategoryImage = (name: string) => {
     [['fitness', 'sportswear', 'team sports'], 'photo-1571019613454-1cb2f99b2d8b'],
     [['camping', 'outdoor equipment'], 'photo-1478131143081-80f7f84ca84d'],
     [['motorcycle', 'bajaj'], 'photo-1558981806-ec527fa84c39'],
-    [['car'], 'photo-1503376780353-7e6692767b70'],
     [['spare parts', 'car accessories'], 'photo-1486262715619-67b85e0b08d3'],
+    [['car'], 'photo-1503376780353-7e6692767b70'],
     [['book'], 'photo-1544947950-fa07a98d237f'],
     [['power tools', 'hand tools', 'tools', 'hardware'], 'photo-1581147036324-c1c89c2c8b5c'],
     [['building materials', 'electrical supplies'], 'photo-1504307651254-35680f356dfd'],
@@ -171,8 +171,7 @@ const getSubcategoryImage = (name: string) => {
   ];
   const match = photos.find(([terms]) => terms.some(term => value.includes(term)));
   const photoId = match?.[1] || 'photo-1472851294608-062f824d29cc';
-  const safeId = photoId.includes(' ') ? 'photo-1472851294608-062f824d29cc' : photoId;
-  return `https://images.unsplash.com/${safeId}?auto=format&fit=crop&w=640&q=82`;
+  return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=640&q=82`;
 };
 
 const getSubcategoryIcon = (name: string) => {
