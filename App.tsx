@@ -2527,7 +2527,7 @@ function AppContent() {
             <TouchableOpacity key={item.name} style={styles.homeCategoryCard} onPress={() => {
               const hasChildren = item.name !== 'All Sweets' && categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
               if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
-              setCategory(item.name); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
+              setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
               <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
               <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
