@@ -168,7 +168,7 @@ const getSubcategoryImage = (name: string) => {
     'cameras': 'photo-1516035069371-29a1b244cc32',
     'electronics accessories': 'photo-1503602642458-232111445657',
 
-    'men shoes': 'photo-1519741497674-611481863552',
+    'men shoes': 'photo-1603191659812-ee978eeeef76',
     'women shoes': 'photo-1543163521-1bf539c55dd2',
     'kids shoes': 'photo-1514989940723-e8e51635b782',
     'handbags': 'photo-1584917865442-de89df76afd3',
@@ -193,11 +193,11 @@ const getSubcategoryImage = (name: string) => {
 
     'baby clothing': 'photo-1519689680058-324335c77eba',
     'toys': 'photo-1558060370-d644479cb6f7',
-    'baby care': 'photo-1750085894110-b2e2f11d5e8b',
+    'baby care': 'photo-1769836215232-8ec8e1456b97',
     'school supplies': 'photo-1455390582262-044cdead277a',
 
     'fitness equipment': 'photo-1571019613454-1cb2f99b2d8b',
-    'sportswear': 'photo-1480237542-6c7aa5d8e3a7',
+    'sportswear': 'photo-1623285512357-ff3b9a7579ea',
     'team sports': 'photo-1521412644187-c49fa049e84d',
     'outdoor & camping': 'photo-1473448912268-2022ce9509d8',
 
@@ -208,7 +208,7 @@ const getSubcategoryImage = (name: string) => {
     'car accessories': 'photo-1487754180451-c456f719a1fc',
 
     'books': 'photo-1543002588-bfa74002ed7e',
-    'office supplies': 'photo-1766961557635-c1dd55b31ab9',
+    'office supplies': 'premium_photo-1683734677818-74b42347f4ca',
     'school stationery': 'photo-1583485088034-697b5bc54ccd',
 
     'power tools': 'photo-1504148455328-c376907d081c',
