@@ -216,6 +216,9 @@ const getSubcategoryImage = (name: string) => {
 
     'power tools': 'photo-1504148455328-c376907d081c',
     'hand tools': 'photo-1581147036324-c1c89c2c8a0b',
+    'hand tool': 'photo-1581147036324-c1c89c2c8a0b',
+    'hands tool': 'photo-1581147036324-c1c89c2c8a0b',
+    'hands tools': 'photo-1581147036324-c1c89c2c8a0b',
     'building materials': 'photo-1504307651254-35680f356dfd',
     'electrical supplies': 'photo-1621905251189-08b45d6a269e',
 
