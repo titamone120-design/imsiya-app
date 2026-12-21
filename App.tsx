@@ -193,7 +193,7 @@ const getSubcategoryImage = (name: string) => {
 
     'baby clothing': 'photo-1519689680058-324335c77eba',
     'toys': 'photo-1558060370-d644479cb6f7',
-    'baby care': 'photo-1512620913419-7e9b4e8b7c3d',
+    'baby care': 'photo-1750085894110-b2e2f11d5e8b',
     'school supplies': 'photo-1455390582262-044cdead277a',
 
     'fitness equipment': 'photo-1571019613454-1cb2f99b2d8b',
@@ -208,7 +208,7 @@ const getSubcategoryImage = (name: string) => {
     'car accessories': 'photo-1487754180451-c456f719a1fc',
 
     'books': 'photo-1543002588-bfa74002ed7e',
-    'office supplies': 'photo-1498050108023-c5249f4df085',
+    'office supplies': 'photo-1766961557635-c1dd55b31ab9',
     'school stationery': 'photo-1583485088034-697b5bc54ccd',
 
     'power tools': 'photo-1504148455328-c376907d081c',
