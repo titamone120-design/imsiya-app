@@ -130,7 +130,7 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
 };
 
 const getSubcategoryImage = (name: string) => {
-  const normalize = (input: string) => String(input || '').toLowerCase().replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();
+  const normalize = (input: string) => String(input || '').toLowerCase().replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   const value = normalize(name);
 
   // Main department images are separate from the images used on the subcategory page.
