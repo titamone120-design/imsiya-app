@@ -173,8 +173,8 @@ const getSubcategoryImage = (name: string) => {
     'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
     'kids clothing': 'photo-1519238263530-99bdd11df2ea',
-    'traditional wear': 'https://images.pexels.com/photos/32760936/pexels-photo-32760936.jpeg?auto=compress&cs=tinysrgb&w=900',
-    'accessories': 'https://app.helllobusiness.com/media/catalog/category/Screenshot_2025-02-18_182135.png',
+    'traditional wear': 'photo-1603123853880-a92f4b7a1e7b',
+    'accessories': 'photo-1512496015851-a90fb38ba796',
 
     'mobile phones': 'photo-1511707171634-5f897ff02aa9',
     'tablets': 'photo-1544244015-0df4b3ffc6b0',
@@ -264,6 +264,8 @@ const getSubcategoryImage = (name: string) => {
   }
 
   const subcategoryPhotoUrls: Record<string, string> = {
+    'traditional wear': 'https://images.pexels.com/photos/32760936/pexels-photo-32760936.jpeg?auto=compress&cs=tinysrgb&w=900',
+    'accessories': 'https://app.helllobusiness.com/media/catalog/category/Screenshot_2025-02-18_182135.png',
     'baby car': 'https://www.adayinmollywood.com/images/generated/2026-top-baby-strollers-for-new-parents-safety-and-comfort.png',
     'baby clothing': 'https://kentuckybelleboutique.com/cdn/shop/articles/the-best-baby-clothes-for-new-parents.png?v=1760506657',
     'school supplies': 'https://image.made-in-china.com/2f0j00WyNMePwaSpoB/Back-to-School-Supplies-Pack-Kids-Student-Stationery-Set-School-Supply-Kit-Back-to-School-Essentials-Children-Stationery-Set.webp',
