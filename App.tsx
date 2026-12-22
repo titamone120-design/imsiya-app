@@ -136,15 +136,16 @@ const getSubcategoryImage = (name: string) => {
   // Main department images are separate from the images used on the subcategory page.
   const mainCategoryPhotos: Record<string, string> = {
     'fashion & clothing': 'photo-1483985988355-763728e1935b',
-    'shoes & bags': 'photo-1542291026-7eec264c27ff',
+    'shoes & bags': 'photo-1543163521-1bf539c55dd2',
     'baby & kids': 'photo-1516627145497-ae6968895b74',
     'baby and kids': 'photo-1516627145497-ae6968895b74',
+    'home & kitchen': 'photo-1556911220-bff31c812dba',
     'sports & outdoors': 'photo-1461896836934-ffe607ba8211',
     'sports and outdoors': 'photo-1461896836934-ffe607ba8211',
     'tools & hardware': 'photo-1504148455328-c376907d081c',
     'garden & outdoor': 'photo-1416879595882-3373a0480b5b',
     'garden and outdoor': 'photo-1416879595882-3373a0480b5b',
-    'books & stationery': 'photo-1544947950-fa07a98d237f',
+    'books & stationery': 'photo-1455390582262-044cdead277a',
     'automotive': 'photo-1492144534655-ae79c964c9d7',
   };
   if (value === 'furniture') {
@@ -152,6 +153,11 @@ const getSubcategoryImage = (name: string) => {
   }
   if (mainCategoryPhotos[value]) {
     return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82`;
+  }
+
+  // Use a clearly identifiable toddler sneaker photo for Kids Shoes.
+  if (value === 'kids shoes' || value === 'kids footwear' || value === 'children shoes') {
+    return 'https://conguitos.shop/cdn/shop/collections/BEBE-MB_3294a05e-68aa-40fd-9e2e-7ed93c5dc28c.jpg?v=1744228935';
   }
 
   // One explicit photo per subcategory. Exact-name matching prevents a broad
