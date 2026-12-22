@@ -227,6 +227,7 @@ const getSubcategoryImage = (name: string) => {
     'office supplies': 'photo-1497366754035-f200968a6e72',
     'school stationery': 'photo-1455390582262-044cdead277a',
 
+    'building': 'photo-1504307651254-35680f356dfd',
     'power tools': 'photo-1504148455328-c376907d081c',
     'hand tools': 'photo-1581147036324-c1c89c2c8a0b',
     'hand tool': 'photo-1581147036324-c1c89c2c8a0b',
