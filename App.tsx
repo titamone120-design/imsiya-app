@@ -244,6 +244,11 @@ const getSubcategoryImage = (name: string) => {
     'other items': 'photo-1472851294608-062f824d29cc',
   };
 
+  // Force the correct hand-tools photo for common label variations.
+  if (value.includes('hand tool') || value.includes('hands tool')) {
+    return 'https://images.unsplash.com/photo-1581147036324-c1c89c2c8a0b?auto=format&fit=crop&w=900&q=85';
+  }
+
   // Handle small naming variations from translated or older category records.
   const aliases: Record<string, string> = {
     'laptops and computers': 'laptops & computers',
