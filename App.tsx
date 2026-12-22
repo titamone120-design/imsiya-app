@@ -135,10 +135,10 @@ const getSubcategoryImage = (name: string) => {
 
   // Keep the two missing All Sweets cards matched across English and Somali/Swahili labels.
   if (/^(biscuit|biscuits|cookies|cookie|buskut|biskuti)$/.test(value)) {
-    return 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85';
+    return 'https://dmrqkbkq8el9i.cloudfront.net/Pictures/2000xAny/9/7/3/168973_biscuits_316446.jpg';
   }
   if (/^(chocolate|chocolates|chocolet|shukulaato|shukulaatada|chokoleti)$/.test(value)) {
-    return 'https://images.unsplash.com/photo-1548907040-4d42bfcf5f6b?auto=format&fit=crop&w=800&q=85';
+    return 'https://www.delumani.fr/cdn/shop/articles/ciocolata-diferite-feluri-200kb_9aae19f8-4d88-44ae-afc1-1071e572329f.jpg?v=1770482608';
   }
 
   // Main department images are separate from the images used on the subcategory page.
@@ -179,11 +179,11 @@ const getSubcategoryImage = (name: string) => {
   // word such as "car", "shoe", "food" or "clothing" stealing another card's image.
   const photoByCategory: Record<string, string> = {
     'cake': 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=85',
-    'biscuit': 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85',
-    'biscuits': 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85',
+    'biscuit': 'https://dmrqkbkq8el9i.cloudfront.net/Pictures/2000xAny/9/7/3/168973_biscuits_316446.jpg',
+    'biscuits': 'https://dmrqkbkq8el9i.cloudfront.net/Pictures/2000xAny/9/7/3/168973_biscuits_316446.jpg',
     'halwa': 'https://www.mysomalifood.com/wp-content/uploads/2009/06/halwa.jpg',
     'xalwo': 'https://www.mysomalifood.com/wp-content/uploads/2009/06/halwa.jpg',
-    'chocolate': 'https://images.unsplash.com/photo-1548907040-4d42bfcf5f6b?auto=format&fit=crop&w=800&q=85',
+    'chocolate': 'https://www.delumani.fr/cdn/shop/articles/ciocolata-diferite-feluri-200kb_9aae19f8-4d88-44ae-afc1-1071e572329f.jpg?v=1770482608',
     'other sweets': 'https://mangilalsweets.com/assets/Traditional%20Indian%20Sweets.png',
     'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
