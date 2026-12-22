@@ -244,9 +244,10 @@ const getSubcategoryImage = (name: string) => {
     'other items': 'photo-1472851294608-062f824d29cc',
   };
 
-  // Force the correct hand-tools photo for common label variations.
+  // Use a direct, category-specific hand-tools image URL (not an Unsplash ID).
+  // This avoids the blank card caused by the previous remote image source.
   if (value.includes('hand tool') || value.includes('hands tool')) {
-    return 'https://images.unsplash.com/photo-1581147036324-c1c89c2c8a0b?auto=format&fit=crop&w=900&q=85';
+    return 'https://agrihubsa.co.za/images/categories/tools-hardware.jpg';
   }
 
   // Handle small naming variations from translated or older category records.
