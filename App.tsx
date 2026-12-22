@@ -293,7 +293,7 @@ const getSubcategoryImage = (name: string) => {
     'bajaj and tuk tuk': 'https://silodrome.com/wp-content/uploads/2025/02/Bajaj-Tuk-Tuk-19.jpg',
     'bajaj & tuk tuk': 'https://silodrome.com/wp-content/uploads/2025/02/Bajaj-Tuk-Tuk-19.jpg',
     'bajaj tuk tuk': 'https://silodrome.com/wp-content/uploads/2025/02/Bajaj-Tuk-Tuk-19.jpg',
-    'car accessories': 'https://ksbautostyling.co.uk/cdn/shop/articles/Choose_Car_Accessories_1024x1024.webp?v=1749107245',
+    'car accessories': 'https://www.chopracardecor.com/assets/home-aboutus.webp',
     'cars': 'https://cdn.fleetnews.co.uk/web-clean/1/root/motability-operations-14853998-cropped_w1200_h900.jpg',
     'motorcycles': 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=85',
     'motorcycle': 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=900&q=85',
