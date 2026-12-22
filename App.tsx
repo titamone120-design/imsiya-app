@@ -223,9 +223,9 @@ const getSubcategoryImage = (name: string) => {
     'vehicle spare parts': 'photo-1486262715619-67b85e0b08d3',
     'car accessories': 'photo-1487754180451-c456f719a1fc',
 
-    'books': 'photo-1543002588-bfa74002ed7e',
-    'office supplies': 'premium_photo-1683734677818-74b42347f4ca',
-    'school stationery': 'photo-1583485088034-697b5bc54ccd',
+    'books': 'photo-1512820790803-83ca734da794',
+    'office supplies': 'photo-1497366754035-f200968a6e72',
+    'school stationery': 'photo-1455390582262-044cdead277a',
 
     'power tools': 'photo-1504148455328-c376907d081c',
     'hand tools': 'photo-1581147036324-c1c89c2c8a0b',
