@@ -277,6 +277,16 @@ const getSubcategoryImage = (name: string) => {
   }
 
   const subcategoryPhotoUrls: Record<string, string> = {
+    // Sports & Outdoors cards use direct, category-specific photos rather than generic scenery.
+    'fitness equipment': 'https://the-blossom-hibiya.intokyohotels.com/data/Images/OriginalPhoto/15567/1556775/1556775892/tokyo-the-blossom-hibiya-image-56.JPEG',
+    'fitnes equipment': 'https://the-blossom-hibiya.intokyohotels.com/data/Images/OriginalPhoto/15567/1556775/1556775892/tokyo-the-blossom-hibiya-image-56.JPEG',
+    'fitness equipments': 'https://the-blossom-hibiya.intokyohotels.com/data/Images/OriginalPhoto/15567/1556775/1556775892/tokyo-the-blossom-hibiya-image-56.JPEG',
+    'outdoor & camping': 'https://images.unsplash.com/photo-1756147627747-f921252ae2b2?auto=format&fit=crop&w=640&q=82',
+    'outdoor and camping': 'https://images.unsplash.com/photo-1756147627747-f921252ae2b2?auto=format&fit=crop&w=640&q=82',
+    'sportswear': 'https://assets.foundartists.com/43955581-b8a7-4afc-a4c0-4549548e507b/aa08f381-3084-4026-baf5-17efd656c257/_s_t1yYDPfwqzNY-jpg_r_2500x1667.jpg',
+    'sports wear': 'https://assets.foundartists.com/43955581-b8a7-4afc-a4c0-4549548e507b/aa08f381-3084-4026-baf5-17efd656c257/_s_t1yYDPfwqzNY-jpg_r_2500x1667.jpg',
+    'team sports': 'https://westcoastsports.org/assets/hero-sports-RTSRvmKc.png',
+    'team sport': 'https://westcoastsports.org/assets/hero-sports-RTSRvmKc.png',
     'traditional wear': 'https://images.pexels.com/photos/32760936/pexels-photo-32760936.jpeg?auto=compress&cs=tinysrgb&w=900',
     'accessories': 'https://app.helllobusiness.com/media/catalog/category/Screenshot_2025-02-18_182135.png',
     'baby car': 'https://www.adayinmollywood.com/images/generated/2026-top-baby-strollers-for-new-parents-safety-and-comfort.png',
