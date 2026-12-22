@@ -170,12 +170,12 @@ const getSubcategoryImage = (name: string) => {
   // One explicit photo per subcategory. Exact-name matching prevents a broad
   // word such as "car", "shoe", "food" or "clothing" stealing another card's image.
   const photoByCategory: Record<string, string> = {
-    'cake': 'https://cakebar.com.sg/cdn/shop/files/440_416x.png?v=1753931558',
-    'biscuit': 'https://www.cookiecrumbles.ca/cdn/shop/files/ChatGPTImageAug14_2025at05_28_45PM.png?v=1755214216',
-    'biscuits': 'https://www.cookiecrumbles.ca/cdn/shop/files/ChatGPTImageAug14_2025at05_28_45PM.png?v=1755214216',
+    'cake': 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=85',
+    'biscuit': 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85',
+    'biscuits': 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85',
     'halwa': 'https://www.mysomalifood.com/wp-content/uploads/2009/06/halwa.jpg',
     'xalwo': 'https://www.mysomalifood.com/wp-content/uploads/2009/06/halwa.jpg',
-    'chocolate': 'https://chocolatedeliveryonline.com/cdn/shop/files/Chocolate_Banner_012.jpg?v=1671713908&width=1500',
+    'chocolate': 'https://images.unsplash.com/photo-1548907040-4d42bfcf5f6b?auto=format&fit=crop&w=800&q=85',
     'other sweets': 'https://mangilalsweets.com/assets/Traditional%20Indian%20Sweets.png',
     'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
