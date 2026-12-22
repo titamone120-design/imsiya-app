@@ -155,6 +155,11 @@ const getSubcategoryImage = (name: string) => {
     'garden and outdoor': 'photo-1416879595882-3373a0480b5b',
     'books & stationery': 'photo-1455390582262-044cdead277a',
     'automotive': 'photo-1492144534655-ae79c964c9d7',
+    'phones & electronics': 'photo-1511707171634-5f897ff02aa9',
+    'beauty & personal care': 'photo-1556228720-195a672e8a03',
+    'food & groceries': 'photo-1542838132-92c53300491e',
+    'all sweets': 'photo-1578985545062-69928b1d9587',
+    'other products': 'photo-1472851294608-062f824d29cc',
   };
   if (value === 'furniture') {
     return 'https://img.p.mapq.st/?q=75&url=https%3A%2F%2Fs3.eu-central-1.amazonaws.com%2Fuberall-userpics-prod%2F4590427%2Fmedium_p8veL7Fv3P.jpg&w=1200';
@@ -2734,37 +2739,30 @@ function AppContent() {
       </View>
       <View style={styles.homeCategoryGridTight}>
           {[
-            { name: 'Fashion & Clothing', icon: '👗' },
-            { name: 'Phones & Electronics', icon: '📱' },
-            { name: 'Shoes & Bags', icon: '👟' },
-            { name: 'Home & Kitchen', icon: '🏠' },
-            { name: 'Beauty & Personal Care', icon: '🧴' },
-            { name: 'Food & Groceries', icon: '🛒' },
-            { name: 'Baby & Kids', icon: '🧸' },
-            { name: 'Sports & Outdoors', icon: '⚽' },
-            { name: 'Automotive', icon: '🚗' },
-            { name: 'Books & Stationery', icon: '📚' },
-            { name: 'Tools & Hardware', icon: '🛠️' },
-            { name: 'Garden & Outdoor', icon: '🌱' },
-            { name: 'All Sweets', icon: '🍬' },
+            'Fashion & Clothing',
+            'Phones & Electronics',
+            'Shoes & Bags',
+            'Home & Kitchen',
+            'Beauty & Personal Care',
+            'Food & Groceries',
+            'Baby & Kids',
+            'Sports & Outdoors',
+            'Automotive',
+            'Books & Stationery',
+            'Tools & Hardware',
+            'Garden & Outdoor',
+            'All Sweets',
+            'Other Products',
           ].map(item => (
-            <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => {
-              const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
-              if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
-              setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
+            <TouchableOpacity key={item} style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => {
+              const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item));
+              if (hasChildren) { setCategoryParentOpen(item); setScreen('subcategories'); return; }
+              setCategory(item); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item); setScreen('category-products');
             }}>
-              <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
-              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
+              <Image source={{ uri: getSubcategoryImage(item) }} style={styles.homeCategoryImageSmall} resizeMode="cover" />
+              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item, language)}</Text>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
-            <Text style={styles.homeCategoryIcon}>🚚</Text>
-            <Text style={styles.homeCategoryName}>Cargo Orders</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
-            <Text style={styles.homeCategoryIcon}>💼</Text>
-            <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
-          </TouchableOpacity>
       </View>
 
       <View style={styles.sectionHeader}>
@@ -4899,9 +4897,10 @@ const styles = StyleSheet.create({
   promoOrb: { position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: '#FFA000', right: -70, top: -105, opacity: 1 },
   seeAllText: { color: '#6B4AA0', fontSize: 12, fontWeight: '900' },
   homeCategoryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 18, rowGap: 9, columnGap: 0 },
-  homeCategoryGridTight: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', marginBottom: 18, rowGap: 6, columnGap: 4 },
+  homeCategoryGridTight: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 18, rowGap: 7, columnGap: 0 },
   homeCategoryCard: { width: '23.5%', minHeight: 94, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1E5F5', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, elevation: 1 },
-  homeCategoryCardCompact: { minHeight: 78, borderRadius: 10, paddingHorizontal: 3, paddingVertical: 5 },
+  homeCategoryCardCompact: { width: '31.8%', minHeight: 92, borderRadius: 6, paddingHorizontal: 3, paddingVertical: 4 },
+  homeCategoryImageSmall: { width: 54, height: 54, borderRadius: 4, marginBottom: 3, backgroundColor: '#F3EDF8' },
   homeCategoryActive: { borderColor: '#6B4AA0', backgroundColor: '#F1EAF8' },
   homeCategoryIcon: { fontSize: 25, marginBottom: 3 },
   homeCategoryAllIcon: { color: '#79009B', fontSize: 37, fontWeight: '800' },
