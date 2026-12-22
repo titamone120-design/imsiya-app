@@ -332,8 +332,11 @@ const getSubcategoryImage = (name: string) => {
   if (subcategoryPhotoUrls[value]) return subcategoryPhotoUrls[value];
 
   const key = aliases[value] || value;
-  const photoId = photoByCategory[key] || 'photo-1472851294608-062f824d29cc';
-  return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=640&q=82`;
+  const photo = photoByCategory[key] || 'photo-1472851294608-062f824d29cc';
+  // Some category mappings are complete image URLs, while others are Unsplash photo IDs.
+  // Return complete URLs unchanged so All Sweets cards do not get broken nested URLs.
+  if (/^https?:\\/\\//i.test(photo)) return photo;
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=640&q=82`;
 };
 
 const getSubcategoryIcon = (name: string) => {
