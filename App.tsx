@@ -309,6 +309,18 @@ const getSubcategoryImage = (name: string) => {
     'school stationery': 'https://aristocbooklex.com/uploads/categories/aristoc-back-2school-collection-2-6a0b7f5399cf4643022996.jpg',
     'school stationeries': 'https://aristocbooklex.com/uploads/categories/aristoc-back-2school-collection-2-6a0b7f5399cf4643022996.jpg',
     'school supplies': 'https://image.made-in-china.com/2f0j00WyNMePwaSpoB/Back-to-School-Supplies-Pack-Kids-Student-Stationery-Set-School-Supply-Kit-Back-to-School-Essentials-Children-Stationery-Set.webp',
+
+    // Garden & Outdoor subcategories: clear, matching product photos.
+    'gardening tools': 'https://a.allegroimg.com/original/11b1ca/82ae6c04450d93ae9ccced00c912/NARZEDZIA-OGRODNICZE-ZESTAW-5-szt-LOPATKA-GRABIE-MOTYCZKA-PAZURKI-REKAWICE',
+    'garden tools': 'https://a.allegroimg.com/original/11b1ca/82ae6c04450d93ae9ccced00c912/NARZEDZIA-OGRODNICZE-ZESTAW-5-szt-LOPATKA-GRABIE-MOTYCZKA-PAZURKI-REKAWICE',
+    'outdoor equipment': 'https://hikeware.co.uk/cdn/shop/articles/EssentialCampingGearEveryUKWildCamperNeeds23684image-1776782936685.png?v=1776782968',
+    'outdoor equipments': 'https://hikeware.co.uk/cdn/shop/articles/EssentialCampingGearEveryUKWildCamperNeeds23684image-1776782936685.png?v=1776782968',
+    'outdoor furniture': 'https://bowi.ch/media/image/88/4f/52/gartentisch-set-alex-180-4-sessel-auf-sitzplatz-bowidAlsRG0mEdNnq.jpg',
+    'garden furniture': 'https://bowi.ch/media/image/88/4f/52/gartentisch-set-alex-180-4-sessel-auf-sitzplatz-bowidAlsRG0mEdNnq.jpg',
+    'plants and seeds': 'https://svedberga.com/cdn/shop/collections/ChatGPT_Image_25_juni_2025_13_39_08.png?v=1767949047',
+    'plants & seeds': 'https://svedberga.com/cdn/shop/collections/ChatGPT_Image_25_juni_2025_13_39_08.png?v=1767949047',
+    'plants and seed': 'https://svedberga.com/cdn/shop/collections/ChatGPT_Image_25_juni_2025_13_39_08.png?v=1767949047',
+
   };
   if (subcategoryPhotoUrls[value]) return subcategoryPhotoUrls[value];
 
