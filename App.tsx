@@ -267,7 +267,6 @@ const getSubcategoryImage = (name: string) => {
     'baby car': 'https://www.adayinmollywood.com/images/generated/2026-top-baby-strollers-for-new-parents-safety-and-comfort.png',
     'baby clothing': 'https://kentuckybelleboutique.com/cdn/shop/articles/the-best-baby-clothes-for-new-parents.png?v=1760506657',
     'school supplies': 'https://image.made-in-china.com/2f0j00WyNMePwaSpoB/Back-to-School-Supplies-Pack-Kids-Student-Stationery-Set-School-Supply-Kit-Back-to-School-Essentials-Children-Stationery-Set.webp',
-    'toys': 'https://hucuco.vn/wp-content/uploads/2024/08/Thiet-ke-chua-co-ten-9.png',
   };
   if (subcategoryPhotoUrls[value]) return subcategoryPhotoUrls[value];
 
