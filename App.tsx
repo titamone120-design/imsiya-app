@@ -247,7 +247,7 @@ const getSubcategoryImage = (name: string) => {
   // Use a direct, category-specific hand-tools image URL (not an Unsplash ID).
   // This avoids the blank card caused by the previous remote image source.
   if (value.includes('hand tool') || value.includes('hands tool')) {
-    return 'https://agrihubsa.co.za/images/categories/tools-hardware.jpg';
+    return 'https://www.testkompassen.se/assets/_resampled/PadWyI1MTIiLCIzODQiLCJGRkZGRkYiLDBd/olika-sorters-verktygspaket.jpg';
   }
 
   // Handle small naming variations from translated or older category records.
