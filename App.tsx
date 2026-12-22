@@ -335,7 +335,7 @@ const getSubcategoryImage = (name: string) => {
   const photo = photoByCategory[key] || 'photo-1472851294608-062f824d29cc';
   // Some category mappings are complete image URLs, while others are Unsplash photo IDs.
   // Return complete URLs unchanged so All Sweets cards do not get broken nested URLs.
-  if (/^https?:\\/\\//i.test(photo)) return photo;
+  if (photo.startsWith('http://') || photo.startsWith('https://')) return photo;
   return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=640&q=82`;
 };
 
