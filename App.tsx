@@ -173,7 +173,7 @@ const getSubcategoryImage = (name: string) => {
     'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
     'kids clothing': 'photo-1519238263530-99bdd11df2ea',
-    'traditional wear': 'https://i.pinimg.com/originals/0c/e8/0e/0ce80ecbe5e9b3ed2bbedff4338720ef.png',
+    'traditional wear': 'https://images.pexels.com/photos/32760936/pexels-photo-32760936.jpeg?auto=compress&cs=tinysrgb&w=900',
     'accessories': 'https://app.helllobusiness.com/media/catalog/category/Screenshot_2025-02-18_182135.png',
 
     'mobile phones': 'photo-1511707171634-5f897ff02aa9',
