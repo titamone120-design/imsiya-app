@@ -149,7 +149,7 @@ const getSubcategoryImage = (name: string) => {
     'automotive': 'photo-1492144534655-ae79c964c9d7',
   };
   if (value === 'furniture') {
-    return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=640&q=82';
+    return 'https://img.p.mapq.st/?q=75&url=https%3A%2F%2Fs3.eu-central-1.amazonaws.com%2Fuberall-userpics-prod%2F4590427%2Fmedium_p8veL7Fv3P.jpg&w=1200';
   }
   const mainCategoryPhotoUrls: Record<string, string> = {
     'shoes & bags': 'https://crescentmall.az/resized/fit1914x1736/center/pages/184/abc01235.jpg',
