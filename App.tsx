@@ -2757,14 +2757,6 @@ function AppContent() {
               <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
-            <Text style={styles.homeCategoryIcon}>🚚</Text>
-            <Text style={styles.homeCategoryName}>Cargo Orders</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
-            <Text style={styles.homeCategoryIcon}>💼</Text>
-            <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
-          </TouchableOpacity>
       </View>
 
       <View style={styles.sectionHeader}>
