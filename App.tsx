@@ -144,10 +144,6 @@ const getSubcategoryImage = (name: string) => {
   // Main department images are separate from the images used on the subcategory page.
   const mainCategoryPhotos: Record<string, string> = {
     'fashion & clothing': 'photo-1483985988355-763728e1935b',
-    'phones & electronics': 'photo-1511707171634-5f897ff02aa9',
-    'beauty & personal care': 'photo-1522335789203-aabd1fc54bc9',
-    'food & groceries': 'photo-1542838132-92c53300491e',
-    'other products': 'photo-1472851294608-062f824d29cc',
     'shoes & bags': 'photo-1543163521-1bf539c55dd2',
     'baby & kids': 'photo-1516627145497-ae6968895b74',
     'baby and kids': 'photo-1516627145497-ae6968895b74',
@@ -2736,36 +2732,39 @@ function AppContent() {
           <Text style={styles.seeAllText}>{tr("Dhammaan", "See All")} →</Text>
         </TouchableOpacity>
       </View>
-      <View style={[styles.homeCategoryGridTight, { justifyContent: 'space-between', columnGap: 0, rowGap: 10 }]}>
+      <View style={styles.homeCategoryGridTight}>
           {[
-            { name: 'Fashion & Clothing' },
-            { name: 'Phones & Electronics' },
-            { name: 'Shoes & Bags' },
-            { name: 'Home & Kitchen' },
-            { name: 'Beauty & Personal Care' },
-            { name: 'Food & Groceries' },
-            { name: 'Baby & Kids' },
-            { name: 'Sports & Outdoors' },
-            { name: 'Automotive' },
-            { name: 'Books & Stationery' },
-            { name: 'Tools & Hardware' },
-            { name: 'Garden & Outdoor' },
-            { name: 'All Sweets' },
-            { name: 'Other Products' },
+            { name: 'Fashion & Clothing', icon: '👗' },
+            { name: 'Phones & Electronics', icon: '📱' },
+            { name: 'Shoes & Bags', icon: '👟' },
+            { name: 'Home & Kitchen', icon: '🏠' },
+            { name: 'Beauty & Personal Care', icon: '🧴' },
+            { name: 'Food & Groceries', icon: '🛒' },
+            { name: 'Baby & Kids', icon: '🧸' },
+            { name: 'Sports & Outdoors', icon: '⚽' },
+            { name: 'Automotive', icon: '🚗' },
+            { name: 'Books & Stationery', icon: '📚' },
+            { name: 'Tools & Hardware', icon: '🛠️' },
+            { name: 'Garden & Outdoor', icon: '🌱' },
+            { name: 'All Sweets', icon: '🍬' },
           ].map(item => (
-            <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, { width: '48.5%', minHeight: 122, paddingHorizontal: 4, paddingVertical: 4, justifyContent: 'flex-start', borderRadius: 6, borderColor: '#E9E2F1' }]} onPress={() => {
+            <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => {
               const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
               if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
               setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
-              <Image
-                source={{ uri: getSubcategoryImage(item.name) }}
-                style={{ width: '100%', height: 82, borderRadius: 4, marginBottom: 4, backgroundColor: '#F1EAF8' }}
-                resizeMode="cover"
-              />
-              <Text style={[styles.homeCategoryName, { fontSize: 12, lineHeight: 15, minHeight: 18 }]}>{translateMarketplaceCategory(item.name, language)}</Text>
+              <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
+              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
             </TouchableOpacity>
           ))}
+          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('cargo'); }} accessibilityRole="button" accessibilityLabel="Open Cargo Orders">
+            <Text style={styles.homeCategoryIcon}>🚚</Text>
+            <Text style={styles.homeCategoryName}>Cargo Orders</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => { void openMarketplace('job'); }} accessibilityRole="button" accessibilityLabel="Open Jobs and Skills">
+            <Text style={styles.homeCategoryIcon}>💼</Text>
+            <Text style={styles.homeCategoryName}>Jobs & Skills</Text>
+          </TouchableOpacity>
       </View>
 
       <View style={styles.sectionHeader}>
