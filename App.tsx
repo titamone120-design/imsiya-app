@@ -133,6 +133,14 @@ const getSubcategoryImage = (name: string) => {
   const normalize = (input: string) => String(input || '').toLowerCase().replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
   const value = normalize(name);
 
+  // Keep the two missing All Sweets cards matched across English and Somali/Swahili labels.
+  if (/^(biscuit|biscuits|cookies|cookie|buskut|biskuti)$/.test(value)) {
+    return 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=85';
+  }
+  if (/^(chocolate|chocolates|chocolet|shukulaato|shukulaatada|chokoleti)$/.test(value)) {
+    return 'https://images.unsplash.com/photo-1548907040-4d42bfcf5f6b?auto=format&fit=crop&w=800&q=85';
+  }
+
   // Main department images are separate from the images used on the subcategory page.
   const mainCategoryPhotos: Record<string, string> = {
     'fashion & clothing': 'photo-1483985988355-763728e1935b',
