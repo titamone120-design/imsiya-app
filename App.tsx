@@ -263,6 +263,14 @@ const getSubcategoryImage = (name: string) => {
     return 'https://www.ketegroup.com/wp-content/uploads/2024/04/food-2.webp';
   }
 
+  const subcategoryPhotoUrls: Record<string, string> = {
+    'baby car': 'https://www.adayinmollywood.com/images/generated/2026-top-baby-strollers-for-new-parents-safety-and-comfort.png',
+    'baby clothing': 'https://kentuckybelleboutique.com/cdn/shop/articles/the-best-baby-clothes-for-new-parents.png?v=1760506657',
+    'school supplies': 'https://image.made-in-china.com/2f0j00WyNMePwaSpoB/Back-to-School-Supplies-Pack-Kids-Student-Stationery-Set-School-Supply-Kit-Back-to-School-Essentials-Children-Stationery-Set.webp',
+    'toys': 'https://hucuco.vn/wp-content/uploads/2024/08/Thiet-ke-chua-co-ten-9.png',
+  };
+  if (subcategoryPhotoUrls[value]) return subcategoryPhotoUrls[value];
+
   const key = aliases[value] || value;
   const photoId = photoByCategory[key] || 'photo-1472851294608-062f824d29cc';
   return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=640&q=82`;
