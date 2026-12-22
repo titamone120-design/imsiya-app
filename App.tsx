@@ -170,6 +170,13 @@ const getSubcategoryImage = (name: string) => {
   // One explicit photo per subcategory. Exact-name matching prevents a broad
   // word such as "car", "shoe", "food" or "clothing" stealing another card's image.
   const photoByCategory: Record<string, string> = {
+    'cake': 'photo-1578985545062-69928b1d9587',
+    'biscuit': 'photo-1499636136210-6f4ee915583e',
+    'biscuits': 'photo-1499636136210-6f4ee915583e',
+    'halwa': 'photo-1601050690597-df0568f70950',
+    'xalwo': 'photo-1601050690597-df0568f70950',
+    'chocolate': 'photo-1548907040-4d42cfc8f1c5',
+    'other sweets': 'photo-1481391319762-47dff72954d9',
     'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
     'kids clothing': 'photo-1519238263530-99bdd11df2ea',
@@ -2731,7 +2738,7 @@ function AppContent() {
             { name: 'All Sweets', icon: '🍬' },
           ].map(item => (
             <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => {
-              const hasChildren = item.name !== 'All Sweets' && categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
+              const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
               if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
               setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
