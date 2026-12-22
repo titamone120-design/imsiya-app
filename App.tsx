@@ -278,15 +278,15 @@ const getSubcategoryImage = (name: string) => {
 
   const subcategoryPhotoUrls: Record<string, string> = {
     // Sports & Outdoors cards use direct, category-specific photos rather than generic scenery.
-    'fitness equipment': 'https://the-blossom-hibiya.intokyohotels.com/data/Images/OriginalPhoto/15567/1556775/1556775892/tokyo-the-blossom-hibiya-image-56.JPEG',
-    'fitnes equipment': 'https://the-blossom-hibiya.intokyohotels.com/data/Images/OriginalPhoto/15567/1556775/1556775892/tokyo-the-blossom-hibiya-image-56.JPEG',
-    'fitness equipments': 'https://the-blossom-hibiya.intokyohotels.com/data/Images/OriginalPhoto/15567/1556775/1556775892/tokyo-the-blossom-hibiya-image-56.JPEG',
-    'outdoor & camping': 'https://images.unsplash.com/photo-1756147627747-f921252ae2b2?auto=format&fit=crop&w=640&q=82',
-    'outdoor and camping': 'https://images.unsplash.com/photo-1756147627747-f921252ae2b2?auto=format&fit=crop&w=640&q=82',
+    'fitness equipment': 'https://haloleisure.org.uk/wp-content/uploads/2024/06/61F6B675-29F8-477E-ADB0-EF698E3D18E8.jpg',
+    'fitnes equipment': 'https://haloleisure.org.uk/wp-content/uploads/2024/06/61F6B675-29F8-477E-ADB0-EF698E3D18E8.jpg',
+    'fitness equipments': 'https://haloleisure.org.uk/wp-content/uploads/2024/06/61F6B675-29F8-477E-ADB0-EF698E3D18E8.jpg',
+    'outdoor & camping': 'https://assets.cdn.jula.com/preset%3Ajpgoptimized/w%3A3840/dmm3BWSV3/assetstream.aspx?assetid=153376&lastmodified=20260317131819&mediaformatid=50496',
+    'outdoor and camping': 'https://assets.cdn.jula.com/preset%3Ajpgoptimized/w%3A3840/dmm3BWSV3/assetstream.aspx?assetid=153376&lastmodified=20260317131819&mediaformatid=50496',
     'sportswear': 'https://www.prodirectsport.fr/-/media/prodirect/project/en/soccer/tabs---new/standard/teamwear/mixed/tab-mixed-matchday-shirts-240425.jpg',
     'sports wear': 'https://www.prodirectsport.fr/-/media/prodirect/project/en/soccer/tabs---new/standard/teamwear/mixed/tab-mixed-matchday-shirts-240425.jpg',
-    'team sports': 'https://images.rawpixel.com/image_social_landscape/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI1LTA0L3NyLWltYWdlLTA3MDQyMDI1LWtuYjAyLXMtMDY1XzEuanBn.jpg',
-    'team sport': 'https://images.rawpixel.com/image_social_landscape/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI1LTA0L3NyLWltYWdlLTA3MDQyMDI1LWtuYjAyLXMtMDY1XzEuanBn.jpg',
+    'team sports': 'https://ballstad.com.tr/cdn/shop/articles/a-variety-of-sports-equipment.webp?v=1758285269',
+    'team sport': 'https://ballstad.com.tr/cdn/shop/articles/a-variety-of-sports-equipment.webp?v=1758285269',
     'traditional wear': 'https://images.pexels.com/photos/32760936/pexels-photo-32760936.jpeg?auto=compress&cs=tinysrgb&w=900',
     'accessories': 'https://app.helllobusiness.com/media/catalog/category/Screenshot_2025-02-18_182135.png',
     'baby car': 'https://www.adayinmollywood.com/images/generated/2026-top-baby-strollers-for-new-parents-safety-and-comfort.png',
