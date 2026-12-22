@@ -151,6 +151,13 @@ const getSubcategoryImage = (name: string) => {
   if (value === 'furniture') {
     return 'https://www.landlordfurniturepackages.co.uk/upload/6537_furniture_Signature%20Belgravia%20Package.jpg';
   }
+  const mainCategoryPhotoUrls: Record<string, string> = {
+    'shoes & bags': 'https://crescentmall.az/resized/fit1914x1736/center/pages/184/abc01235.jpg',
+    'garden & outdoor': 'https://ik.imagekit.io/h57exppca/Web-image/gardening-tools-equipment.webp',
+    'garden and outdoor': 'https://ik.imagekit.io/h57exppca/Web-image/gardening-tools-equipment.webp',
+    'books & stationery': 'https://undertherowantrees.co.uk/cdn/shop/collections/gift-ideas-170552.jpg?v=1749724746',
+  };
+  if (mainCategoryPhotoUrls[value]) return mainCategoryPhotoUrls[value];
   if (mainCategoryPhotos[value]) {
     return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82`;
   }
