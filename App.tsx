@@ -259,6 +259,10 @@ const getSubcategoryImage = (name: string) => {
     'men apparel': 'men clothing',
     'women apparel': 'women clothing',
   };
+  if (value === 'packaged food') {
+    return 'https://www.ketegroup.com/wp-content/uploads/2024/04/food-2.webp';
+  }
+
   const key = aliases[value] || value;
   const photoId = photoByCategory[key] || 'photo-1472851294608-062f824d29cc';
   return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=640&q=82`;
