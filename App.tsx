@@ -315,11 +315,11 @@ const getSubcategoryImage = (name: string) => {
     'garden tools': 'https://a.allegroimg.com/original/11b1ca/82ae6c04450d93ae9ccced00c912/NARZEDZIA-OGRODNICZE-ZESTAW-5-szt-LOPATKA-GRABIE-MOTYCZKA-PAZURKI-REKAWICE',
     'outdoor equipment': 'https://hikeware.co.uk/cdn/shop/articles/EssentialCampingGearEveryUKWildCamperNeeds23684image-1776782936685.png?v=1776782968',
     'outdoor equipments': 'https://hikeware.co.uk/cdn/shop/articles/EssentialCampingGearEveryUKWildCamperNeeds23684image-1776782936685.png?v=1776782968',
-    'outdoor furniture': 'https://bowi.ch/media/image/88/4f/52/gartentisch-set-alex-180-4-sessel-auf-sitzplatz-bowidAlsRG0mEdNnq.jpg',
-    'garden furniture': 'https://bowi.ch/media/image/88/4f/52/gartentisch-set-alex-180-4-sessel-auf-sitzplatz-bowidAlsRG0mEdNnq.jpg',
-    'plants and seeds': 'https://svedberga.com/cdn/shop/collections/ChatGPT_Image_25_juni_2025_13_39_08.png?v=1767949047',
-    'plants & seeds': 'https://svedberga.com/cdn/shop/collections/ChatGPT_Image_25_juni_2025_13_39_08.png?v=1767949047',
-    'plants and seed': 'https://svedberga.com/cdn/shop/collections/ChatGPT_Image_25_juni_2025_13_39_08.png?v=1767949047',
+    'outdoor furniture': 'https://images.thdstatic.com/productImages/6b4bbc89-e350-4766-b78f-5516342d6085/svn/crestlive-products-patio-dining-sets-cl-t12bn210d38b-64_1000.jpg',
+    'garden furniture': 'https://images.thdstatic.com/productImages/6b4bbc89-e350-4766-b78f-5516342d6085/svn/crestlive-products-patio-dining-sets-cl-t12bn210d38b-64_1000.jpg',
+    'plants and seeds': 'https://cdn.shopify.com/s/files/1/0744/1206/5010/files/Plant_Seeds_Ecommerce_Trends_2026_What_Shoppers_Are_Searching_For_I.png?v=1768286557',
+    'plants & seeds': 'https://cdn.shopify.com/s/files/1/0744/1206/5010/files/Plant_Seeds_Ecommerce_Trends_2026_What_Shoppers_Are_Searching_For_I.png?v=1768286557',
+    'plants and seed': 'https://cdn.shopify.com/s/files/1/0744/1206/5010/files/Plant_Seeds_Ecommerce_Trends_2026_What_Shoppers_Are_Searching_For_I.png?v=1768286557',
 
   };
   if (subcategoryPhotoUrls[value]) return subcategoryPhotoUrls[value];
