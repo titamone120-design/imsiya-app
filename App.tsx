@@ -2753,14 +2753,14 @@ function AppContent() {
             { name: 'All Sweets' },
             { name: 'Other Products' },
           ].map(item => (
-            <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, { width: '48.5%', minHeight: 142, paddingHorizontal: 7, paddingVertical: 8, justifyContent: 'flex-start', borderRadius: 14, borderColor: '#E9E2F1' }]} onPress={() => {
+            <TouchableOpacity key={item.name} style={[styles.homeCategoryCard, { width: '48.5%', minHeight: 190, paddingHorizontal: 8, paddingVertical: 9, justifyContent: 'flex-start', borderRadius: 16, borderColor: '#E9E2F1' }]} onPress={() => {
               const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
               if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
               setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
               <Image
                 source={{ uri: getSubcategoryImage(item.name) }}
-                style={{ width: '100%', height: 104, borderRadius: 10, marginBottom: 7, backgroundColor: '#F1EAF8' }}
+                style={{ width: '100%', height: 150, borderRadius: 12, marginBottom: 8, backgroundColor: '#F1EAF8' }}
                 resizeMode="cover"
               />
               <Text style={[styles.homeCategoryName, { fontSize: 12, lineHeight: 15, minHeight: 18 }]}>{translateMarketplaceCategory(item.name, language)}</Text>
