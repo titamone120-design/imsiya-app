@@ -304,10 +304,10 @@ const getSubcategoryImage = (name: string) => {
     'accessories': 'https://app.helllobusiness.com/media/catalog/category/Screenshot_2025-02-18_182135.png',
     'baby car': 'https://www.adayinmollywood.com/images/generated/2026-top-baby-strollers-for-new-parents-safety-and-comfort.png',
     'baby clothing': 'https://kentuckybelleboutique.com/cdn/shop/articles/the-best-baby-clothes-for-new-parents.png?v=1760506657',
-    'office supplies': 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85',
-    'office supply': 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=85',
-    'school stationery': 'https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=900&q=85',
-    'school stationeries': 'https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=900&q=85',
+    'office supplies': 'https://cdn.prod.website-files.com/67ac3a38c2c61bce37ee715c/684b0def95ad7e6555a1e588_sorted%20office%20supplies.webp',
+    'office supply': 'https://cdn.prod.website-files.com/67ac3a38c2c61bce37ee715c/684b0def95ad7e6555a1e588_sorted%20office%20supplies.webp',
+    'school stationery': 'https://aristocbooklex.com/uploads/categories/aristoc-back-2school-collection-2-6a0b7f5399cf4643022996.jpg',
+    'school stationeries': 'https://aristocbooklex.com/uploads/categories/aristoc-back-2school-collection-2-6a0b7f5399cf4643022996.jpg',
     'school supplies': 'https://image.made-in-china.com/2f0j00WyNMePwaSpoB/Back-to-School-Supplies-Pack-Kids-Student-Stationery-Set-School-Supply-Kit-Back-to-School-Essentials-Children-Stationery-Set.webp',
   };
   if (subcategoryPhotoUrls[value]) return subcategoryPhotoUrls[value];
