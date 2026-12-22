@@ -118,6 +118,7 @@ const MARKETPLACE_CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> 
   'Phones & Electronics': { en: 'Phones & Electronics', so: 'Telefoonno iyo elektaroonig', sw: 'Simu na vifaa vya elektroniki', ar: 'الهواتف والإلكترونيات' },
   'Shoes & Bags': { en: 'Shoes & Bags', so: 'Kabo iyo boorsooyin', sw: 'Viatu na mifuko', ar: 'الأحذية والحقائب' },
   'Home & Kitchen': { en: 'Home & Kitchen', so: 'Guriga iyo jikada', sw: 'Nyumbani na jikoni', ar: 'المنزل والمطبخ' },
+  'Furniture': { en: 'Furniture', so: 'Alaabta guriga', sw: 'Samani', ar: 'الأثاث' },
   'Beauty & Personal Care': { en: 'Beauty & Personal Care', so: 'Qurux iyo daryeel qofeed', sw: 'Urembo na huduma binafsi', ar: 'الجمال والعناية الشخصية' },
   'Food & Groceries': { en: 'Food & Groceries', so: 'Cunto iyo raashin', sw: 'Chakula na bidhaa za dukani', ar: 'الطعام والبقالة' },
   'Baby & Kids': { en: 'Baby & Kids', so: 'Dhallaanka iyo carruurta', sw: 'Watoto wachanga na watoto', ar: 'الأطفال والرضّع' },
@@ -162,7 +163,7 @@ const getSubcategoryImage = (name: string) => {
     'other products': 'photo-1472851294608-062f824d29cc',
   };
   if (value === 'furniture') {
-    return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=640&q=82';
+    return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=640&q=82&v=20261223';
   }
   const mainCategoryPhotoUrls: Record<string, string> = {
     'shoes & bags': 'https://crescentmall.az/resized/fit1914x1736/center/pages/184/abc01235.jpg',
@@ -172,7 +173,7 @@ const getSubcategoryImage = (name: string) => {
   };
   if (mainCategoryPhotoUrls[value]) return mainCategoryPhotoUrls[value];
   if (mainCategoryPhotos[value]) {
-    return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82`;
+    return `https://images.unsplash.com/${mainCategoryPhotos[value]}?auto=format&fit=crop&w=640&q=82&v=20261223`;
   }
 
   // Use a clearly identifiable toddler sneaker photo for Kids Shoes.
@@ -2743,6 +2744,7 @@ function AppContent() {
             'Phones & Electronics',
             'Shoes & Bags',
             'Home & Kitchen',
+            'Furniture',
             'Beauty & Personal Care',
             'Food & Groceries',
             'Baby & Kids',
