@@ -173,8 +173,8 @@ const getSubcategoryImage = (name: string) => {
     'men clothing': 'photo-1552374196-1ab2a1c593e8',
     'women clothing': 'photo-1539109136881-3be0616acf4b',
     'kids clothing': 'photo-1519238263530-99bdd11df2ea',
-    'traditional wear': 'photo-1490481651871-ab68de25d43d',
-    'accessories': 'photo-1529139574466-a303027c1d8b',
+    'traditional wear': 'https://africanaclothing.com/cdn/shop/articles/S71db383e468a44dc8280305960559557Q.webp?v=1712247664',
+    'accessories': 'https://abhi930941.github.io/Ecommerce-Web/images/accessories.jpg',
 
     'mobile phones': 'photo-1511707171634-5f897ff02aa9',
     'tablets': 'photo-1544244015-0df4b3ffc6b0',
