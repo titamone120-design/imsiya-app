@@ -147,7 +147,7 @@ const getSubcategoryImage = (name: string) => {
     'shoes & bags': 'photo-1543163521-1bf539c55dd2',
     'baby & kids': 'photo-1516627145497-ae6968895b74',
     'baby and kids': 'photo-1516627145497-ae6968895b74',
-    'home & kitchen': 'photo-1556911220-bff31c812dba',
+    'home & kitchen': 'photo-1600210492486-724fe5c67fb0',
     'sports & outdoors': 'photo-1461896836934-ffe607ba8211',
     'sports and outdoors': 'photo-1461896836934-ffe607ba8211',
     'tools & hardware': 'photo-1504148455328-c376907d081c',
@@ -162,7 +162,7 @@ const getSubcategoryImage = (name: string) => {
     'other products': 'photo-1472851294608-062f824d29cc',
   };
   if (value === 'furniture') {
-    return 'https://img.p.mapq.st/?q=75&url=https%3A%2F%2Fs3.eu-central-1.amazonaws.com%2Fuberall-userpics-prod%2F4590427%2Fmedium_p8veL7Fv3P.jpg&w=1200';
+    return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=640&q=82';
   }
   const mainCategoryPhotoUrls: Record<string, string> = {
     'shoes & bags': 'https://crescentmall.az/resized/fit1914x1736/center/pages/184/abc01235.jpg',
