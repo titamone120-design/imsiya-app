@@ -212,10 +212,16 @@ const getSubcategoryImage = (name: string) => {
     'baby care': 'photo-1769836215232-8ec8e1456b97',
     'school supplies': 'photo-1455390582262-044cdead277a',
 
+    // Sports & Outdoors: equipment, camping, athletic clothing, and team play.
     'fitness equipment': 'photo-1571019613454-1cb2f99b2d8b',
+    'fitnes equipment': 'photo-1571019613454-1cb2f99b2d8b',
+    'fitness equipments': 'photo-1571019613454-1cb2f99b2d8b',
     'sportswear': 'photo-1623285512357-ff3b9a7579ea',
+    'sports wear': 'photo-1623285512357-ff3b9a7579ea',
     'team sports': 'photo-1521412644187-c49fa049e84d',
+    'team sport': 'photo-1521412644187-c49fa049e84d',
     'outdoor & camping': 'photo-1473448912268-2022ce9509d8',
+    'outdoor and camping': 'photo-1473448912268-2022ce9509d8',
 
     'cars': 'photo-1503376780353-7e6692767b70',
     'motorcycles': 'photo-1558981806-ec527fa84c39',
