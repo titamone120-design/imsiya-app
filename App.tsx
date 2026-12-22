@@ -4549,8 +4549,8 @@ const styles = StyleSheet.create({
   profileAction: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E9E2F1', borderRadius: 18, padding: 16, marginBottom: 10 },
   profileActionText: { color: '#4D376B', fontWeight: '800', fontSize: 16 },
   productCard: {
-    width: '31.8%', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 7, marginBottom: 10,
-    borderWidth: 1, borderColor: '#E9E2F1', elevation: 2,
+    width: '31.8%', backgroundColor: '#FFFFFF', borderRadius: 10, padding: 6, marginBottom: 9,
+    borderWidth: 1, borderColor: '#E9E2F1', elevation: 1,
   },
   productPriceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 3 },
   productCartIconButton: { width: 31, height: 31, borderRadius: 16, backgroundColor: '#5B13B8', alignItems: 'center', justifyContent: 'center', marginLeft: 3 },
@@ -4558,7 +4558,7 @@ const styles = StyleSheet.create({
   productImage: {
     width: '100%',
     height: 112,
-    borderRadius: 9,
+    borderRadius: 7,
     backgroundColor: '#F3EDF8',
   },
   imagePlaceholder: {
