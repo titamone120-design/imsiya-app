@@ -149,7 +149,7 @@ const getSubcategoryImage = (name: string) => {
     'automotive': 'photo-1492144534655-ae79c964c9d7',
   };
   if (value === 'furniture') {
-    return 'https://www.landlordfurniturepackages.co.uk/upload/6537_furniture_Signature%20Belgravia%20Package.jpg';
+    return 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=640&q=82';
   }
   const mainCategoryPhotoUrls: Record<string, string> = {
     'shoes & bags': 'https://crescentmall.az/resized/fit1914x1736/center/pages/184/abc01235.jpg',
