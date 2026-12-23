@@ -4119,7 +4119,7 @@ function AppContent() {
                 <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
                 <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
                 <View style={styles.categoryChoices}>
-                  {(productCategory === 'Fashion & Clothing' ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : ['EU 36', 'EU 37', 'EU 38', 'EU 39', 'EU 40', 'EU 41', 'EU 42', 'EU 43', 'EU 44', 'EU 45', 'EU 46']).map(size => (
+                  {(productCategory === 'Fashion & Clothing' ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : Array.from({ length: 35 }, (_, index) => `EU ${index + 16}`)).map(size => (
                     <TouchableOpacity key={size} style={[styles.categoryButton, productSizeOptions.includes(size) && styles.categorySelected]} onPress={() => setProductSizeOptions(current => current.includes(size) ? current.filter(item => item !== size) : [...current, size])}>
                       <Text style={[styles.categoryText, productSizeOptions.includes(size) && styles.categorySelectedText]}>{size}</Text>
                     </TouchableOpacity>
