@@ -4161,7 +4161,7 @@ function AppContent() {
             <Text style={styles.myShopHint}>{tr("Dooro Fit si sawirka oo dhan u muuqdo, ama Crop si aad geesaha u jiiddo una hagaajiso 4:3. Waxaad ku dari kartaa 1 ilaa 5 sawir; JPG, PNG ama WEBP, ugu badnaan 5 MB midkiiba.", "Choose Fit to show the whole photo, or Crop to drag the edges and adjust it to 4:3. Add 1 to 5 photos; JPG, PNG or WEBP, up to 5 MB each.")}</Text>
             <Text style={styles.label}>{tr("Qaybta alaabta", "Product Category")}</Text>
             <View style={styles.categoryChoices}>
-              {categoryRows.filter(item => !categoryRows.some(child => child.parent_id === item.id) || isShoesCategoryRow(item)).map(item => item.name).map(item => (
+              {categoryRows.filter(item => !categoryRows.some(child => child.parent_id === item.id) || isShoesCategoryRow(item) || item.name.trim().toLocaleLowerCase() === 'fashion & clothing').map(item => item.name).map(item => (
                 <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => { const isShoes = isShoesProductCategory(item); setProductCategory(item); setProductCategoryIsShoes(isShoes); setProductSizeOptions(current => isShoes ? current.filter(size => SHOE_SIZES.includes(size)) : current.filter(size => ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size))); }}>
                   <Text style={[styles.categoryText, productCategory === item && styles.categorySelectedText]}>{translateMarketplaceCategory(item, language)}</Text>
                 </TouchableOpacity>
