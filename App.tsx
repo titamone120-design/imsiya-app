@@ -822,6 +822,16 @@ function AppContent() {
   const [adminAdPaymentRequests, setAdminAdPaymentRequests] = useState<any[]>([]);
 
   const [categoryRows, setCategoryRows] = useState<Category[]>([]);
+  const isShoesProductCategory = (name: string) => {
+    let current = categoryRows.find(row => row.name.trim().toLocaleLowerCase() === String(name || '').trim().toLocaleLowerCase());
+    if (!current) return isShoesCategoryName(name);
+    while (current) {
+      if (isShoesCategoryName(current.name)) return true;
+      const parentId = current.parent_id;
+      current = parentId ? categoryRows.find(row => row.id === parentId) : undefined;
+    }
+    return isShoesCategoryName(name);
+  };
 
   // Keep each signed-in customer's cart and favorites on this device.
   // User-scoped keys prevent data from one account appearing in another account.
@@ -4146,7 +4156,7 @@ function AppContent() {
                 </TouchableOpacity>
               ))}
             </View>
-            {(productCategory === 'Fashion & Clothing' || isShoesCategoryName(productCategory)) && (
+            {(productCategory === 'Fashion & Clothing' || isShoesProductCategory(productCategory)) && (
               <View style={{ marginTop: 12, marginBottom: 14 }}>
                 <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
                 <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
