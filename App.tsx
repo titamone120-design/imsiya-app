@@ -838,8 +838,9 @@ function AppContent() {
   };
   const isShoesProductCategory = (name: string) => {
     const normalizedName = String(name || '').trim().toLocaleLowerCase();
+    if (normalizedName === 'shoes & bags' || normalizedName === 'shoes and bags') return true;
     const selected = categoryRows.find(row => row.name.trim().toLocaleLowerCase() === normalizedName);
-    return selected ? isShoesCategoryRow(selected) : isShoesCategoryName(name);
+    return (selected ? isShoesCategoryRow(selected) : false) || isShoesCategoryName(name);
   };
 
   // Keep each signed-in customer's cart and favorites on this device.
@@ -1461,7 +1462,7 @@ function AppContent() {
     setProductImages(product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []));
     setProductImageMimeTypes([]);
     setProductCategory(product.category);
-    setProductCategoryIsShoes(isShoesCategoryName(product.category));
+    setProductCategoryIsShoes(isShoesProductCategory(product.category));
     setProductSizeOptions(product.size_options || []);
   };
 
