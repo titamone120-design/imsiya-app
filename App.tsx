@@ -1543,7 +1543,7 @@ function AppContent() {
       const friendlyMessage =
         rawMessage.includes('Lacagta la codsaday way ka badan tahay hadhaaga la heli karo') ||
         rawMessage.includes('Hadhaaga wallet-ka kuma filna')
-          ? tr('Hadhaagaagu kuguma filna. Fadlan geli lacag ka yar hadhaaga la heli karo.', 'Your available balance is not enough. Please enter a smaller amount.')
+          ? tr('Hadhaagaagu kuguma filna. Fadlan geli lacag ka yar hadhaaga la heli karo.', 'Your available balance is below KSh 30. You need at least KSh 30 available to request a withdrawal.')
           : rawMessage.includes('Lacagta ugu yar')
             ? tr('Lacagta ugu yar ee la bixin karo waa KSh 30.', 'The minimum payout is KSh 30.')
             : rawMessage.includes('Geli lambar M-Pesa Kenya oo sax ah')
