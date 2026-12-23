@@ -95,6 +95,9 @@ type Category = {
   parent_id?: string | null;
 };
 
+const SHOE_SIZES = Array.from({ length: 35 }, (_, index) => `EU${index + 16}`);
+const isShoesCategoryName = (name: string) => /shoe|footwear|kabo|viatu|الأحذية|أحذيه/i.test(String(name || ''));
+
 const categories = [
   'Dhammaan',
   'All Sweets',
@@ -4114,12 +4117,12 @@ function AppContent() {
                 </TouchableOpacity>
               ))}
             </View>
-            {(productCategory === 'Fashion & Clothing' || productCategory === 'Shoes & Bags') && (
+            {(productCategory === 'Fashion & Clothing' || isShoesCategoryName(productCategory)) && (
               <View style={{ marginTop: 12, marginBottom: 14 }}>
                 <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
                 <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
                 <View style={styles.categoryChoices}>
-                  {(productCategory === 'Fashion & Clothing' ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : Array.from({ length: 35 }, (_, index) => `EU ${index + 16}`)).map(size => (
+                  {(productCategory === 'Fashion & Clothing' ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : SHOE_SIZES).map(size => (
                     <TouchableOpacity key={size} style={[styles.categoryButton, productSizeOptions.includes(size) && styles.categorySelected]} onPress={() => setProductSizeOptions(current => current.includes(size) ? current.filter(item => item !== size) : [...current, size])}>
                       <Text style={[styles.categoryText, productSizeOptions.includes(size) && styles.categorySelectedText]}>{size}</Text>
                     </TouchableOpacity>
