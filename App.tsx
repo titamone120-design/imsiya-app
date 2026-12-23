@@ -96,7 +96,8 @@ type Category = {
 };
 
 const SHOE_SIZES = Array.from({ length: 35 }, (_, index) => `EU${index + 16}`);
-const isShoesCategoryName = (name: string) => /shoe|footwear|kabo|viatu|الأحذية|أحذيه/i.test(String(name || ''));
+const SHOES_CATEGORY_ID = 'f0a0f32f-817b-4a2d-937a-f039dcef4efa';
+const isShoesCategoryName = (name: string) => /shoe|footwear|sneaker|trainer|boot|sandal|bag|kabo|viatu|الأحذية|أحذيه|حقائب/i.test(String(name || ''));
 
 const categories = [
   'Dhammaan',
@@ -823,10 +824,11 @@ function AppContent() {
 
   const [categoryRows, setCategoryRows] = useState<Category[]>([]);
   const isShoesProductCategory = (name: string) => {
-    let current = categoryRows.find(row => row.name.trim().toLocaleLowerCase() === String(name || '').trim().toLocaleLowerCase());
+    const normalizedName = String(name || '').trim().toLocaleLowerCase();
+    let current = categoryRows.find(row => row.name.trim().toLocaleLowerCase() === normalizedName);
     if (!current) return isShoesCategoryName(name);
     while (current) {
-      if (isShoesCategoryName(current.name)) return true;
+      if (current.id === SHOES_CATEGORY_ID || isShoesCategoryName(current.name)) return true;
       const parentId = current.parent_id;
       current = parentId ? categoryRows.find(row => row.id === parentId) : undefined;
     }
