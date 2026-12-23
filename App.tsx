@@ -4156,7 +4156,7 @@ function AppContent() {
                 </TouchableOpacity>
               ))}
             </View>
-            {(productCategory === 'Fashion & Clothing' || isShoesProductCategory(productCategory)) && (
+            {(productCategory === 'Fashion & Clothing' || productCategory === 'Shoes & Bags' || isShoesProductCategory(productCategory)) && (
               <View style={{ marginTop: 12, marginBottom: 14 }}>
                 <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
                 <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
