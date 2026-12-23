@@ -677,7 +677,7 @@ function AppContent() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
-  const [screen, setScreen] = useState<'home' | 'subcategories' | 'category-products' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
+  const [screen, setScreen] = useState<'home' | 'product-search' | 'subcategories' | 'category-products' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
   const [marketType, setMarketType] = useState<'cargo'|'job'>('cargo');
   const [marketRows, setMarketRows] = useState<any[]>([]);
   const [marketForm, setMarketForm] = useState(false);
@@ -2203,8 +2203,10 @@ function AppContent() {
     const matchesCategory =
       category === 'Dhammaan' || canonicalCategory(product.category) === canonicalCategory(category);
 
-    const matchesSearch =
-      product.name.toLowerCase().includes(search.toLowerCase());
+    const searchTerm = search.trim().toLocaleLowerCase();
+    const matchesSearch = !searchTerm ||
+      product.name.toLocaleLowerCase().includes(searchTerm) ||
+      (product.shop_name || '').toLocaleLowerCase().includes(searchTerm);
 
     return matchesCategory && matchesSearch;
   });
@@ -2666,6 +2668,7 @@ function AppContent() {
             placeholder={deliveryTr('Raadi badeecooyin, magacyo summadeed iyo dukaamo...', 'Search products, brands and shops...', 'Tafuta bidhaa, chapa na maduka...', 'ابحث عن المنتجات والعلامات التجارية والمتاجر...')}
             placeholderTextColor="#77717F"
             value={search}
+            onFocus={() => { setCategory('Dhammaan'); setScreen('product-search'); if (products.length === 0 && !productsLoading) void loadProducts(true, 'Dhammaan'); }}
             onChangeText={setSearch}
           />
           <TouchableOpacity style={styles.searchFilter} onPress={() => { loadProducts(); loadCategories(); }} accessibilityLabel="Search filters">
@@ -2833,6 +2836,32 @@ function AppContent() {
       </View>
     );
   };
+
+  const renderProductSearch = () => (
+    <View style={{ paddingBottom: 24 }}>
+      <TouchableOpacity onPress={() => { setSearch(''); setScreen('home'); }} style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#F1EAF8', marginBottom: 12 }}>
+        <Text style={{ color: '#5A3788', fontWeight: '900' }}>← {tr('Ku noqo Hoyga', 'Back to Home')}</Text>
+      </TouchableOpacity>
+      <View style={styles.homeSearchPill}>
+        <Text style={styles.searchGlyph}>⌕</Text>
+        <TextInput
+          style={[styles.searchInput, styles.homeSearchInput]}
+          placeholder={deliveryTr('Raadi badeecooyin ama magac dukaan...', 'Search products or shop names...', 'Tafuta bidhaa au majina ya maduka...', 'ابحث عن المنتجات أو أسماء المتاجر...')}
+          placeholderTextColor="#77717F"
+          value={search}
+          onChangeText={setSearch}
+          autoFocus
+          returnKeyType="search"
+        />
+        {search.length > 0 ? <TouchableOpacity onPress={() => setSearch('')} style={{ paddingHorizontal: 10 }}><Text style={{ color: '#6B4AA0', fontWeight: '800' }}>×</Text></TouchableOpacity> : null}
+      </View>
+      <Text style={[styles.sectionTitle, { marginTop: 18, marginBottom: 12 }]}>
+        {search.trim() ? tr('Natiijooyinka raadinta', 'Search results') : tr('Badeecooyin laga heli karo dukaamada', 'Products available in shops')}
+      </Text>
+      {productsLoading ? <ActivityIndicator size="large" color="#6B4AA0" /> : productError ? <Text style={styles.errorText}>{productError}</Text> : filteredProducts.length === 0 ? <Text style={styles.emptyText}>{search.trim() ? tr('Wax natiijo ah lama helin.', 'No matching products found.') : tr('Weli badeecooyin lama helin.', 'No products available yet.')}</Text> : <View style={styles.productGrid}>{filteredProducts.map(product => renderProduct(product, true))}</View>}
+      {productsHasMore && !productsLoading && filteredProducts.length > 0 ? <TouchableOpacity style={[styles.secondaryButton, { marginTop: 12 }]} onPress={() => loadProducts(false)} disabled={productsLoadingMore}>{productsLoadingMore ? <ActivityIndicator size="small" color="#4D376B" /> : <Text style={styles.secondaryButtonText}>{tr('Soo rar badeecooyin dheeraad ah', 'Load more products')}</Text>}</TouchableOpacity> : null}
+    </View>
+  );
 
   const renderCategoryProducts = () => (
     <View style={{ paddingBottom: 24 }}>
@@ -4210,6 +4239,7 @@ function AppContent() {
         keyboardShouldPersistTaps="handled"
       >
         {screen === 'home' && renderHome()}
+        {screen === 'product-search' && renderProductSearch()}
         {screen === 'subcategories' && renderSubcategories()}
         {screen === 'category-products' && renderCategoryProducts()}
         {screen === 'cargo' && renderMarketplace('cargo')}
