@@ -2740,29 +2740,27 @@ function AppContent() {
       </View>
       <View style={styles.homeCategoryGridTight}>
           {[
-            'Fashion & Clothing',
-            'Phones & Electronics',
-            'Shoes & Bags',
-            'Home & Kitchen',
-            'Furniture',
-            'Beauty & Personal Care',
-            'Food & Groceries',
-            'Baby & Kids',
-            'Sports & Outdoors',
-            'Automotive',
-            'Books & Stationery',
-            'Tools & Hardware',
-            'Garden & Outdoor',
-            'All Sweets',
-            'Other Products',
+            { name: 'Fashion & Clothing', icon: '👗' },
+            { name: 'Phones & Electronics', icon: '📱' },
+            { name: 'Shoes & Bags', icon: '👟' },
+            { name: 'Home & Kitchen', icon: '🏠' },
+            { name: 'Beauty & Personal Care', icon: '🧴' },
+            { name: 'Food & Groceries', icon: '🛒' },
+            { name: 'Baby & Kids', icon: '🧸' },
+            { name: 'Sports & Outdoors', icon: '⚽' },
+            { name: 'Automotive', icon: '🚗' },
+            { name: 'Books & Stationery', icon: '📚' },
+            { name: 'Tools & Hardware', icon: '🛠️' },
+            { name: 'Garden & Outdoor', icon: '🌱' },
+            { name: 'All Sweets', icon: '🍬' },
           ].map(item => (
-            <TouchableOpacity key={item} style={[styles.homeCategoryCard, styles.homeCategoryCardCompact]} onPress={() => {
-              const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item));
-              if (hasChildren) { setCategoryParentOpen(item); setScreen('subcategories'); return; }
-              setCategory(item); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item); setScreen('category-products');
+            <TouchableOpacity key={item.name} style={styles.homeCategoryCard} onPress={() => {
+              const hasChildren = categoryRows.some(row => row.parent_id && categoryRows.some(parent => parent.id === row.parent_id && parent.name === item.name));
+              if (hasChildren) { setCategoryParentOpen(item.name); setScreen('subcategories'); return; }
+              setCategory(item.name); setCategoryParentOpen(null); setSearch(''); void loadProducts(true, item.name); setScreen('category-products');
             }}>
-              <Image source={{ uri: getSubcategoryImage(item) }} style={styles.homeCategoryImageSmall} resizeMode="cover" />
-              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item, language)}</Text>
+              <Text style={styles.homeCategoryIcon}>{item.icon}</Text>
+              <Text style={styles.homeCategoryName}>{translateMarketplaceCategory(item.name, language)}</Text>
             </TouchableOpacity>
           ))}
       </View>
@@ -4899,12 +4897,12 @@ const styles = StyleSheet.create({
   promoOrb: { position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: '#FFA000', right: -70, top: -105, opacity: 1 },
   seeAllText: { color: '#6B4AA0', fontSize: 12, fontWeight: '900' },
   homeCategoryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 18, rowGap: 9, columnGap: 0 },
-  homeCategoryGridTight: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 18, rowGap: 7, columnGap: 0 },
-  homeCategoryCard: { width: '23.5%', minHeight: 94, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1E5F5', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, elevation: 1 },
+  homeCategoryGridTight: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 18, rowGap: 9, columnGap: 0 },
+  homeCategoryCard: { width: '23.5%', minHeight: 94, borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1E5F5', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, elevation: 1 },
   homeCategoryCardCompact: { width: '31.8%', minHeight: 92, borderRadius: 6, paddingHorizontal: 3, paddingVertical: 4 },
   homeCategoryImageSmall: { width: 54, height: 54, borderRadius: 4, marginBottom: 3, backgroundColor: '#F3EDF8' },
   homeCategoryActive: { borderColor: '#6B4AA0', backgroundColor: '#F1EAF8' },
-  homeCategoryIcon: { fontSize: 25, marginBottom: 3 },
+  homeCategoryIcon: { fontSize: 32, marginBottom: 4 },
   homeCategoryAllIcon: { color: '#79009B', fontSize: 37, fontWeight: '800' },
   homeCategoryName: { color: '#30283A', fontSize: 10, fontWeight: '800', textAlign: 'center', lineHeight: 12 },
   homeCategoryNameActive: { color: '#6B4AA0' },
