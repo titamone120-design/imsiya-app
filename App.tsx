@@ -4162,7 +4162,7 @@ function AppContent() {
             <Text style={styles.label}>{tr("Qaybta alaabta", "Product Category")}</Text>
             <View style={styles.categoryChoices}>
               {categoryRows.filter(item => !categoryRows.some(child => child.parent_id === item.id) || isShoesCategoryRow(item)).map(item => item.name).map(item => (
-                <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => { const selected = categoryRows.find(row => row.name === item); const isShoes = selected ? isShoesCategoryRow(selected) : isShoesCategoryName(item); setProductCategory(item); setProductCategoryIsShoes(isShoes); setProductSizeOptions(current => isShoes ? current.filter(size => SHOE_SIZES.includes(size)) : current.filter(size => ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size))); }}>
+                <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => { const isShoes = isShoesProductCategory(item); setProductCategory(item); setProductCategoryIsShoes(isShoes); setProductSizeOptions(current => isShoes ? current.filter(size => SHOE_SIZES.includes(size)) : current.filter(size => ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size))); }}>
                   <Text style={[styles.categoryText, productCategory === item && styles.categorySelectedText]}>{translateMarketplaceCategory(item, language)}</Text>
                 </TouchableOpacity>
               ))}
