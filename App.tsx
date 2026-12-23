@@ -4176,7 +4176,7 @@ function AppContent() {
             {productImages.length > 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 }}>{productImages.map((uri, index) => <View key={'selected-product-image-' + index} style={{ position: 'relative' }}><Image source={{ uri }} style={{ width: 88, height: 88, borderRadius: 10 }} resizeMode="cover" /><TouchableOpacity onPress={() => { setProductImages(current => current.filter((_, i) => i !== index)); setProductImageMimeTypes(current => current.filter((_, i) => i !== index)); }} style={{ position: 'absolute', top: 3, right: 3, backgroundColor: '#8B1E2D', borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700' }}>×</Text></TouchableOpacity>{index === 0 ? <Text style={{ fontSize: 10, color: '#4D376B', fontWeight: '700', textAlign: 'center' }}>{tr("Sawirka koowaad", "Main photo")}</Text> : null}</View>)}</View> : null}
             <Text style={styles.myShopHint}>{tr("Dooro Fit si sawirka oo dhan u muuqdo, ama Crop si aad geesaha u jiiddo una hagaajiso 4:3. Waxaad ku dari kartaa 1 ilaa 5 sawir; JPG, PNG ama WEBP, ugu badnaan 5 MB midkiiba.", "Choose Fit to show the whole photo, or Crop to drag the edges and adjust it to 4:3. Add 1 to 5 photos; JPG, PNG or WEBP, up to 5 MB each.")}</Text>
             <Text style={styles.label}>{tr("Qaybta alaabta", "Product Category")}</Text>
-            <View style={{ gap: 9, marginTop: 4 }}>
+            <View style={{ gap: 5, marginTop: 3 }}>
               {categoryRows.filter(item => !item.parent_id).sort((a, b) => {
                 const priority = ['fashion & clothing', 'shoes & bags', 'home & kitchen', 'phones & electronics', 'beauty & personal care', 'baby & kids', 'sports & outdoors', 'food & groceries', 'all sweets', 'automotive', 'books & stationery', 'tools & hardware', 'garden & outdoor', 'other products'];
                 const ai = priority.indexOf(a.name.trim().toLocaleLowerCase());
@@ -4187,18 +4187,18 @@ function AppContent() {
                 const shoes = isShoesCategoryRow(parent);
                 const selected = productCategory === parent.name;
                 return (
-                  <View key={parent.id} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: selected ? '#F5EFFB' : '#FFFFFF' }}>
+                  <View key={parent.id} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7, backgroundColor: selected ? '#F5EFFB' : '#FFFFFF' }}>
                     <TouchableOpacity onPress={() => {
                       setProductCategory(parent.name);
                       setProductCategoryIsShoes(shoes);
                       setProductSizeOptions(current => current.filter(size => shoes ? SHOE_SIZES.includes(size) : ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size)));
-                    }} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: descendants.length ? 7 : 0 }}>
+                    }} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: descendants.length ? 4 : 0 }}>
                       <Text style={{ fontSize: 19, marginRight: 9 }}>{/fashion|clothing/i.test(parent.name) ? '👕' : /shoe|bag/i.test(parent.name) ? '👟' : /home|kitchen/i.test(parent.name) ? '🏠' : /electronics|phone/i.test(parent.name) ? '📱' : /beauty|personal/i.test(parent.name) ? '💄' : /baby|kids/i.test(parent.name) ? '🧸' : /sport/i.test(parent.name) ? '⚽' : /sweet|food|grocer/i.test(parent.name) ? '🍰' : /automotive/i.test(parent.name) ? '🚗' : /book|stationery/i.test(parent.name) ? '📚' : /tool|hardware/i.test(parent.name) ? '🛠️' : /garden/i.test(parent.name) ? '🌿' : '⭐'}</Text>
                       <Text style={{ flex: 1, color: '#302044', fontWeight: '900', fontSize: 14 }}>{translateMarketplaceCategory(parent.name, language)}</Text>
                       {selected ? <Text style={{ color: '#6B4AA0', fontWeight: '900' }}>✓</Text> : null}
                     </TouchableOpacity>
                     {descendants.length > 0 && (
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingLeft: 28 }}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingLeft: 26 }}>
                         {descendants.map(child => {
                           const childIsShoes = isShoesCategoryRow(child);
                           return (
@@ -4206,7 +4206,7 @@ function AppContent() {
                               setProductCategory(child.name);
                               setProductCategoryIsShoes(childIsShoes);
                               setProductSizeOptions(current => current.filter(size => childIsShoes ? SHOE_SIZES.includes(size) : ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size)));
-                            }} style={[styles.categoryButton, productCategory === child.name && styles.categorySelected]}>
+                            }} style={[styles.categoryButton, styles.categoryCompactButton, productCategory === child.name && styles.categorySelected]}>
                               <Text style={[styles.categoryText, productCategory === child.name && styles.categorySelectedText]}>{translateMarketplaceCategory(child.name, language)}</Text>
                             </TouchableOpacity>
                           );
@@ -4577,6 +4577,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginRight: 8,
     marginBottom: 8,
+  },
+  categoryCompactButton: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 14,
+    marginRight: 0,
+    marginBottom: 0,
   },
   categorySelected: {
     backgroundColor: '#6B4AA0',
