@@ -783,6 +783,7 @@ function AppContent() {
   const productImagePickerLock = useRef(false);
   const [productImagePicking, setProductImagePicking] = useState(false);
   const [productCategory, setProductCategory] = useState('Fashion & Clothing');
+  const [productCategoryIsShoes, setProductCategoryIsShoes] = useState(false);
   const [productSizeOptions, setProductSizeOptions] = useState<string[]>([]);
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -1454,6 +1455,7 @@ function AppContent() {
     setProductImages(product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []));
     setProductImageMimeTypes([]);
     setProductCategory(product.category);
+    setProductCategoryIsShoes(isShoesCategoryName(product.category));
     setProductSizeOptions(product.size_options || []);
   };
 
@@ -4132,7 +4134,7 @@ function AppContent() {
                 <Text style={styles.myShopHint}>{tr("Geli faahfaahinta alaabtaada.", "Enter the details of your product.")}</Text>
               </View>
             </View>
-            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductOriginalPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); setProductSizeOptions([]); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
+            {editingProductId && <TouchableOpacity style={styles.myShopCancelEdit} onPress={() => { setEditingProductId(null); setProductName(''); setProductDescription(''); setProductPrice(''); setProductOriginalPrice(''); setProductStock('10'); setProductImages([]); setProductImageMimeTypes([]); setProductCategory('Fashion & Clothing'); setProductCategoryIsShoes(false); setProductSizeOptions([]); }}><Text style={styles.refreshText}>{tr("Jooji tafatirka", "Cancel Editing")}</Text></TouchableOpacity>}
             <Text style={styles.label}>{tr("Magaca alaabta", "Product Name")}</Text>
             <TextInput style={styles.input} placeholder={deliveryTr('Magaca badeecadda', 'Product name', 'Jina la bidhaa', 'اسم المنتج')} value={productName} onChangeText={setProductName} />
             <Text style={styles.label}>{tr("Sharaxaadda", "Description")}</Text>
@@ -4153,12 +4155,12 @@ function AppContent() {
             <Text style={styles.label}>{tr("Qaybta alaabta", "Product Category")}</Text>
             <View style={styles.categoryChoices}>
               {categoryRows.filter(item => !categoryRows.some(child => child.parent_id === item.id) || isShoesCategoryName(item.name)).map(item => item.name).map(item => (
-                <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => setProductCategory(item)}>
+                <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => { setProductCategory(item); setProductCategoryIsShoes(isShoesCategoryName(item) || categoryRows.some(row => row.name === item && row.parent_id === SHOES_CATEGORY_ID)); }}>
                   <Text style={[styles.categoryText, productCategory === item && styles.categorySelectedText]}>{translateMarketplaceCategory(item, language)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            {(productCategory === 'Fashion & Clothing' || productCategory === 'Shoes & Bags' || isShoesProductCategory(productCategory)) && (
+            {(productCategory === 'Fashion & Clothing' || productCategoryIsShoes || productCategory === 'Shoes & Bags' || isShoesProductCategory(productCategory)) && (
               <View style={{ marginTop: 12, marginBottom: 14 }}>
                 <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
                 <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
