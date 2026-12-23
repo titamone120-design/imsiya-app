@@ -784,6 +784,7 @@ function AppContent() {
   const [productImagePicking, setProductImagePicking] = useState(false);
   const [productCategory, setProductCategory] = useState('Fashion & Clothing');
   const [productCategoryIsShoes, setProductCategoryIsShoes] = useState(false);
+  const [expandedProductCategoryId, setExpandedProductCategoryId] = useState<string | null>(null);
   const [productSizeOptions, setProductSizeOptions] = useState<string[]>([]);
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -841,6 +842,22 @@ function AppContent() {
     if (normalizedName === 'shoes & bags' || normalizedName === 'shoes and bags') return true;
     const selected = categoryRows.find(row => row.name.trim().toLocaleLowerCase() === normalizedName);
     return (selected ? isShoesCategoryRow(selected) : false) || isShoesCategoryName(name);
+  };
+  const isClothingProductCategory = (name: string) => {
+    const normalizedName = String(name || '').trim().toLocaleLowerCase();
+    let current = categoryRows.find(row => row.name.trim().toLocaleLowerCase() === normalizedName);
+    const visited = new Set<string>();
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id);
+      if (current.name.trim().toLocaleLowerCase() === 'fashion & clothing') return true;
+      current = current.parent_id ? categoryRows.find(row => row.id === current?.parent_id) : undefined;
+    }
+    return normalizedName === 'fashion & clothing';
+  };
+  const getProductCategoryDescendants = (parentId: string, visited = new Set<string>()): Category[] => {
+    if (visited.has(parentId)) return [];
+    visited.add(parentId);
+    return categoryRows.filter(row => row.parent_id === parentId).flatMap(row => [row, ...getProductCategoryDescendants(row.id, visited)]);
   };
 
   // Keep each signed-in customer's cart and favorites on this device.
@@ -4160,19 +4177,47 @@ function AppContent() {
             {productImages.length > 0 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 }}>{productImages.map((uri, index) => <View key={'selected-product-image-' + index} style={{ position: 'relative' }}><Image source={{ uri }} style={{ width: 88, height: 88, borderRadius: 10 }} resizeMode="cover" /><TouchableOpacity onPress={() => { setProductImages(current => current.filter((_, i) => i !== index)); setProductImageMimeTypes(current => current.filter((_, i) => i !== index)); }} style={{ position: 'absolute', top: 3, right: 3, backgroundColor: '#8B1E2D', borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700' }}>×</Text></TouchableOpacity>{index === 0 ? <Text style={{ fontSize: 10, color: '#4D376B', fontWeight: '700', textAlign: 'center' }}>{tr("Sawirka koowaad", "Main photo")}</Text> : null}</View>)}</View> : null}
             <Text style={styles.myShopHint}>{tr("Dooro Fit si sawirka oo dhan u muuqdo, ama Crop si aad geesaha u jiiddo una hagaajiso 4:3. Waxaad ku dari kartaa 1 ilaa 5 sawir; JPG, PNG ama WEBP, ugu badnaan 5 MB midkiiba.", "Choose Fit to show the whole photo, or Crop to drag the edges and adjust it to 4:3. Add 1 to 5 photos; JPG, PNG or WEBP, up to 5 MB each.")}</Text>
             <Text style={styles.label}>{tr("Qaybta alaabta", "Product Category")}</Text>
-            <View style={styles.categoryChoices}>
-              {categoryRows.filter(item => !categoryRows.some(child => child.parent_id === item.id) || isShoesCategoryRow(item) || item.name.trim().toLocaleLowerCase() === 'fashion & clothing').map(item => item.name).map(item => (
-                <TouchableOpacity key={item} style={[styles.categoryButton, productCategory === item && styles.categorySelected]} onPress={() => { const isShoes = isShoesProductCategory(item); setProductCategory(item); setProductCategoryIsShoes(isShoes); setProductSizeOptions(current => isShoes ? current.filter(size => SHOE_SIZES.includes(size)) : current.filter(size => ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size))); }}>
-                  <Text style={[styles.categoryText, productCategory === item && styles.categorySelectedText]}>{translateMarketplaceCategory(item, language)}</Text>
-                </TouchableOpacity>
-              ))}
+            <View style={{ gap: 10, marginTop: 4 }}>
+              {categoryRows.filter(item => !item.parent_id).map(parent => {
+                const descendants = getProductCategoryDescendants(parent.id);
+                const hasChildren = descendants.length > 0;
+                const expanded = expandedProductCategoryId === parent.id;
+                return (
+                  <View key={parent.id} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF' }}>
+                    <TouchableOpacity onPress={() => {
+                      if (hasChildren) setExpandedProductCategoryId(expanded ? null : parent.id);
+                      else {
+                        const shoes = isShoesProductCategory(parent.name);
+                        setProductCategory(parent.name);
+                        setProductCategoryIsShoes(shoes);
+                        setProductSizeOptions(current => current.filter(size => shoes ? SHOE_SIZES.includes(size) : ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size)));
+                      }
+                    }} style={{ paddingHorizontal: 14, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: expanded ? '#F5EFFB' : '#FFFFFF' }}>
+                      <Text style={{ color: '#3D2D52', fontWeight: '800', fontSize: 14 }}>{translateMarketplaceCategory(parent.name, language)}</Text>
+                      <Text style={{ color: '#6B4AA0', fontWeight: '800' }}>{hasChildren ? (expanded ? '−' : '+') : (productCategory === parent.name ? '✓' : '›')}</Text>
+                    </TouchableOpacity>
+                    {expanded && hasChildren && <View style={{ padding: 10, paddingTop: 2, flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+                      {descendants.map(child => {
+                        const shoes = isShoesCategoryRow(child);
+                        return <TouchableOpacity key={child.id} onPress={() => {
+                          setProductCategory(child.name);
+                          setProductCategoryIsShoes(shoes);
+                          setProductSizeOptions(current => current.filter(size => shoes ? SHOE_SIZES.includes(size) : ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'].includes(size)));
+                        }} style={[styles.categoryButton, productCategory === child.name && styles.categorySelected]}>
+                          <Text style={[styles.categoryText, productCategory === child.name && styles.categorySelectedText]}>{translateMarketplaceCategory(child.name, language)}</Text>
+                        </TouchableOpacity>;
+                      })}
+                    </View>}
+                  </View>
+                );
+              })}
             </View>
-            {(productCategory.trim().toLocaleLowerCase() === 'fashion & clothing' || productCategoryIsShoes || isShoesProductCategory(productCategory)) && (
+            {(isClothingProductCategory(productCategory) || productCategoryIsShoes || isShoesProductCategory(productCategory)) && (
               <View style={{ marginTop: 12, marginBottom: 14 }}>
                 <Text style={styles.label}>{deliveryTr('Cabbirka alaabta', 'Product sizes', 'Ukubwa wa bidhaa', 'مقاسات المنتج')}</Text>
                 <Text style={styles.myShopHint}>{deliveryTr('Dooro cabbirrada ay alaabtu leedahay.', 'Select the available sizes for this product.', 'Chagua ukubwa unaopatikana wa bidhaa hii.', 'اختر المقاسات المتاحة لهذا المنتج.')}</Text>
                 <View style={styles.categoryChoices}>
-                  {((productCategory.trim().toLocaleLowerCase() === 'fashion & clothing' && !productCategoryIsShoes && !isShoesProductCategory(productCategory)) ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : SHOE_SIZES).map(size => (
+                  {((isClothingProductCategory(productCategory) && !productCategoryIsShoes && !isShoesProductCategory(productCategory)) ? ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] : SHOE_SIZES).map(size => (
                     <TouchableOpacity key={size} style={[styles.categoryButton, productSizeOptions.includes(size) && styles.categorySelected]} onPress={() => setProductSizeOptions(current => current.includes(size) ? current.filter(item => item !== size) : [...current, size])}>
                       <Text style={[styles.categoryText, productSizeOptions.includes(size) && styles.categorySelectedText]}>{size}</Text>
                     </TouchableOpacity>
