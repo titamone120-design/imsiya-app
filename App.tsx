@@ -3065,7 +3065,7 @@ function AppContent() {
         <Text style={styles.walletMuted}>{tr("Maamulka IMSIYA ayaa hubinaya codsigaaga ka hor inta aan lacagta M-Pesa laguugu dirin.", "IMSIYA reviews your request before the money is sent to M-Pesa.")}</Text>
         <Text style={styles.walletFieldLabel}>{tr("Lacagta (KSh)", "Amount (KSh)")}</Text>
         <Text style={styles.walletMuted}>{tr("Ugu yaraan KSh 30. Lacagta codsiyada sugaya horay ayaa looga jaray Available Balance-ka.", "Minimum KSh 30. Pending requests are already deducted from your available balance.")}</Text>
-        <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} value={payoutAmount} onChangeText={setPayoutAmount} />
+        <TextInput style={[styles.input, styles.walletInput]} keyboardType="decimal-pad" placeholder={tr("Tusaale: 1,000", "Example: 1,000")} placeholderTextColor="#17121D" value={payoutAmount} onChangeText={setPayoutAmount} />
         <Text style={styles.walletFieldLabel}>{tr("Habka lacag-bixinta", "Payout method")}</Text>
         <View style={styles.walletMethodSelected}>
           <View style={styles.walletMethodIcon}><Text style={styles.walletMethodIconText}>P</Text></View>
