@@ -1968,6 +1968,7 @@ function AppContent() {
   const addToCart = (product: Product, variant?: ProductVariant) => {
     if ((product.product_variants?.length || 0) > 0 && !variant) {
       setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
       setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
       setSelectedShopContact(null);
       setScreen('product');
@@ -2286,6 +2287,7 @@ function AppContent() {
         activeOpacity={0.82}
         onPress={() => {
           setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
           setSelectedShopContact(null);
           setScreen('product');
           void loadShopContactForProduct(product);
@@ -2310,7 +2312,8 @@ function AppContent() {
 
       <TouchableOpacity style={[styles.favoriteToggle, featured && styles.featuredFavoriteToggle]} onPress={() => toggleFavorite(product.id)}><Text style={[styles.favoriteToggleText, featured && styles.featuredFavoriteToggleText]}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       {!featured && <Text style={styles.productCategory}>{translateMarketplaceCategory(product.category, language)}</Text>}
-      {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
+      {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || ''); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>}
       <View style={[styles.productPriceRow, featured && styles.featuredProductPriceRow]}>
@@ -2788,6 +2791,7 @@ function AppContent() {
             activeOpacity={0.92}
             onPress={() => {
               setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
               setSelectedShopContact(null);
               setScreen('product');
               void loadShopContactForProduct(product);
@@ -3610,7 +3614,7 @@ function AppContent() {
         {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <TouchableOpacity key={selectedProduct.id + '-image-' + index} activeOpacity={0.9} onPress={() => { setProductImageViewerIndex(index); setProductImageViewerOpen(true); }} accessibilityRole="button" accessibilityLabel={tr('Sawirka weyn ku fur', 'Open image full screen')}><Image source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10, backgroundColor: '#F7F4FA' }} resizeMode="contain" /></TouchableOpacity>)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🛍️</Text></View>}
         <Text style={styles.sectionTitle}>{selectedProduct.name}</Text>
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
-        <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
+        <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(Number(selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId)?.price ?? selectedProduct.price), language)}</Text>
         {selectedProduct.original_price != null && selectedProduct.original_price > selectedProduct.price ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}><Text style={{ color: '#8A8292', fontSize: 14, textDecorationLine: 'line-through' }}>{money(selectedProduct.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 13, fontWeight: '900' }}>-{Math.round((1 - selectedProduct.price / selectedProduct.original_price) * 100)}%</Text></View> : null}
         {!!selectedProduct.description?.trim() && <Text style={styles.shopStatusText}>{selectedProduct.description.trim()}</Text>}
         {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
