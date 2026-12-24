@@ -2231,14 +2231,16 @@ function AppContent() {
         image_urls: savedImageUrls,
         stock,
         size_options: productSizeOptions,
-        product_variants: productVariantsText.split('\n').map(line => line.trim()).filter(Boolean).map((line, index) => {
-          const parts = line.split('|').map(part => part.trim());
-          const label = parts[0] || `Option ${index + 1}`;
-          const variantPrice = parts[1] ? Number(parts[1]) : price;
-          const variantStock = parts[2] ? Number(parts[2]) : stock;
-          if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for variant: ${label}`);
-          return { id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || null };
-        }),
+        product_variants: productVariantsText.trim()
+          ? productVariantsText.split('\n').map(line => line.trim()).filter(Boolean).map((line, index) => {
+              const parts = line.split('|').map(part => part.trim());
+              const label = parts[0] || `Option ${index + 1}`;
+              const variantPrice = parts[1] ? Number(parts[1]) : price;
+              const variantStock = parts[2] ? Number(parts[2]) : stock;
+              if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for variant: ${label}`);
+              return { id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || null };
+            })
+          : productSizeOptions.map((size, index) => ({ id: `size-${size.toLowerCase()}`, label: size, price, stock, image_url: null })),
       };
       const result = editingProductId
         ? await supabase.from('products').update(productPayload).eq('id', editingProductId).eq('seller_id', session.user.id)
