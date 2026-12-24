@@ -43,13 +43,32 @@ Deno.serve(async(req:Request)=>{
   const payerPhone=cleanPhone(delivery.phone);
   if(!Array.isArray(body.items)||body.items.length===0||body.items.length>50) return reply({error:"Cart items are required."},400);
   const admin=createClient(url,service),seen=new Set<string>(),items:any[]=[];
+  const reservedByProduct=new Map<string,number>();
   let totalKes=0;
   for(const item of body.items){
-   if(typeof item.product_id!=="string"||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99||seen.has(item.product_id)) return reply({error:"Invalid or duplicate cart item."},400);
-   seen.add(item.product_id);
-   const {data:product,error:pe}=await admin.from("products").select("id,seller_id,shop_id,name,price,stock,active").eq("id",item.product_id).maybeSingle();
+   if(typeof item.product_id!=="string"||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99) return reply({error:"Invalid cart item."},400);
+   const variantId=typeof item.variant_id==="string"&&item.variant_id.trim()?item.variant_id.trim():null;
+   const lineKey=item.product_id+":"+(variantId??"base");
+   if(seen.has(lineKey)) return reply({error:"Duplicate product option in cart."},400);
+   seen.add(lineKey);
+   const {data:product,error:pe}=await admin.from("products").select("id,seller_id,shop_id,name,price,stock,active,product_variants").eq("id",item.product_id).maybeSingle();
    if(pe) throw pe;
-   if(!product||product.active!==true||Number(product.stock)<item.quantity) return reply({error:"A product is unavailable or stock is insufficient."},400);
+   const alreadyReserved=reservedByProduct.get(item.product_id)||0;
+   if(!product||product.active!==true||Number(product.stock)<alreadyReserved+item.quantity) return reply({error:"A product is unavailable or stock is insufficient."},400);
+   reservedByProduct.set(item.product_id,alreadyReserved+item.quantity);
+   let price=Number(product.price);
+   let variantDetails:Record<string,string>={};
+   if(variantId){
+    const variants=Array.isArray(product.product_variants)?product.product_variants:[];
+    const variant=variants.find((v:any)=>String(v?.id??"")===variantId);
+    if(!variant) return reply({error:"The selected product option no longer exists. Please refresh the product."},400);
+    if(!Number.isInteger(Number(variant.stock))||Number(variant.stock)<item.quantity) return reply({error:"The selected product option is out of stock."},400);
+    price=Number(variant.price);
+    if(!Number.isFinite(price)||price<=0) return reply({error:"Invalid product option price."},400);
+    variantDetails={id:variantId,label:String(variant.label??"")};
+   }else if(Array.isArray(product.product_variants)&&product.product_variants.length){
+    return reply({error:"Please choose a product option before checkout."},400);
+   }
    const {data:shop,error:shErr}=await admin.from("shops").select("id,active").eq("id",product.shop_id).maybeSingle();
    if(shErr) throw shErr;
    const {data:seller,error:spErr}=await admin.from("seller_profiles").select("id,approved").eq("id",product.seller_id).maybeSingle();
@@ -58,10 +77,9 @@ Deno.serve(async(req:Request)=>{
    const {data:paid,error:subErr}=await admin.from("shop_subscriptions").select("id").eq("shop_id",product.shop_id).eq("status","paid").gt("expires_at",new Date().toISOString()).limit(1).maybeSingle();
    if(subErr) throw subErr;
    if(!paid) return reply({error:"A seller shop subscription is expired or unpaid."},400);
-   const price=Number(product.price);
    if(!Number.isFinite(price)||price<=0) return reply({error:"Invalid product price."},400);
    totalKes+=price*item.quantity;
-   items.push({product_id:product.id,seller_id:product.seller_id,quantity:item.quantity,unit_price:price});
+   items.push({product_id:product.id,seller_id:product.seller_id,quantity:item.quantity,unit_price:price,variant_details:variantDetails});
   }
   totalKes=Math.ceil(totalKes);
   const {data:order,error:oe}=await admin.from("orders").insert({
