@@ -4297,13 +4297,36 @@ function AppContent() {
             <View style={{ marginTop: 14, marginBottom: 14 }}>
               <Text style={styles.label}>{deliveryTr('Midabada alaabta', 'Product colors', 'Rangi za bidhaa', 'ألوان المنتج')}</Text>
               <Text style={styles.myShopHint}>{deliveryTr('Taabo midabada alaabta ku jira.', 'Tap the colors available for this product.', 'Gusa rangi zinazopatikana.', 'اختر ألوان المنتج المتاحة.')}</Text>
-              <View style={styles.categoryChoices}>
-                {['Black','White','Red','Blue','Green','Yellow','Pink','Purple','Grey','Brown','Beige','Silver','Gold'].map(color => (
-                  <TouchableOpacity key={color} style={[styles.categoryButton, productVariantColors.includes(color) && styles.categorySelected]} onPress={() => setProductVariantColors(current => current.includes(color) ? current.filter(v => v !== color) : [...current, color])}>
-                    <Text style={[styles.categoryText, productVariantColors.includes(color) && styles.categorySelectedText]}>{color}</Text>
-                  </TouchableOpacity>
-                ))}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 13, marginTop: 10, marginBottom: 8 }}>
+                {[
+                  { name: 'Black', hex: '#171717' }, { name: 'White', hex: '#FFFFFF' },
+                  { name: 'Red', hex: '#E53935' }, { name: 'Blue', hex: '#246BFD' },
+                  { name: 'Green', hex: '#239B56' }, { name: 'Yellow', hex: '#F4D03F' },
+                  { name: 'Pink', hex: '#F48FB1' }, { name: 'Purple', hex: '#8E44AD' },
+                  { name: 'Grey', hex: '#9E9E9E' }, { name: 'Brown', hex: '#795548' },
+                  { name: 'Beige', hex: '#D8C3A5' }, { name: 'Silver', hex: '#C0C0C0' },
+                  { name: 'Gold', hex: '#D4AF37' },
+                ].map(color => {
+                  const selected = productVariantColors.includes(color.name);
+                  return (
+                    <TouchableOpacity
+                      key={color.name}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={color.name}
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => setProductVariantColors(current => current.includes(color.name) ? current.filter(v => v !== color.name) : [...current, color.name])}
+                      style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: color.hex, borderWidth: selected ? 3 : 1, borderColor: selected ? '#6B4AA0' : (color.name === 'White' || color.name === 'Yellow' || color.name === 'Beige' ? '#B8AFC2' : '#E4DCEC'), alignItems: 'center', justifyContent: 'center', margin: 2, elevation: selected ? 3 : 0 }}
+                    >
+                      {selected ? <Text style={{ color: ['White','Yellow','Beige','Silver'].includes(color.name) ? '#30283A' : '#FFFFFF', fontSize: 22, fontWeight: '900' }}>✓</Text> : null}
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+              {productVariantColors.length > 0 && (
+                <Text style={styles.myShopHint}>
+                  {deliveryTr('La doortay: ', 'Selected: ', 'Zilizochaguliwa: ', 'تم الاختيار: ')}{productVariantColors.join(', ')}
+                </Text>
+              )}
               {!(isClothingProductCategory(productCategory) || productCategoryIsShoes || isShoesProductCategory(productCategory)) && (
                 <View style={{ marginTop: 14 }}>
                   <Text style={styles.label}>{deliveryTr('Model / Nooc / Capacity', 'Model / Type / Capacity', 'Modeli / Aina / Uwezo', 'الطراز / النوع / السعة')}</Text>
