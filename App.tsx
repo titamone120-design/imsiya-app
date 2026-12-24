@@ -2238,7 +2238,8 @@ function AppContent() {
               const variantPrice = parts[1] ? Number(parts[1]) : price;
               const variantStock = parts[2] ? Number(parts[2]) : stock;
               if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for variant: ${label}`);
-              return { id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || null };
+              const existingVariant = sellerProducts.find(item => item.id === editingProductId)?.product_variants?.find(v => v.label === label);
+              return { id: existingVariant?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || existingVariant?.image_url || null };
             })
           : productSizeOptions.map((size, index) => ({ id: `size-${size.toLowerCase()}`, label: size, price, stock, image_url: null })),
       };
@@ -2320,7 +2321,7 @@ function AppContent() {
       </TouchableOpacity>}
       <View style={[styles.productPriceRow, featured && styles.featuredProductPriceRow]}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.price, language)}</Text>
+          <Text numberOfLines={1} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.product_variants?.length ? Math.min(...product.product_variants.map(v => Number(v.price))) : product.price, language)}</Text>
           {product.original_price != null && product.original_price > product.price ? <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}><Text style={{ color: '#8A8292', fontSize: 9, textDecorationLine: 'line-through' }}>{money(product.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 9, fontWeight: '900' }}>-{Math.round((1 - product.price / product.original_price) * 100)}%</Text></View> : null}
         </View>
         <TouchableOpacity style={[styles.productCartIconButton, featured && styles.featuredProductCartIconButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)} accessibilityLabel={tr("Ku dar cart-ka", "Add to cart")}>
