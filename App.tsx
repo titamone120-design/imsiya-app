@@ -75,10 +75,15 @@ type Product = {
   seller_id?: string;
   shop_name?: string;
   size_options?: string[];
+  product_variants?: ProductVariant[];
 };
 
+type ProductVariant = { id: string; label: string; price: number; stock: number; image_url?: string | null };
 type CartItem = Product & {
   quantity: number;
+  cartLineId: string;
+  variant_id?: string;
+  variant_label?: string;
 };
 
 type Shop = {
@@ -785,6 +790,8 @@ function AppContent() {
   const [productCategory, setProductCategory] = useState('Fashion & Clothing');
   const [productCategoryIsShoes, setProductCategoryIsShoes] = useState(false);
   const [productSizeOptions, setProductSizeOptions] = useState<string[]>([]);
+  const [productVariantsText, setProductVariantsText] = useState('');
+  const [selectedProductVariantId, setSelectedProductVariantId] = useState('');
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
@@ -880,7 +887,7 @@ function AppContent() {
         if (!active) return;
         try {
           const savedCart = cartEntry?.[1] ? JSON.parse(cartEntry[1]) : [];
-          setCart(Array.isArray(savedCart) ? savedCart : []);
+          setCart(Array.isArray(savedCart) ? savedCart.map((item: any) => ({ ...item, cartLineId: item.cartLineId || `${item.id}:base` })) : []);
         } catch {
           setCart([]);
         }
@@ -1019,7 +1026,7 @@ function AppContent() {
       const from = page * pageSize;
       let query = supabase
         .from('products')
-        .select('id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories(name)')
+        .select('id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, product_variants, categories(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
@@ -1059,6 +1066,7 @@ function AppContent() {
         stock: Number(item.stock || 0),
         description: item.description || '',
         size_options: Array.isArray(item.size_options) ? item.size_options : [],
+        product_variants: Array.isArray(item.product_variants) ? item.product_variants : [],
         category: Array.isArray(item.categories)
           ? item.categories[0]?.name || 'Other Products'
           : item.categories?.name || 'Other Products',
@@ -1390,7 +1398,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price, original_price, image_url, image_urls, stock, description, size_options, categories(name)')
+        .select('id, name, price, original_price, image_url, image_urls, stock, description, size_options, product_variants, categories(name)')
         .eq('seller_id', session.user.id)
         .eq('active', true)
         .order('created_at', { ascending: false });
@@ -1405,6 +1413,7 @@ function AppContent() {
         stock: Number(item.stock || 0),
         description: item.description || '',
         size_options: Array.isArray(item.size_options) ? item.size_options : [],
+        product_variants: Array.isArray(item.product_variants) ? item.product_variants : [],
         category: Array.isArray(item.categories) ? item.categories[0]?.name || 'Other Products' : item.categories?.name || 'Other Products',
       })));
     } catch (e: any) {
@@ -1480,6 +1489,7 @@ function AppContent() {
     setProductCategory(product.category);
     setProductCategoryIsShoes(isShoesProductCategory(product.category));
     setProductSizeOptions(product.size_options || []);
+    setProductVariantsText((product.product_variants || []).map(v => `${v.label} | ${v.price} | ${v.stock}${v.image_url ? ` | ${v.image_url}` : ''}`).join('\n'));
   };
 
   const deleteSellerProduct = (productId: string) => {
@@ -1955,8 +1965,18 @@ function AppContent() {
     }
   };
 
-  const addToCart = (product: Product) => {
-    if (product.stock <= 0) {
+  const addToCart = (product: Product, variant?: ProductVariant) => {
+    if ((product.product_variants?.length || 0) > 0 && !variant) {
+      setSelectedProduct(product);
+      setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
+      setSelectedShopContact(null);
+      setScreen('product');
+      void loadShopContactForProduct(product);
+      return;
+    }
+    const chosenPrice = variant ? Number(variant.price) : product.price;
+    const chosenStock = variant ? Number(variant.stock) : product.stock;
+    if (chosenStock <= 0) {
       Alert.alert('IMSIYA', tr('Alaabtani hadda ma taallo.', 'This product is currently unavailable.'));
       return;
     }
@@ -1964,19 +1984,20 @@ function AppContent() {
     // Check stock against the latest cart state, not a possibly stale render.
     let stockLimitReached = false;
     setCart(current => {
-      const existing = current.find(item => item.id === product.id);
+      const cartLineId = `${product.id}:${variant?.id || 'base'}`;
+      const existing = current.find(item => item.cartLineId === cartLineId);
       if (existing) {
-        if (existing.quantity >= product.stock) {
+        if (existing.quantity >= chosenStock) {
           stockLimitReached = true;
           return current;
         }
         return current.map(item =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1, stock: product.stock }
+          item.cartLineId === cartLineId
+            ? { ...item, quantity: item.quantity + 1, stock: chosenStock }
             : item
         );
       }
-      return [...current, { ...product, quantity: 1 }];
+      return [...current, { ...product, price: chosenPrice, stock: chosenStock, quantity: 1, cartLineId, ...(variant ? { variant_id: variant.id, variant_label: variant.label } : {}) }];
     });
 
     if (stockLimitReached) {
@@ -1986,11 +2007,11 @@ function AppContent() {
     Alert.alert('IMSIYA', tr('Alaabta waxaa lagu daray cart-ka.', 'Product added to cart.'));
   };
 
-  const changeQuantity = (id: string, amount: number) => {
+  const changeQuantity = (cartLineId: string, amount: number) => {
     setCart(current =>
       current
         .map(item =>
-          item.id === id
+          item.cartLineId === cartLineId
             ? { ...item, quantity: Math.min(item.stock, item.quantity + amount) }
             : item
         )
@@ -2209,6 +2230,17 @@ function AppContent() {
         image_urls: savedImageUrls,
         stock,
         size_options: productSizeOptions,
+        product_variants: productVariantsText.trim()
+          ? productVariantsText.split('\n').map(line => line.trim()).filter(Boolean).map((line, index) => {
+              const parts = line.split('|').map(part => part.trim());
+              const label = parts[0] || `Option ${index + 1}`;
+              const variantPrice = parts[1] ? Number(parts[1]) : price;
+              const variantStock = parts[2] ? Number(parts[2]) : stock;
+              if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for variant: ${label}`);
+              const existingVariant = sellerProducts.find(item => item.id === editingProductId)?.product_variants?.find(v => v.label === label);
+              return { id: existingVariant?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || existingVariant?.image_url || null };
+            })
+          : productSizeOptions.map((size, index) => ({ id: `size-${size.toLowerCase()}`, label: size, price, stock, image_url: null })),
       };
       const result = editingProductId
         ? await supabase.from('products').update(productPayload).eq('id', editingProductId).eq('seller_id', session.user.id)
@@ -2224,6 +2256,7 @@ function AppContent() {
       setProductImages([]);
       setProductImageMimeTypes([]);
       setProductSizeOptions([]);
+      setProductVariantsText('');
 
       Alert.alert('IMSIYA', editingProductId ? tr('Alaabta waa la cusboonaysiiyey.', 'Product updated.') : tr('Alaabta waa lagu daray dukaanka.', 'Product added to your shop.'));
       await Promise.all([loadProducts(), loadMySellerProducts()]);
@@ -2256,6 +2289,7 @@ function AppContent() {
         activeOpacity={0.82}
         onPress={() => {
           setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
           setSelectedShopContact(null);
           setScreen('product');
           void loadShopContactForProduct(product);
@@ -2280,12 +2314,13 @@ function AppContent() {
 
       <TouchableOpacity style={[styles.favoriteToggle, featured && styles.featuredFavoriteToggle]} onPress={() => toggleFavorite(product.id)}><Text style={[styles.favoriteToggleText, featured && styles.featuredFavoriteToggleText]}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       {!featured && <Text style={styles.productCategory}>{translateMarketplaceCategory(product.category, language)}</Text>}
-      {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
+      {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || ''); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>}
       <View style={[styles.productPriceRow, featured && styles.featuredProductPriceRow]}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.price, language)}</Text>
+          <Text numberOfLines={1} style={[styles.productPrice, featured && styles.featuredProductPrice]}>{money(product.product_variants?.length ? Math.min(...product.product_variants.map(v => Number(v.price))) : product.price, language)}</Text>
           {product.original_price != null && product.original_price > product.price ? <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}><Text style={{ color: '#8A8292', fontSize: 9, textDecorationLine: 'line-through' }}>{money(product.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 9, fontWeight: '900' }}>-{Math.round((1 - product.price / product.original_price) * 100)}%</Text></View> : null}
         </View>
         <TouchableOpacity style={[styles.productCartIconButton, featured && styles.featuredProductCartIconButton, product.stock <= 0 && styles.disabledButton]} disabled={product.stock <= 0} onPress={() => addToCart(product)} accessibilityLabel={tr("Ku dar cart-ka", "Add to cart")}>
@@ -2758,6 +2793,7 @@ function AppContent() {
             activeOpacity={0.92}
             onPress={() => {
               setSelectedProduct(product);
+          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
               setSelectedShopContact(null);
               setScreen('product');
               void loadShopContactForProduct(product);
@@ -2968,7 +3004,7 @@ function AppContent() {
               address: deliveryAddress.trim(),
               notes: deliveryNotes.trim() || null,
             },
-            items: cart.map(item => ({ product_id: item.id, quantity: item.quantity })),
+            items: cart.map(item => ({ product_id: item.id, quantity: item.quantity, ...(item.variant_id ? { variant_id: item.variant_id } : {}) })),
           },
         }
       );
@@ -3041,7 +3077,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('order_items')
-        .select('id, order_id, product_id, quantity, unit_price, products(name), orders(id, total_amount, currency, status, payment_status, payment_method, delivery_full_name, delivery_phone, delivery_county, delivery_town, delivery_address, delivery_notes, created_at)')
+        .select('id, order_id, product_id, quantity, unit_price, variant_details, products(name), orders(id, total_amount, currency, status, payment_status, payment_method, delivery_full_name, delivery_phone, delivery_county, delivery_town, delivery_address, delivery_notes, created_at)')
         .eq('seller_id', session.user.id)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -3208,6 +3244,7 @@ function AppContent() {
         return (
           <View key={item.id} style={styles.shopStatusCard}>
             <Text style={styles.shopStatusTitle}>{product?.name || tr('Alaabta IMSIYA', 'IMSIYA Product')}</Text>
+            {!!item.variant_details?.label && <Text style={styles.shopStatusText}>{tr('Nooca:', 'Variant:')} {item.variant_details.label}</Text>}
             <Text style={styles.shopStatusText}>{tr('Tirada:', 'Quantity:')} {item.quantity} · {tr('Qiimaha:', 'Price:')} {money(Number(item.unit_price || 0) * Number(item.quantity || 0), language)}</Text>
             <Text style={styles.shopStatusText}>{tr('Wadarta dalabka:', 'Order total:')} {order.currency || 'KES'} {Number(order.total_amount || 0).toLocaleString('en-KE')}</Text>
             <Text style={styles.shopStatusText}>{orderStatusLabel(order.status, order.payment_status, language)}</Text>
@@ -3573,17 +3610,30 @@ function AppContent() {
 
   const renderProductDetails = () => {
     if (!selectedProduct) return <View><Text style={styles.emptyText}>{tr('Alaabta lama helin.', 'Product not found.')}</Text><TouchableOpacity onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('home'); }}><Text style={styles.refreshText}>{tr('← Ku noqo Hoyga', '← Back to Home')}</Text></TouchableOpacity></View>;
+    const selectedVariantForDetails = selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId);
+    const baseDetailImages = selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : []);
+    const productDetailImages = selectedVariantForDetails?.image_url ? [selectedVariantForDetails.image_url, ...baseDetailImages.filter(uri => uri !== selectedVariantForDetails.image_url)] : baseDetailImages;
     return (
       <View>
         <TouchableOpacity onPress={() => setScreen('home')}><Text style={styles.refreshText}>{tr('← Ku noqo alaabta', '← Back to Products')}</Text></TouchableOpacity>
-        {(selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : [])).length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{(selectedProduct.image_urls?.length ? selectedProduct.image_urls : [selectedProduct.image_url!]).map((uri, index) => <TouchableOpacity key={selectedProduct.id + '-image-' + index} activeOpacity={0.9} onPress={() => { setProductImageViewerIndex(index); setProductImageViewerOpen(true); }} accessibilityRole="button" accessibilityLabel={tr('Sawirka weyn ku fur', 'Open image full screen')}><Image source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10, backgroundColor: '#F7F4FA' }} resizeMode="contain" /></TouchableOpacity>)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🛍️</Text></View>}
+        {productDetailImages.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 14 }}>{productDetailImages.map((uri, index) => <TouchableOpacity key={selectedProduct.id + '-image-' + index} activeOpacity={0.9} onPress={() => { setProductImageViewerIndex(index); setProductImageViewerOpen(true); }} accessibilityRole="button" accessibilityLabel={tr('Sawirka weyn ku fur', 'Open image full screen')}><Image source={{ uri }} style={{ width: 280, height: 240, borderRadius: 18, marginRight: 10, backgroundColor: '#F7F4FA' }} resizeMode="contain" /></TouchableOpacity>)}</ScrollView> : <View style={[styles.imagePlaceholder, { height: 220, marginVertical: 14 }]}><Text style={styles.placeholderText}>🛍️</Text></View>}
         <Text style={styles.sectionTitle}>{selectedProduct.name}</Text>
         <Text style={styles.productCategory}>{translateMarketplaceCategory(selectedProduct.category, language)}</Text>
-        <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(selectedProduct.price, language)}</Text>
+        <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(Number(selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId)?.price ?? selectedProduct.price), language)}</Text>
         {selectedProduct.original_price != null && selectedProduct.original_price > selectedProduct.price ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}><Text style={{ color: '#8A8292', fontSize: 14, textDecorationLine: 'line-through' }}>{money(selectedProduct.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 13, fontWeight: '900' }}>-{Math.round((1 - selectedProduct.price / selectedProduct.original_price) * 100)}%</Text></View> : null}
         {!!selectedProduct.description?.trim() && <Text style={styles.shopStatusText}>{selectedProduct.description.trim()}</Text>}
         {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
-        <Text style={styles.stockText}>{selectedProduct.stock > 0 ? `${tr('Kaydka:', 'Stock:')} ${selectedProduct.stock}` : tr('Waa dhammaatay', 'Out of stock')}</Text>
+        {!!selectedProduct.product_variants?.length && <View style={{ marginTop: 14, marginBottom: 8 }}>
+          <Text style={styles.label}>{deliveryTr('Dooro nooca alaabta', 'Choose a product option', 'Chagua chaguo la bidhaa', 'اختر خيار المنتج')}</Text>
+          <View style={styles.categoryChoices}>{selectedProduct.product_variants.map(variant => {
+            const chosen = selectedProductVariantId === variant.id;
+            const unavailable = Number(variant.stock) <= 0;
+            return <TouchableOpacity key={variant.id} disabled={unavailable} onPress={() => setSelectedProductVariantId(variant.id)} style={[styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }]}>
+              <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{variant.label} · {money(Number(variant.price), language)}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
+            </TouchableOpacity>;
+          })}</View>
+        </View>}
+        {(() => { const v = selectedProduct.product_variants?.find(item => item.id === selectedProductVariantId); const available = v ? Number(v.stock) : selectedProduct.stock; return <Text style={styles.stockText}>{available > 0 ? `${tr('Kaydka:', 'Stock:')} ${available}` : tr('Waa dhammaatay', 'Out of stock')}</Text>; })()}
         {selectedShopContactLoading ? (
           <View style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8 }]}>
             <ActivityIndicator size="small" color="#4D376B" />
@@ -3600,7 +3650,7 @@ function AppContent() {
             <Text style={{ color: '#81778C', fontSize: 12, marginTop: 3, textAlign: 'center' }}>{deliveryTr('Dukaanku weli ma gelin lambarka telefoonka.', 'The shop has not added a phone number yet.', 'Duka bado haijaweka nambari ya simu.', 'لم يضف المتجر رقم هاتف بعد.')}</Text>
           </View>
         )}
-        <TouchableOpacity style={[styles.primaryButton, selectedProduct.stock <= 0 && styles.disabledButton]} disabled={selectedProduct.stock <= 0} onPress={() => addToCart(selectedProduct)}>
+        <TouchableOpacity style={[styles.primaryButton, ((selectedProduct.product_variants?.length ? Number(selectedProduct.product_variants.find(v => v.id === selectedProductVariantId)?.stock ?? 0) : selectedProduct.stock) <= 0) && styles.disabledButton]} disabled={(selectedProduct.product_variants?.length ? Number(selectedProduct.product_variants.find(v => v.id === selectedProductVariantId)?.stock ?? 0) : selectedProduct.stock) <= 0} onPress={() => addToCart(selectedProduct, selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId))}>
           <Text style={styles.buttonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
         </TouchableOpacity>
         <View style={{ marginTop: 24, paddingTop: 18, borderTopWidth: 1, borderTopColor: '#E8E0F0' }}>
@@ -3658,9 +3708,10 @@ function AppContent() {
       ) : (
         <>
           {cart.map(item => (
-            <View key={item.id} style={styles.cartItem}>
+            <View key={item.cartLineId || item.id} style={styles.cartItem}>
               <View style={styles.cartInfo}>
                 <Text style={styles.productName}>{item.name}</Text>
+                {!!item.variant_label && <Text style={styles.shopStatusText}>{tr('Nooca:', 'Variant:')} {item.variant_label}</Text>}
                 <Text style={[styles.productPrice, { color: '#16834A', fontWeight: '900' }]}>
                   {money(item.price * item.quantity, language)}
                 </Text>
@@ -3679,7 +3730,7 @@ function AppContent() {
               <View style={styles.quantityControls}>
                 <TouchableOpacity
                   style={styles.quantityButton}
-                  onPress={() => changeQuantity(item.id, -1)}
+                  onPress={() => changeQuantity(item.cartLineId || item.id, -1)}
                 >
                   <Text style={styles.quantityButtonText}>−</Text>
                 </TouchableOpacity>
@@ -3693,7 +3744,7 @@ function AppContent() {
                       Alert.alert('IMSIYA', tr('Kaydka intaas kuma filna.', 'Not enough stock available.'));
                       return;
                     }
-                    changeQuantity(item.id, 1);
+                    changeQuantity(item.cartLineId || item.id, 1);
                   }}
                 >
                   <Text style={styles.quantityButtonText}>+</Text>
@@ -4230,6 +4281,11 @@ function AppContent() {
                 </View>
               </View>
             )}
+            <View style={{ marginTop: 14, marginBottom: 14 }}>
+              <Text style={styles.label}>{deliveryTr('Noocyada iyo kala-doorashada alaabta', 'Product variants and options', 'Chaguo za bidhaa', 'خيارات المنتج')}</Text>
+              <Text style={styles.myShopHint}>{deliveryTr('Hal sadar ku qor nooc kasta. Qaabka: Midab: Cas · EU42 | Qiime | Kayd | URL sawir (ikhtiyaari). Tusaale: Red / EU42 | 25 | 5', 'Enter one sellable option per line. Format: Color: Red · EU42 | Price | Stock | Image URL (optional). Example: Red / EU42 | 25 | 5', 'Andika chaguo moja kwa kila mstari. Mfano: Red / EU42 | 25 | 5', 'أدخل خياراً واحداً في كل سطر. مثال: Red / EU42 | 25 | 5')}</Text>
+              <TextInput value={productVariantsText} onChangeText={setProductVariantsText} multiline numberOfLines={4} placeholder={'Red / EU42 | 25 | 5\nBlue / EU43 | 27 | 3\nBlack / EU44 | 25 | 8'} placeholderTextColor="#8A8292" style={[styles.input, { minHeight: 112, textAlignVertical: 'top' }]} />
+            </View>
             <TouchableOpacity style={[styles.primaryButton, addingProduct && styles.disabledButton]} onPress={addProduct} disabled={addingProduct}>
               {addingProduct || productImageUploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{editingProductId ? tr("Kaydi isbeddelka", "Save Changes") : tr("Ku dar alaabta", "Add Product")}</Text>}
             </TouchableOpacity>
