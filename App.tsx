@@ -887,7 +887,7 @@ function AppContent() {
         if (!active) return;
         try {
           const savedCart = cartEntry?.[1] ? JSON.parse(cartEntry[1]) : [];
-          setCart(Array.isArray(savedCart) ? savedCart : []);
+          setCart(Array.isArray(savedCart) ? savedCart.map((item: any) => ({ ...item, cartLineId: item.cartLineId || `${item.id}:base` })) : []);
         } catch {
           setCart([]);
         }
@@ -1968,7 +1968,6 @@ function AppContent() {
   const addToCart = (product: Product, variant?: ProductVariant) => {
     if ((product.product_variants?.length || 0) > 0 && !variant) {
       setSelectedProduct(product);
-          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
       setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
       setSelectedShopContact(null);
       setScreen('product');
