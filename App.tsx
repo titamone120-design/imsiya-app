@@ -2237,7 +2237,7 @@ function AppContent() {
           const variantPrice = parts[1] ? Number(parts[1]) : price;
           const variantStock = parts[2] ? Number(parts[2]) : stock;
           if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for variant: ${label}`);
-          return { id: `${index}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || null };
+          return { id: label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || null };
         }),
       };
       const result = editingProductId
