@@ -4357,7 +4357,6 @@ function AppContent() {
                       </View>
                       <Text style={[styles.myShopHint, { marginTop: 8 }]}>{tr('Sawirka noocan (URL ikhtiyaari ah)', 'Option image URL (optional)')}</Text>
                       <TextInput value={productVariantDetails[label]?.image_url ?? ''} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? productPrice, stock: current[label]?.stock ?? productStock, image_url: value } }))} placeholder="https://..." autoCapitalize="none" style={styles.input} />
-                      </View>
                     </View>
                   ))}
                 </View>
