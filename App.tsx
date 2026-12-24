@@ -790,7 +790,9 @@ function AppContent() {
   const [productCategory, setProductCategory] = useState('Fashion & Clothing');
   const [productCategoryIsShoes, setProductCategoryIsShoes] = useState(false);
   const [productSizeOptions, setProductSizeOptions] = useState<string[]>([]);
-  const [productVariantsText, setProductVariantsText] = useState('');
+  const [productVariantColors, setProductVariantColors] = useState<string[]>([]);
+  const [productVariantModels, setProductVariantModels] = useState<string[]>([]);
+  const [productVariantDetails, setProductVariantDetails] = useState<Record<string, { price: string; stock: string; image_url: string }>>({});
   const [selectedProductVariantId, setSelectedProductVariantId] = useState('');
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -1489,7 +1491,10 @@ function AppContent() {
     setProductCategory(product.category);
     setProductCategoryIsShoes(isShoesProductCategory(product.category));
     setProductSizeOptions(product.size_options || []);
-    setProductVariantsText((product.product_variants || []).map(v => `${v.label} | ${v.price} | ${v.stock}${v.image_url ? ` | ${v.image_url}` : ''}`).join('\n'));
+    const oldVariants = product.product_variants || [];
+    setProductVariantColors([...new Set(oldVariants.map(v => v.label.split(' / ')[0]).filter(Boolean))]);
+    setProductVariantModels([...new Set(oldVariants.map(v => v.label.split(' / ').slice(1).join(' / ')).filter(Boolean))]);
+    setProductVariantDetails(Object.fromEntries(oldVariants.map(v => [v.label, { price: String(v.price), stock: String(v.stock), image_url: v.image_url || '' }])));
   };
 
   const deleteSellerProduct = (productId: string) => {
@@ -2130,6 +2135,15 @@ function AppContent() {
     }
   };
 
+  const getProductVariantLabels = () => {
+    const isWearable = isClothingProductCategory(productCategory) || productCategoryIsShoes || isShoesProductCategory(productCategory);
+    const dimensions = isWearable ? productSizeOptions : productVariantModels;
+    const options = productVariantColors.length && dimensions.length
+      ? productVariantColors.flatMap(color => dimensions.map(option => `${color} / ${option}`))
+      : productVariantColors.length ? productVariantColors : dimensions;
+    return [...new Set(options)];
+  };
+
   const addProduct = async () => {
     if (!session?.user?.id || !myShop?.id) {
       Alert.alert('IMSIYA', tr('Marka hore samee dukaankaaga.', 'Please create your shop first.'));
@@ -2230,17 +2244,14 @@ function AppContent() {
         image_urls: savedImageUrls,
         stock,
         size_options: productSizeOptions,
-        product_variants: productVariantsText.trim()
-          ? productVariantsText.split('\n').map(line => line.trim()).filter(Boolean).map((line, index) => {
-              const parts = line.split('|').map(part => part.trim());
-              const label = parts[0] || `Option ${index + 1}`;
-              const variantPrice = parts[1] ? Number(parts[1]) : price;
-              const variantStock = parts[2] ? Number(parts[2]) : stock;
-              if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for variant: ${label}`);
-              const existingVariant = sellerProducts.find(item => item.id === editingProductId)?.product_variants?.find(v => v.label === label);
-              return { id: existingVariant?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: parts[3] || existingVariant?.image_url || null };
-            })
-          : productSizeOptions.map((size, index) => ({ id: `size-${size.toLowerCase()}`, label: size, price, stock, image_url: null })),
+        product_variants: getProductVariantLabels().map((label, index) => {
+          const existing = sellerProducts.find(item => item.id === editingProductId)?.product_variants?.find(v => v.label === label);
+          const details = productVariantDetails[label];
+          const variantPrice = details?.price?.trim() ? Number(details.price) : price;
+          const variantStock = details?.stock?.trim() ? Number(details.stock) : stock;
+          if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for option: ${label}`);
+          return { id: existing?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: details?.image_url || existing?.image_url || null };
+        }),,
       };
       const result = editingProductId
         ? await supabase.from('products').update(productPayload).eq('id', editingProductId).eq('seller_id', session.user.id)
@@ -2256,7 +2267,9 @@ function AppContent() {
       setProductImages([]);
       setProductImageMimeTypes([]);
       setProductSizeOptions([]);
-      setProductVariantsText('');
+      setProductVariantColors([]);
+      setProductVariantModels([]);
+      setProductVariantDetails({});
 
       Alert.alert('IMSIYA', editingProductId ? tr('Alaabta waa la cusboonaysiiyey.', 'Product updated.') : tr('Alaabta waa lagu daray dukaanka.', 'Product added to your shop.'));
       await Promise.all([loadProducts(), loadMySellerProducts()]);
@@ -4282,9 +4295,47 @@ function AppContent() {
               </View>
             )}
             <View style={{ marginTop: 14, marginBottom: 14 }}>
-              <Text style={styles.label}>{deliveryTr('Noocyada iyo kala-doorashada alaabta', 'Product variants and options', 'Chaguo za bidhaa', 'خيارات المنتج')}</Text>
-              <Text style={styles.myShopHint}>{deliveryTr('Hal sadar ku qor nooc kasta. Qaabka: Midab: Cas · EU42 | Qiime | Kayd | URL sawir (ikhtiyaari). Tusaale: Red / EU42 | 25 | 5', 'Enter one sellable option per line. Format: Color: Red · EU42 | Price | Stock | Image URL (optional). Example: Red / EU42 | 25 | 5', 'Andika chaguo moja kwa kila mstari. Mfano: Red / EU42 | 25 | 5', 'أدخل خياراً واحداً في كل سطر. مثال: Red / EU42 | 25 | 5')}</Text>
-              <TextInput value={productVariantsText} onChangeText={setProductVariantsText} multiline numberOfLines={4} placeholder={'Red / EU42 | 25 | 5\nBlue / EU43 | 27 | 3\nBlack / EU44 | 25 | 8'} placeholderTextColor="#8A8292" style={[styles.input, { minHeight: 112, textAlignVertical: 'top' }]} />
+              <Text style={styles.label}>{deliveryTr('Midabada alaabta', 'Product colors', 'Rangi za bidhaa', 'ألوان المنتج')}</Text>
+              <Text style={styles.myShopHint}>{deliveryTr('Taabo midabada alaabta ku jira.', 'Tap the colors available for this product.', 'Gusa rangi zinazopatikana.', 'اختر ألوان المنتج المتاحة.')}</Text>
+              <View style={styles.categoryChoices}>
+                {['Black','White','Red','Blue','Green','Yellow','Pink','Purple','Grey','Brown','Beige','Silver','Gold'].map(color => (
+                  <TouchableOpacity key={color} style={[styles.categoryButton, productVariantColors.includes(color) && styles.categorySelected]} onPress={() => setProductVariantColors(current => current.includes(color) ? current.filter(v => v !== color) : [...current, color])}>
+                    <Text style={[styles.categoryText, productVariantColors.includes(color) && styles.categorySelectedText]}>{color}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {!(isClothingProductCategory(productCategory) || productCategoryIsShoes || isShoesProductCategory(productCategory)) && (
+                <View style={{ marginTop: 14 }}>
+                  <Text style={styles.label}>{deliveryTr('Model / Nooc / Capacity', 'Model / Type / Capacity', 'Modeli / Aina / Uwezo', 'الطراز / النوع / السعة')}</Text>
+                  <View style={styles.categoryChoices}>
+                    {(/electronics|phone|computer|camera|tablet|television/i.test(productCategory) ? ['64 GB','128 GB','256 GB','512 GB','1 TB','Standard','Pro','Max'] : /home|kitchen/i.test(productCategory) ? ['Small','Medium','Large','Set of 2','Set of 4','Set of 6'] : ['Small','Medium','Large','Standard','Premium']).map(option => (
+                      <TouchableOpacity key={option} style={[styles.categoryButton, productVariantModels.includes(option) && styles.categorySelected]} onPress={() => setProductVariantModels(current => current.includes(option) ? current.filter(v => v !== option) : [...current, option])}>
+                        <Text style={[styles.categoryText, productVariantModels.includes(option) && styles.categorySelectedText]}>{option}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+              {getProductVariantLabels().length > 0 && (
+                <View style={{ marginTop: 14 }}>
+                  <Text style={styles.label}>{deliveryTr('Qiimaha iyo kaydka nooc kasta', 'Price and stock for each option', 'Bei na hisa kwa kila chaguo', 'السعر والمخزون لكل خيار')}</Text>
+                  {getProductVariantLabels().map(label => (
+                    <View key={label} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, padding: 10, marginTop: 8 }}>
+                      <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 8 }}>{label}</Text>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.myShopHint}>{tr('Qiime', 'Price')}</Text>
+                          <TextInput value={productVariantDetails[label]?.price ?? productPrice} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: value, stock: current[label]?.stock ?? productStock, image_url: current[label]?.image_url ?? '' } }))} keyboardType="decimal-pad" placeholder={productPrice || '0'} style={styles.input} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.myShopHint}>{tr('Kayd', 'Stock')}</Text>
+                          <TextInput value={productVariantDetails[label]?.stock ?? productStock} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? productPrice, stock: value, image_url: current[label]?.image_url ?? '' } }))} keyboardType="number-pad" placeholder={productStock || '0'} style={styles.input} />
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
             <TouchableOpacity style={[styles.primaryButton, addingProduct && styles.disabledButton]} onPress={addProduct} disabled={addingProduct}>
               {addingProduct || productImageUploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{editingProductId ? tr("Kaydi isbeddelka", "Save Changes") : tr("Ku dar alaabta", "Add Product")}</Text>}
