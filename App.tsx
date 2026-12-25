@@ -4362,6 +4362,7 @@ function AppContent() {
             ))}
           </View>
           {expandedShopSection === 'orders' && (
+          <>
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Dalabyada dukaankayga", "Shop Orders")}</Text>
@@ -4374,9 +4375,10 @@ function AppContent() {
             <Text style={styles.myShopActionText}>{tr("Eeg dalabyada iibka", "View Sales Orders")}</Text>
             <Text style={styles.myShopActionArrow}>›</Text>
           </TouchableOpacity>
-
+          </>
           )}
           {expandedShopSection === 'products' && (
+          <>
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Alaabtayda", "My Products")}</Text>
@@ -4568,6 +4570,7 @@ function AppContent() {
               {addingProduct || productImageUploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{editingProductId ? tr("Kaydi isbeddelka", "Save Changes") : tr("Ku dar alaabta", "Add Product")}</Text>}
             </TouchableOpacity>
           </View>
+          </>
           )}
         </>
       )}
