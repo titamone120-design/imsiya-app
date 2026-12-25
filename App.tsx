@@ -3707,10 +3707,10 @@ function AppContent() {
               {(hasColorDimension || colorVariants.length === 0) ? <>
                 <Text style={styles.label}>{deliveryTr('Dooro cabbirka / nooca', 'Choose size / option', 'Chagua ukubwa / chaguo', 'اختر المقاس / الخيار')}</Text>
                 <View style={styles.categoryChoices}>{variantsForColor.map(variant => {
-                  const chosen = selectedProductVariantId === variant.id;
+                  const chosen = String(selectedProductVariantId) === String(variant.id);
                   const unavailable = Number(variant.stock) <= 0;
                   const optionLabel = colorVariants.length && variant.label.includes('/') ? variant.label.split('/').slice(1).join('/').trim() : variant.label;
-                  return <Pressable key={variant.id} disabled={unavailable} accessibilityRole="button" accessibilityState={{ selected: chosen, disabled: unavailable }} onPress={() => setSelectedProductVariantId(String(variant.id))} style={({ pressed }) => [styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }, pressed && !unavailable && { opacity: 0.72, transform: [{ scale: 0.98 }] }]}>
+                  return <Pressable key={String(variant.id)} disabled={unavailable} accessibilityRole="button" accessibilityState={{ selected: chosen, disabled: unavailable }} onPressIn={() => { if (!unavailable) setSelectedProductVariantId(String(variant.id)); }} onPress={() => { if (!unavailable) setSelectedProductVariantId(String(variant.id)); }} style={({ pressed }) => [styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }, pressed && !unavailable && { opacity: 0.72, transform: [{ scale: 0.98 }] }]}>
                     <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
                   </Pressable>;
                 })}</View>
