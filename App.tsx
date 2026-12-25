@@ -1034,7 +1034,7 @@ function AppContent() {
     );
   };
 
-  const loadProducts = async (reset = true, categoryFilter = category) => {
+  const loadProducts = async (reset = true, categoryFilter = category, discoveryCountry = selectedDiscoveryCountry, discoveryCounty = selectedDiscoveryCounty) => {
     const pageSize = 40;
     if (reset) {
       setProductsLoading(true);
@@ -1049,15 +1049,15 @@ function AppContent() {
       const page = reset ? 0 : productsPage;
       const from = page * pageSize;
       let countrySellerIds: string[] | null = null;
-      if (selectedDiscoveryCountry !== 'All countries') {
+      if (discoveryCountry !== 'All countries') {
         const { data: countryShops, error: countryError } = await supabase
           .from('shops')
           .select('owner_id, county')
           .eq('active', true)
-          .eq('country', selectedDiscoveryCountry);
+          .eq('country', discoveryCountry);
         if (countryError) throw countryError;
-        const matchingCountryShops = selectedDiscoveryCountry === 'Kenya' && selectedDiscoveryCounty
-          ? (countryShops || []).filter((shop: any) => String(shop.county || '').trim() === selectedDiscoveryCounty)
+        const matchingCountryShops = discoveryCountry === 'Kenya' && discoveryCounty
+          ? (countryShops || []).filter((shop: any) => String(shop.county || '').trim() === discoveryCounty)
           : (countryShops || []);
         countrySellerIds = matchingCountryShops.map((shop: any) => String(shop.owner_id)).filter(Boolean);
       }
@@ -2905,13 +2905,13 @@ function AppContent() {
       <View style={{ marginTop: 14, marginBottom: 8 }}>
         <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
         <Text style={{ color: '#77717F', fontSize: 12, marginBottom: 10 }}>{deliveryTr('Ka raadi dukaamo iyo alaabo dalal kala duwan.', 'Discover shops and products from different countries.', 'Gundua maduka na bidhaa kutoka nchi mbalimbali.', 'اكتشف المتاجر والمنتجات من بلدان مختلفة.')}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{discoveryCountries.map(country => <TouchableOpacity key={country} onPress={() => { setSelectedDiscoveryCountry(country); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCountry === country ? '#FFFFFF' : '#4D376B', fontSize: 12, fontWeight: '800' }}>{country === 'All countries' ? deliveryTr('Dhammaan dalalka', 'All countries', 'Nchi zote', 'كل البلدان') : country}</Text></TouchableOpacity>)}</ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{discoveryCountries.map(country => <TouchableOpacity key={country} onPress={() => { setSelectedDiscoveryCountry(country); setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, country, ''); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCountry === country ? '#FFFFFF' : '#4D376B', fontSize: 12, fontWeight: '800' }}>{country === 'All countries' ? deliveryTr('Dhammaan dalalka', 'All countries', 'Nchi zote', 'كل البلدان') : country}</Text></TouchableOpacity>)}</ScrollView>
         {selectedDiscoveryCountry === 'Kenya' ? (
           <View style={{ marginTop: 10 }}>
             <Text style={{ color: '#4D376B', fontSize: 12, fontWeight: '900', marginBottom: 8 }}>{deliveryTr('Dooro county-ga Kenya', 'Choose a Kenya county', 'Chagua kaunti ya Kenya', 'اختر مقاطعة في كينيا')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-              <TouchableOpacity onPress={() => { setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: !selectedDiscoveryCounty ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: !selectedDiscoveryCounty ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: !selectedDiscoveryCounty ? '#FFFFFF' : '#4D376B', fontSize: 11, fontWeight: '800' }}>{deliveryTr('Dhammaan counties', 'All counties', 'Kaunti zote', 'كل المقاطعات')}</Text></TouchableOpacity>
-              {kenyaCounties.map(county => <TouchableOpacity key={county} onPress={() => { setSelectedDiscoveryCounty(county); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category); }} style={{ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 18, backgroundColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCounty === county ? '#FFFFFF' : '#4D376B', fontSize: 11, fontWeight: '800' }}>{county}</Text></TouchableOpacity>)}
+              <TouchableOpacity onPress={() => { setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, 'Kenya', ''); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: !selectedDiscoveryCounty ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: !selectedDiscoveryCounty ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: !selectedDiscoveryCounty ? '#FFFFFF' : '#4D376B', fontSize: 11, fontWeight: '800' }}>{deliveryTr('Dhammaan counties', 'All counties', 'Kaunti zote', 'كل المقاطعات')}</Text></TouchableOpacity>
+              {kenyaCounties.map(county => <TouchableOpacity key={county} onPress={() => { setSelectedDiscoveryCounty(county); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, 'Kenya', county); }} style={{ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 18, backgroundColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCounty === county ? '#FFFFFF' : '#4D376B', fontSize: 11, fontWeight: '800' }}>{county}</Text></TouchableOpacity>)}
             </View>
           </View>
         ) : null}
