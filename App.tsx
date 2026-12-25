@@ -104,6 +104,7 @@ type Shop = {
   shop_name: string;
   description: string | null;
   phone: string | null;
+  country?: string | null;
   active: boolean;
 };
 
@@ -773,10 +774,13 @@ function AppContent() {
   const [category, setCategory] = useState('Dhammaan');
   const [categoryParentOpen, setCategoryParentOpen] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [selectedDiscoveryCountry, setSelectedDiscoveryCountry] = useState('All countries');
+  const discoveryCountries = ['All countries', 'Kenya', 'Somalia', 'Tanzania', 'Uganda', 'Ethiopia', 'United Arab Emirates', 'Saudi Arabia', 'United Kingdom', 'United States', 'China', 'India'];
 
   const [shopName, setShopName] = useState('');
   const [shopDescription, setShopDescription] = useState('');
   const [shopPhone, setShopPhone] = useState('');
+  const [shopCountry, setShopCountry] = useState('Kenya');
   const [myShop, setMyShop] = useState<Shop | null>(null);
   const [selectedShopContact, setSelectedShopContact] = useState<{ shop_name: string; phone: string } | null>(null);
   const [selectedShopContactLoading, setSelectedShopContactLoading] = useState(false);
@@ -1039,12 +1043,31 @@ function AppContent() {
     try {
       const page = reset ? 0 : productsPage;
       const from = page * pageSize;
+      let countrySellerIds: string[] | null = null;
+      if (selectedDiscoveryCountry !== 'All countries') {
+        const { data: countryShops, error: countryError } = await supabase
+          .from('shops')
+          .select('owner_id')
+          .eq('active', true)
+          .eq('country', selectedDiscoveryCountry);
+        if (countryError) throw countryError;
+        countrySellerIds = (countryShops || []).map((shop: any) => String(shop.owner_id)).filter(Boolean);
+      }
       let query = supabase
         .from('products')
         .select('id, seller_id, name, price, original_price, image_url, image_urls, stock, description, size_options, product_variants, categories(name)')
         .eq('active', true)
         .order('created_at', { ascending: false })
         .range(from, from + pageSize - 1);
+      if (countrySellerIds !== null) {
+        if (countrySellerIds.length === 0) {
+          setProducts([]);
+          setProductsHasMore(false);
+          setProductsPage(0);
+          return;
+        }
+        query = query.in('seller_id', countrySellerIds);
+      }
       if (categoryFilter !== 'Dhammaan') {
         const exactCategory = categoryRows.find(row =>
           row.name.trim().toLocaleLowerCase() === categoryFilter.trim().toLocaleLowerCase()
@@ -1060,7 +1083,7 @@ function AppContent() {
       if (sellerIds.length) {
         const { data: shops, error: shopsError } = await supabase
           .from('shops')
-          .select('owner_id, shop_name')
+          .select('owner_id, shop_name, country')
           .in('owner_id', sellerIds)
           .eq('active', true);
         if (shopsError) console.warn('Could not load product shop names:', shopsError.message);
@@ -1668,7 +1691,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('shops')
-        .select('id, shop_name, description, phone, active')
+        .select('id, shop_name, description, phone, country, active')
         .eq('owner_id', session.user.id)
         .maybeSingle();
 
@@ -1682,8 +1705,10 @@ function AppContent() {
         setShopName(data.shop_name || '');
         setShopDescription(data.description || '');
         setShopPhone(data.phone || '');
+        setShopCountry(data.country || 'Kenya');
       } else {
         setShopPhone('');
+        setShopCountry('Kenya');
       }
     } catch (e: any) {
       Alert.alert('IMSIYA', e.message || tr('Dukaanka lama soo qaadi karin.', 'Could not load shop.'));
@@ -2085,13 +2110,14 @@ function AppContent() {
             shop_name: shopName.trim(),
             description: shopDescription.trim(),
             phone: shopPhone.trim(),
+            country: shopCountry.trim(),
           },
           {
             onConflict: 'owner_id',
             ignoreDuplicates: false,
           }
         )
-        .select('id, shop_name, description, phone, active')
+        .select('id, shop_name, description, phone, country, active')
         .single();
 
       if (error) throw error;
@@ -2865,6 +2891,11 @@ function AppContent() {
         );
       })()}
 
+      <View style={{ marginTop: 14, marginBottom: 8 }}>
+        <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
+        <Text style={{ color: '#77717F', fontSize: 12, marginBottom: 10 }}>{deliveryTr('Ka raadi dukaamo iyo alaabo dalal kala duwan.', 'Discover shops and products from different countries.', 'Gundua maduka na bidhaa kutoka nchi mbalimbali.', 'اكتشف المتاجر والمنتجات من بلدان مختلفة.')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{discoveryCountries.map(country => <TouchableOpacity key={country} onPress={() => { setSelectedDiscoveryCountry(country); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCountry === country ? '#FFFFFF' : '#4D376B', fontSize: 12, fontWeight: '800' }}>{country === 'All countries' ? deliveryTr('Dhammaan dalalka', 'All countries', 'Nchi zote', 'كل البلدان') : country}</Text></TouchableOpacity>)}</ScrollView>
+      </View>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Qaybaha", "Categories")}</Text>
         <TouchableOpacity onPress={() => { setCategory('Dhammaan'); setSearch(''); loadProducts(true, 'Dhammaan'); }}>
@@ -4188,6 +4219,9 @@ function AppContent() {
             <TextInput style={[styles.input, styles.multilineInput]} placeholder={tr("Wax ka sheeg dukaankaaga...", "Tell customers about your shop...")} value={shopDescription} onChangeText={setShopDescription} multiline />
             <Text style={styles.label}>{deliveryTr('Lambarka telefoonka dukaanka', 'Shop phone number', 'Nambari ya simu ya duka', 'رقم هاتف المتجر')}</Text>
             <TextInput style={styles.input} placeholder={deliveryTr('Tusaale: +254 712 345 678', 'Example: +254 712 345 678', 'Mfano: +254 712 345 678', 'مثال: +254 712 345 678')} value={shopPhone} onChangeText={setShopPhone} keyboardType="phone-pad" />
+            <Text style={styles.label}>{deliveryTr('Dalka dukaanka', 'Shop country', 'Nchi ya duka', 'بلد المتجر')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>{discoveryCountries.filter(country => country !== 'All countries').map(country => <TouchableOpacity key={country} onPress={() => setShopCountry(country)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: shopCountry === country ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCountry === country ? '#6D28D9' : '#FFFFFF' }}><Text style={{ color: shopCountry === country ? '#FFFFFF' : '#443B4D', fontSize: 12, fontWeight: '700' }}>{country}</Text></TouchableOpacity>)}</View>
+            <Text style={styles.myShopHint}>{deliveryTr('Dooro dalka dukaankaagu ka shaqeeyo si macaamiishu uga heli karaan Global Discovery.', 'Choose where your shop operates so customers can find it in Global Discovery.', 'Chagua nchi ambako duka lako linafanya kazi ili wateja wakupate.', 'اختر البلد الذي يعمل فيه متجرك ليتمكن العملاء من العثور عليه.')}</Text>
             <Text style={styles.myShopHint}>{deliveryTr('Macmiishu waxay lambarkan ka wici karaan bogga alaabtaada.', 'Customers can call this number from your product page.', 'Wateja wanaweza kupiga nambari hii kutoka ukurasa wa bidhaa yako.', 'يمكن للعملاء الاتصال بهذا الرقم من صفحة المنتج.')}</Text>
             <TouchableOpacity style={styles.primaryButton} onPress={createOrUpdateShop} disabled={shopLoading}>
               <Text style={styles.buttonText}>{tr("Kaydi xogta dukaanka", "Save Shop Details")}</Text>
