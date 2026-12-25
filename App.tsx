@@ -791,6 +791,7 @@ function AppContent() {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [checkoutMessageType, setCheckoutMessageType] = useState<'success' | 'error' | 'info'>('info');
+  const [paymentConfirmationOrderId, setPaymentConfirmationOrderId] = useState<string | null>(null);
   const [checkoutMethod, setCheckoutMethod] = useState<'cyzora'>('cyzora');
   const [subscriptionPhone, setSubscriptionPhone] = useState('');
 
@@ -3097,8 +3098,9 @@ function AppContent() {
       if (data?.error) throw new Error(data.error);
       if (isCyzora) {
         if (!data?.success || !data?.charge_id) throw new Error(tr('Cyzora ma bilaabin lacag-bixinta.', 'Cyzora did not start the payment.'));
-        setCheckoutMessageType('success');
-        setCheckoutMessage(tr('Codsiga M-Pesa waa la diray. Ka eeg telefoonkaaga oo geli PIN-ka haddii prompt-ku yimaado. Dalabka waxaa la xaqiijinayaa marka Cyzora ay lacagta xaqiijiso.', 'M-Pesa request sent. Check your phone and enter your PIN if prompted. Your order is confirmed only after Cyzora verifies payment.') + ' ' + tr('Wadarta:', 'Total:') + ' KES ' + Number(data.amount_kes).toLocaleString('en-KE'));
+        setPaymentConfirmationOrderId(String(data.order_id));
+        setCheckoutMessageType('info');
+        setCheckoutMessage(tr('Codsiga M-Pesa waa la diray. Geli PIN-ka haddii telefoonkaagu ku weydiiyo. IMSIYA waxay sugaysaa xaqiijinta; ha ku celin lacag-bixinta.','M-Pesa prompt sent. Enter your PIN if your phone asks. IMSIYA is waiting for confirmation; do not pay again.') + ' ' + tr('Wadarta:', 'Total:') + ' KES ' + Number(data.amount_kes).toLocaleString('en-KE'));
         return;
       }
     } catch (e: any) {
@@ -3123,7 +3125,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, total_amount, currency, status, payment_status, payment_method, delivery_full_name, delivery_phone, delivery_county, delivery_town, delivery_address, delivery_notes, created_at')
+        .select('id, total_amount, currency, status, payment_status, payment_method, cyzora_reference, cyzora_mpesa_receipt, created_at, delivery_full_name, delivery_phone, delivery_county, delivery_town, delivery_address, delivery_notes')
         .eq('customer_id', session.user.id)
         .order('created_at', { ascending: false })
         .limit(30);
@@ -3135,6 +3137,36 @@ function AppContent() {
       setOrdersLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!paymentConfirmationOrderId) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let attempts = 0;
+    const checkPayment = async () => {
+      try {
+        const { data, error } = await supabase.from('orders').select('id, payment_status, cyzora_mpesa_receipt, cyzora_reference').eq('id', paymentConfirmationOrderId).eq('customer_id', session?.user?.id || '').maybeSingle();
+        if (!active) return;
+        if (error) throw error;
+        if (data?.payment_status === 'paid') {
+          const receipt = String(data.cyzora_mpesa_receipt || data.cyzora_reference || '');
+          setCheckoutMessageType('success');
+          setCheckoutMessage(tr('LACAGTA WAA LA XAQIIJIYEY! Dalabkaaga waa la helay. Caddeynta lacag-bixinta:', 'PAYMENT SUCCESSFUL! Your order is confirmed. Payment reference:') + ' ' + (receipt || String(data.id).slice(0, 12)));
+          setCart([]);
+          setPaymentConfirmationOrderId(null);
+          void loadMyOrders();
+          return;
+        }
+        attempts += 1;
+        if (attempts < 90) timer = setTimeout(checkPayment, 5000);
+      } catch (error: any) {
+        console.log('Payment confirmation check:', error?.message || error);
+        if (active && attempts++ < 90) timer = setTimeout(checkPayment, 7000);
+      }
+    };
+    void checkPayment();
+    return () => { active = false; if (timer) clearTimeout(timer); };
+  }, [paymentConfirmationOrderId, session?.user?.id]);
 
   const loadMonthlyRewards = async () => {
     if (!session?.user?.id) { setMonthlyRewards([]); return; }
@@ -3336,7 +3368,9 @@ function AppContent() {
             {order.payment_status === 'paid' && order.status === 'pending' && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => updateOrderTrackingStatus(order.id, 'processing')}><Text style={styles.secondaryButtonText}>{tr('Bilow diyaarinta', 'Start preparing')}</Text></TouchableOpacity>}
             {order.payment_status === 'paid' && order.status === 'processing' && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => updateOrderTrackingStatus(order.id, 'shipped')}><Text style={styles.secondaryButtonText}>{tr('Alaabta waa la diray', 'Mark as shipped')}</Text></TouchableOpacity>}
             {order.status === 'shipped' && <Text style={styles.shopStatusText}>{tr('Sug in macmiilku xaqiijiyo inuu helay alaabta.', 'Waiting for the customer to confirm delivery.')}</Text>}
-            <Text style={styles.shopStatusText}>{tr('Bixinta:', 'Payment:')} {String(order.payment_status || '—')} · {tr('Habka:', 'Method:')} {order.payment_method || '—'}</Text>
+            <Text style={styles.shopStatusText}>{tr('Bixinta:', 'Payment:')} {String(order.payment_status || '—')}</Text>
+            {String(order.payment_status || '').toLowerCase() === 'paid' ? <View style={{ backgroundColor: '#E8F7EF', borderRadius: 10, padding: 11, marginTop: 8 }}><Text style={{ color: '#176B3A', fontWeight: '900' }}>✓ {tr('Caddeynta lacag-bixinta', 'Payment receipt')}</Text><Text selectable style={{ color: '#176B3A', fontSize: 13, marginTop: 4 }}>{order.cyzora_mpesa_receipt || order.cyzora_reference || String(order.id).slice(0, 12)}</Text></View> : null}
+            <Text style={styles.shopStatusText}>{tr('Habka:', 'Method:')} {order.payment_method || '—'}</Text>
             <Text style={styles.shopStatusText}>{tr('Gaarsiin:', 'Delivery:')} {order.delivery_full_name || '—'} · {order.delivery_phone || '—'}</Text>
             <Text style={styles.shopStatusText}>{[order.delivery_county, order.delivery_town, order.delivery_address].filter(Boolean).join(', ') || tr('Cinwaan lama hayo', 'No address')}</Text>
             {!!order.delivery_notes && <Text style={styles.shopStatusText}>{tr('Qoraal:', 'Notes:')} {order.delivery_notes}</Text>}
