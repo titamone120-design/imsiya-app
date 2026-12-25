@@ -1986,7 +1986,7 @@ function AppContent() {
   const addToCart = (product: Product, variant?: ProductVariant) => {
     if ((product.product_variants?.length || 0) > 0 && !variant) {
       setSelectedProduct(product);
-      setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
+      setSelectedProductVariantId('');
       setSelectedShopContact(null);
       setScreen('product');
       void loadShopContactForProduct(product);
@@ -2315,7 +2315,7 @@ function AppContent() {
         activeOpacity={0.82}
         onPress={() => {
           setSelectedProduct(product);
-          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
+          setSelectedProductVariantId('');
           setSelectedShopContact(null);
           setScreen('product');
           void loadShopContactForProduct(product);
@@ -2369,7 +2369,7 @@ function AppContent() {
       <TouchableOpacity style={[styles.favoriteToggle, featured && styles.featuredFavoriteToggle]} onPress={() => toggleFavorite(product.id)}><Text style={[styles.favoriteToggleText, featured && styles.featuredFavoriteToggleText]}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       {!featured && <Text style={styles.productCategory}>{translateMarketplaceCategory(product.category, language)}</Text>}
       {!featured && <TouchableOpacity onPress={() => { setSelectedProduct(product);
-          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || ''); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
+          setSelectedProductVariantId(''); setSelectedShopContact(null); setScreen('product'); void loadShopContactForProduct(product); }} style={styles.productDetailsButton}>
         <Text style={styles.productDetailsButtonText}>{tr("Faahfaahin", "Details")}</Text>
       </TouchableOpacity>}
       <View style={[styles.productPriceRow, featured && styles.featuredProductPriceRow]}>
@@ -2847,7 +2847,7 @@ function AppContent() {
             activeOpacity={0.92}
             onPress={() => {
               setSelectedProduct(product);
-          setSelectedProductVariantId(product.product_variants?.find(v => Number(v.stock) > 0)?.id || product.product_variants?.[0]?.id || '');
+          setSelectedProductVariantId('');
               setSelectedShopContact(null);
               setScreen('product');
               void loadShopContactForProduct(product);
@@ -3679,7 +3679,7 @@ function AppContent() {
         {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
         {!!selectedProduct.product_variants?.length && (() => {
           const colorVariants = selectedProduct.product_variants.filter(variant => !!getVariantColorHex(variant.label));
-          const selectedColorName = getVariantColorName(selectedVariantForDetails?.label || '');
+          const selectedColorName = getVariantColorName(selectedVariantForDetails?.label || colorVariants.find(variant => Number(variant.stock) > 0)?.label || '');
           const variantsForColor = colorVariants.length
             ? colorVariants.filter(variant => getVariantColorName(variant.label).toLowerCase() === selectedColorName.toLowerCase())
             : selectedProduct.product_variants;
@@ -3690,7 +3690,7 @@ function AppContent() {
                 <Text style={styles.label}>{deliveryTr('Dooro midabka', 'Choose a color', 'Chagua rangi', 'اختر اللون')}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 8, marginBottom: 12 }}>
                   {[...new Map(colorVariants.map(variant => [getVariantColorName(variant.label).toLowerCase(), variant])).values()].map(variant => {
-                    const chosen = getVariantColorName(selectedVariantForDetails?.label || '').toLowerCase() === getVariantColorName(variant.label).toLowerCase();
+                    const chosen = selectedColorName.toLowerCase() === getVariantColorName(variant.label).toLowerCase();
                     const unavailable = !colorVariants.some(item => getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0);
                     const hex = getVariantColorHex(variant.label)!;
                     return <TouchableOpacity key={variant.id} disabled={unavailable} accessibilityRole="button" accessibilityLabel={getVariantColorName(variant.label)} accessibilityState={{ selected: chosen }} onPress={() => {
@@ -3735,7 +3735,7 @@ function AppContent() {
             <Text style={{ color: '#81778C', fontSize: 12, marginTop: 3, textAlign: 'center' }}>{deliveryTr('Dukaanku weli ma gelin lambarka telefoonka.', 'The shop has not added a phone number yet.', 'Duka bado haijaweka nambari ya simu.', 'لم يضف المتجر رقم هاتف بعد.')}</Text>
           </View>
         )}
-        <TouchableOpacity style={[styles.primaryButton, ((selectedProduct.product_variants?.length ? Number(selectedProduct.product_variants.find(v => v.id === selectedProductVariantId)?.stock ?? 0) : selectedProduct.stock) <= 0) && styles.disabledButton]} disabled={(selectedProduct.product_variants?.length ? Number(selectedProduct.product_variants.find(v => v.id === selectedProductVariantId)?.stock ?? 0) : selectedProduct.stock) <= 0} onPress={() => addToCart(selectedProduct, selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId))}>
+        <TouchableOpacity style={[styles.primaryButton, ((selectedProduct.product_variants?.length ? (!selectedProductVariantId || Number(selectedProduct.product_variants.find(v => v.id === selectedProductVariantId)?.stock ?? 0) <= 0) : selectedProduct.stock <= 0)) && styles.disabledButton]} disabled={selectedProduct.product_variants?.length ? (!selectedProductVariantId || Number(selectedProduct.product_variants.find(v => v.id === selectedProductVariantId)?.stock ?? 0) <= 0) : selectedProduct.stock <= 0} onPress={() => addToCart(selectedProduct, selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId))}>
           <Text style={styles.buttonText}>{tr("Ku dar cart-ka", "Add to cart")}</Text>
         </TouchableOpacity>
         <View style={{ marginTop: 24, paddingTop: 18, borderTopWidth: 1, borderTopColor: '#E8E0F0' }}>
