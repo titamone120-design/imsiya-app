@@ -777,6 +777,7 @@ function AppContent() {
   const [search, setSearch] = useState('');
   const [selectedDiscoveryCountry, setSelectedDiscoveryCountry] = useState('Kenya');
   const [selectedDiscoveryCounty, setSelectedDiscoveryCounty] = useState('');
+  const [discoveryCountyModalOpen, setDiscoveryCountyModalOpen] = useState(false);
   const discoveryCountries = ['Kenya'];
   const shopCountries = ['Kenya', 'Somalia', 'Tanzania', 'Uganda', 'Ethiopia', 'United Arab Emirates', 'Saudi Arabia', 'United Kingdom', 'United States', 'China', 'India'];
 
@@ -2908,13 +2909,18 @@ function AppContent() {
         <Text style={{ color: '#77717F', fontSize: 12, marginBottom: 10 }}>{deliveryTr('Ka raadi dukaamo iyo alaabo guud ahaan Kenya.', 'Discover shops and products across Kenya.', 'Gundua maduka na bidhaa kote Kenya.', 'اكتشف المتاجر والمنتجات في جميع أنحاء كينيا.')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{discoveryCountries.map(country => <TouchableOpacity key={country} onPress={() => { setSelectedDiscoveryCountry(country); setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, country, ''); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCountry === country ? '#FFFFFF' : '#4D376B', fontSize: 12, fontWeight: '800' }}>{country === 'All countries' ? deliveryTr('Dhammaan dalalka', 'All countries', 'Nchi zote', 'كل البلدان') : country}</Text></TouchableOpacity>)}</ScrollView>
         {selectedDiscoveryCountry === 'Kenya' ? (
-          <View style={{ marginTop: 10 }}>
-            <Text style={{ color: '#4D376B', fontSize: 12, fontWeight: '900', marginBottom: 8 }}>{deliveryTr('Dooro county-ga Kenya', 'Choose a Kenya county', 'Chagua kaunti ya Kenya', 'اختر مقاطعة في كينيا')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-              <TouchableOpacity onPress={() => { setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, 'Kenya', ''); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, backgroundColor: !selectedDiscoveryCounty ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: !selectedDiscoveryCounty ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: !selectedDiscoveryCounty ? '#FFFFFF' : '#4D376B', fontSize: 11, fontWeight: '800' }}>{deliveryTr('Dhammaan counties', 'All counties', 'Kaunti zote', 'كل المقاطعات')}</Text></TouchableOpacity>
-              {kenyaCounties.map(county => <TouchableOpacity key={county} onPress={() => { setSelectedDiscoveryCounty(county); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, 'Kenya', county); }} style={{ paddingVertical: 8, paddingHorizontal: 11, borderRadius: 18, backgroundColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCounty === county ? '#FFFFFF' : '#4D376B', fontSize: 11, fontWeight: '800' }}>{county}</Text></TouchableOpacity>)}
+          <TouchableOpacity
+            onPress={() => setDiscoveryCountyModalOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={deliveryTr('Dooro county', 'Choose county')}
+            style={{ marginTop: 10, minHeight: 52, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E2D8ED', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#776B83', fontSize: 11, fontWeight: '700', marginBottom: 3 }}>{deliveryTr('County-ga aad rabto', 'Choose a county')}</Text>
+              <Text style={{ color: '#4D376B', fontSize: 15, fontWeight: '900' }}>{selectedDiscoveryCounty || deliveryTr('Dhammaan counties', 'All counties')}</Text>
             </View>
-          </View>
+            <Text style={{ color: '#6D28D9', fontSize: 20, fontWeight: '900' }}>⌄</Text>
+          </TouchableOpacity>
         ) : null}
       </View>
       <View style={styles.sectionHeader}>
@@ -4547,6 +4553,33 @@ function AppContent() {
   return (
     <View style={[styles.container, { backgroundColor: themePalette.page }]}>
       <StatusBar barStyle="dark-content" backgroundColor={themePalette.page} />
+      <Modal visible={discoveryCountyModalOpen} transparent animationType="slide" onRequestClose={() => setDiscoveryCountyModalOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(20,10,30,0.55)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: '72%' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <View>
+                <Text style={{ color: '#3D2D52', fontSize: 19, fontWeight: '900' }}>{deliveryTr('Dooro county-ga Kenya', 'Choose a Kenya county')}</Text>
+                <Text style={{ color: '#81758D', fontSize: 12, marginTop: 3 }}>{deliveryTr('Dooro hal county si aad u shaandhayso suuqa.', 'Select one county to filter the marketplace.')}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setDiscoveryCountyModalOpen(false)} accessibilityLabel={tr('Xir', 'Close')} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1ECF7', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#5B3B7A', fontSize: 23, lineHeight: 26 }}>×</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+              <TouchableOpacity onPress={() => { setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); setDiscoveryCountyModalOpen(false); void loadProducts(true, category, 'Kenya', ''); }} style={{ padding: 14, borderRadius: 12, marginBottom: 8, backgroundColor: !selectedDiscoveryCounty ? '#6D28D9' : '#F5F0FA', borderWidth: 1, borderColor: !selectedDiscoveryCounty ? '#6D28D9' : '#E7DDF0' }}>
+                <Text style={{ color: !selectedDiscoveryCounty ? '#FFFFFF' : '#4D376B', fontSize: 14, fontWeight: '900' }}>{deliveryTr('Dhammaan counties', 'All counties')}</Text>
+              </TouchableOpacity>
+              {kenyaCounties.map(county => (
+                <TouchableOpacity key={county} onPress={() => { setSelectedDiscoveryCounty(county); setProductsPage(0); setProductsHasMore(true); setDiscoveryCountyModalOpen(false); void loadProducts(true, category, 'Kenya', county); }} style={{ padding: 14, borderRadius: 12, marginBottom: 7, backgroundColor: selectedDiscoveryCounty === county ? '#F0E7FA' : '#FFFFFF', borderWidth: 1, borderColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#EEE7F3', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ color: '#4D376B', fontSize: 14, fontWeight: '800' }}>{county}</Text>
+                  {selectedDiscoveryCounty === county ? <Text style={{ color: '#6D28D9', fontWeight: '900' }}>✓</Text> : null}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={productImageViewerOpen} transparent animationType="fade" onRequestClose={() => setProductImageViewerOpen(false)}>
         <View style={{ flex: 1, backgroundColor: '#08060B', justifyContent: 'center' }}>
           <TouchableOpacity onPress={() => setProductImageViewerOpen(false)} accessibilityRole="button" accessibilityLabel={tr('Xir sawirka', 'Close image')} style={{ position: 'absolute', top: Platform.OS === 'ios' ? 52 : 28, right: 20, zIndex: 2, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
