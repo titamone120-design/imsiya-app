@@ -2347,7 +2347,10 @@ function AppContent() {
                 accessibilityLabel={tr('Dooro midabka', 'Choose color') + ': ' + getVariantColorName(variant.label)}
                 onPress={() => {
                   setSelectedProduct(product);
-                  setSelectedProductVariantId(variant.id);
+                  const colorChoice = product.product_variants?.find(item =>
+                    getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0
+                  ) || variant;
+                  setSelectedProductVariantId(colorChoice.id);
                   setSelectedShopContact(null);
                   setScreen('product');
                   void loadShopContactForProduct(product);
