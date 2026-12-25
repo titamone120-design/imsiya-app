@@ -79,6 +79,18 @@ type Product = {
 };
 
 type ProductVariant = { id: string; label: string; price: number; stock: number; image_url?: string | null };
+const PRODUCT_COLOR_SWATCHES: { name: string; hex: string }[] = [
+  { name: 'Black', hex: '#171717' }, { name: 'White', hex: '#FFFFFF' },
+  { name: 'Red', hex: '#E53935' }, { name: 'Blue', hex: '#246BFD' },
+  { name: 'Green', hex: '#239B56' }, { name: 'Yellow', hex: '#F4D03F' },
+  { name: 'Pink', hex: '#F48FB1' }, { name: 'Purple', hex: '#8E44AD' },
+  { name: 'Grey', hex: '#9E9E9E' }, { name: 'Brown', hex: '#795548' },
+  { name: 'Beige', hex: '#D8C3A5' }, { name: 'Silver', hex: '#C0C0C0' },
+  { name: 'Gold', hex: '#D4AF37' },
+];
+const getVariantColorName = (label: string) => String(label || '').split('/')[0].trim();
+const getVariantColorHex = (label: string) => PRODUCT_COLOR_SWATCHES.find(color => color.name.toLowerCase() === getVariantColorName(label).toLowerCase())?.hex;
+
 type CartItem = Product & {
   quantity: number;
   cartLineId: string;
@@ -2324,6 +2336,34 @@ function AppContent() {
         <Text numberOfLines={2} style={[styles.productName, featured && styles.featuredProductName]}>{product.name}</Text>
       </TouchableOpacity>
       {!!product.shop_name && <Text numberOfLines={1} style={[styles.productShopName, featured && styles.featuredProductShopName]}>{product.shop_name}</Text>}
+      {!!product.product_variants?.some(variant => !!getVariantColorHex(variant.label)) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 7, marginBottom: 2 }}>
+          {[...new Map(product.product_variants.filter(variant => !!getVariantColorHex(variant.label)).map(variant => [getVariantColorName(variant.label).toLowerCase(), variant])).values()].slice(0, 7).map(variant => {
+            const hex = getVariantColorHex(variant.label)!;
+            return (
+              <TouchableOpacity
+                key={variant.id}
+                accessibilityRole="button"
+                accessibilityLabel={tr('Dooro midabka', 'Choose color') + ': ' + getVariantColorName(variant.label)}
+                onPress={() => {
+                  setSelectedProduct(product);
+                  const colorChoice = product.product_variants?.find(item =>
+                    getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0
+                  ) || variant;
+                  setSelectedProductVariantId(colorChoice.id);
+                  setSelectedShopContact(null);
+                  setScreen('product');
+                  void loadShopContactForProduct(product);
+                }}
+                style={{ width: featured ? 17 : 20, height: featured ? 17 : 20, borderRadius: 12, backgroundColor: hex, borderWidth: hex === '#FFFFFF' || hex === '#F4D03F' || hex === '#D8C3A5' ? 1 : 0, borderColor: '#B8AFC2', alignItems: 'center', justifyContent: 'center' }}
+              >
+                {hex === '#FFFFFF' ? <Text style={{ color: '#6B4AA0', fontSize: 10, fontWeight: '900' }}>✓</Text> : null}
+              </TouchableOpacity>
+            );
+          })}
+          {product.product_variants.filter(variant => !!getVariantColorHex(variant.label)).length > 7 ? <Text style={{ color: '#756B80', fontSize: 10 }}>+{product.product_variants.filter(variant => !!getVariantColorHex(variant.label)).length - 7}</Text> : null}
+        </View>
+      )}
 
       <TouchableOpacity style={[styles.favoriteToggle, featured && styles.featuredFavoriteToggle]} onPress={() => toggleFavorite(product.id)}><Text style={[styles.favoriteToggleText, featured && styles.featuredFavoriteToggleText]}>{favoriteIds.includes(product.id) ? '♥' : '♡'}</Text></TouchableOpacity>
       {!featured && <Text style={styles.productCategory}>{translateMarketplaceCategory(product.category, language)}</Text>}
@@ -3636,16 +3676,47 @@ function AppContent() {
         {selectedProduct.original_price != null && selectedProduct.original_price > selectedProduct.price ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}><Text style={{ color: '#8A8292', fontSize: 14, textDecorationLine: 'line-through' }}>{money(selectedProduct.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 13, fontWeight: '900' }}>-{Math.round((1 - selectedProduct.price / selectedProduct.original_price) * 100)}%</Text></View> : null}
         {!!selectedProduct.description?.trim() && <Text style={styles.shopStatusText}>{selectedProduct.description.trim()}</Text>}
         {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
-        {!!selectedProduct.product_variants?.length && <View style={{ marginTop: 14, marginBottom: 8 }}>
-          <Text style={styles.label}>{deliveryTr('Dooro nooca alaabta', 'Choose a product option', 'Chagua chaguo la bidhaa', 'اختر خيار المنتج')}</Text>
-          <View style={styles.categoryChoices}>{selectedProduct.product_variants.map(variant => {
-            const chosen = selectedProductVariantId === variant.id;
-            const unavailable = Number(variant.stock) <= 0;
-            return <TouchableOpacity key={variant.id} disabled={unavailable} onPress={() => setSelectedProductVariantId(variant.id)} style={[styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }]}>
-              <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{variant.label} · {money(Number(variant.price), language)}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
-            </TouchableOpacity>;
-          })}</View>
-        </View>}
+        {!!selectedProduct.product_variants?.length && (() => {
+          const colorVariants = selectedProduct.product_variants.filter(variant => !!getVariantColorHex(variant.label));
+          const selectedColorName = getVariantColorName(selectedVariantForDetails?.label || '');
+          const variantsForColor = colorVariants.length
+            ? colorVariants.filter(variant => getVariantColorName(variant.label).toLowerCase() === selectedColorName.toLowerCase())
+            : selectedProduct.product_variants;
+          const hasColorDimension = colorVariants.some(variant => variant.label.includes('/'));
+          return (
+            <View style={{ marginTop: 14, marginBottom: 8 }}>
+              {colorVariants.length > 0 ? <>
+                <Text style={styles.label}>{deliveryTr('Dooro midabka', 'Choose a color', 'Chagua rangi', 'اختر اللون')}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 8, marginBottom: 12 }}>
+                  {[...new Map(colorVariants.map(variant => [getVariantColorName(variant.label).toLowerCase(), variant])).values()].map(variant => {
+                    const chosen = getVariantColorName(selectedVariantForDetails?.label || '').toLowerCase() === getVariantColorName(variant.label).toLowerCase();
+                    const unavailable = !colorVariants.some(item => getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0);
+                    const hex = getVariantColorHex(variant.label)!;
+                    return <TouchableOpacity key={variant.id} disabled={unavailable} accessibilityRole="button" accessibilityLabel={getVariantColorName(variant.label)} accessibilityState={{ selected: chosen }} onPress={() => {
+                      const next = colorVariants.find(item => getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0)
+                        || variant;
+                      setSelectedProductVariantId(next.id);
+                    }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: hex, borderWidth: chosen ? 3 : 1, borderColor: chosen ? '#6B4AA0' : '#D8D0E0', alignItems: 'center', justifyContent: 'center', opacity: unavailable ? 0.35 : 1, elevation: chosen ? 2 : 0 }}>
+                      {chosen ? <Text style={{ color: ['#FFFFFF','#F4D03F','#D8C3A5','#C0C0C0'].includes(hex) ? '#30283A' : '#FFFFFF', fontSize: 20, fontWeight: '900' }}>✓</Text> : null}
+                    </TouchableOpacity>;
+                  })}
+                </View>
+                <Text style={styles.myShopHint}>{deliveryTr('Midabka la doortay: ', 'Selected color: ', 'Rangi iliyochaguliwa: ', 'اللون المختار: ')}{selectedColorName}</Text>
+              </> : null}
+              {(hasColorDimension || colorVariants.length === 0) ? <>
+                <Text style={styles.label}>{deliveryTr('Dooro cabbirka / nooca', 'Choose size / option', 'Chagua ukubwa / chaguo', 'اختر المقاس / الخيار')}</Text>
+                <View style={styles.categoryChoices}>{variantsForColor.map(variant => {
+                  const chosen = selectedProductVariantId === variant.id;
+                  const unavailable = Number(variant.stock) <= 0;
+                  const optionLabel = colorVariants.length && variant.label.includes('/') ? variant.label.split('/').slice(1).join('/').trim() : variant.label;
+                  return <TouchableOpacity key={variant.id} disabled={unavailable} onPress={() => setSelectedProductVariantId(variant.id)} style={[styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }]}>
+                    <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel} · {money(Number(variant.price), language)}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
+                  </TouchableOpacity>;
+                })}</View>
+              </> : null}
+            </View>
+          );
+        })()}
         {(() => { const v = selectedProduct.product_variants?.find(item => item.id === selectedProductVariantId); const available = v ? Number(v.stock) : selectedProduct.stock; return <Text style={styles.stockText}>{available > 0 ? `${tr('Kaydka:', 'Stock:')} ${available}` : tr('Waa dhammaatay', 'Out of stock')}</Text>; })()}
         {selectedShopContactLoading ? (
           <View style={[styles.secondaryButton, { marginTop: 12, marginBottom: 8 }]}>
