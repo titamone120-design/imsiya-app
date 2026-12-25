@@ -698,6 +698,7 @@ function AppContent() {
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
+  const [expandedShopSection, setExpandedShopSection] = useState('');
   const [screen, setScreen] = useState<'home' | 'product-search' | 'subcategories' | 'category-products' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
   const [marketType, setMarketType] = useState<'cargo'|'job'>('cargo');
   const [marketRows, setMarketRows] = useState<any[]>([]);
@@ -4265,6 +4266,7 @@ function AppContent() {
         <View style={styles.myShopLoading}><ActivityIndicator size="large" color="#4D376B" /><Text style={styles.myShopHint}>{tr("Dukaanka waa la soo rarayaa...", "Loading your shop...")}</Text></View>
       ) : (
         <>
+          {expandedShopSection === 'details' && (
           <View style={styles.myShopPanel}>
             <View style={styles.myShopSectionHeading}>
               <Text style={styles.myShopSectionIcon}>✦</Text>
@@ -4300,6 +4302,8 @@ function AppContent() {
               <Text style={styles.buttonText}>{tr("Kaydi xogta dukaanka", "Save Shop Details")}</Text>
             </TouchableOpacity>
           </View>
+
+          )}
 
           {myShop && (
             <View style={styles.myShopStatusPanel}>
@@ -4341,6 +4345,23 @@ function AppContent() {
           )}
 
 
+          <View style={{ gap: 10, marginTop: 4, marginBottom: 16 }}>
+            {[
+              { key: 'details', icon: '🏪', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details and $5 monthly subscription') },
+              { key: 'products', icon: '📦', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
+              { key: 'orders', icon: '🧾', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
+            ].map(item => (
+              <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: expandedShopSection === item.key ? '#6D28D9' : '#E9E2F1', borderRadius: 15, padding: 14 }}>
+                <Text style={{ fontSize: 24, marginRight: 12 }}>{item.icon}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#3D2D52', fontSize: 16, fontWeight: '900' }}>{item.title}</Text>
+                  <Text style={{ color: '#81778C', fontSize: 12, marginTop: 3 }}>{item.subtitle}</Text>
+                </View>
+                <Text style={{ color: '#6D28D9', fontSize: 22, fontWeight: '800' }}>{expandedShopSection === item.key ? '−' : '›'}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {expandedShopSection === 'orders' && (
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Dalabyada dukaankayga", "Shop Orders")}</Text>
@@ -4354,6 +4375,8 @@ function AppContent() {
             <Text style={styles.myShopActionArrow}>›</Text>
           </TouchableOpacity>
 
+          )}
+          {expandedShopSection === 'products' && (
           <View style={styles.myShopSectionBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.myShopSectionTitle}>{tr("Alaabtayda", "My Products")}</Text>
@@ -4545,6 +4568,7 @@ function AppContent() {
               {addingProduct || productImageUploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{editingProductId ? tr("Kaydi isbeddelka", "Save Changes") : tr("Ku dar alaabta", "Add Product")}</Text>}
             </TouchableOpacity>
           </View>
+          )}
         </>
       )}
     </View>
