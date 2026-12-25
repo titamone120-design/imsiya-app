@@ -3709,8 +3709,8 @@ function AppContent() {
                   const chosen = selectedProductVariantId === variant.id;
                   const unavailable = Number(variant.stock) <= 0;
                   const optionLabel = colorVariants.length && variant.label.includes('/') ? variant.label.split('/').slice(1).join('/').trim() : variant.label;
-                  return <TouchableOpacity key={variant.id} disabled={unavailable} accessibilityRole="button" accessibilityState={{ selected: chosen, disabled: unavailable }} onPress={() => setSelectedProductVariantId(variant.id)} style={[styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }]}>
-                    <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ''}</Text>
+                  return <TouchableOpacity key={variant.id} disabled={unavailable} onPress={() => setSelectedProductVariantId(variant.id)} style={[styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }]}>
+                    <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel} · {money(Number(variant.price), language)}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
                   </TouchableOpacity>;
                 })}</View>
               </> : null}
