@@ -775,9 +775,10 @@ function AppContent() {
   const [category, setCategory] = useState('Dhammaan');
   const [categoryParentOpen, setCategoryParentOpen] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedDiscoveryCountry, setSelectedDiscoveryCountry] = useState('All countries');
+  const [selectedDiscoveryCountry, setSelectedDiscoveryCountry] = useState('Kenya');
   const [selectedDiscoveryCounty, setSelectedDiscoveryCounty] = useState('');
-  const discoveryCountries = ['All countries', 'Kenya', 'Somalia', 'Tanzania', 'Uganda', 'Ethiopia', 'United Arab Emirates', 'Saudi Arabia', 'United Kingdom', 'United States', 'China', 'India'];
+  const discoveryCountries = ['Kenya'];
+  const shopCountries = ['Kenya', 'Somalia', 'Tanzania', 'Uganda', 'Ethiopia', 'United Arab Emirates', 'Saudi Arabia', 'United Kingdom', 'United States', 'China', 'India'];
 
   const [shopName, setShopName] = useState('');
   const [shopDescription, setShopDescription] = useState('');
@@ -2904,7 +2905,7 @@ function AppContent() {
 
       <View style={{ marginTop: 14, marginBottom: 8 }}>
         <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
-        <Text style={{ color: '#77717F', fontSize: 12, marginBottom: 10 }}>{deliveryTr('Ka raadi dukaamo iyo alaabo dalal kala duwan.', 'Discover shops and products from different countries.', 'Gundua maduka na bidhaa kutoka nchi mbalimbali.', 'اكتشف المتاجر والمنتجات من بلدان مختلفة.')}</Text>
+        <Text style={{ color: '#77717F', fontSize: 12, marginBottom: 10 }}>{deliveryTr('Ka raadi dukaamo iyo alaabo guud ahaan Kenya.', 'Discover shops and products across Kenya.', 'Gundua maduka na bidhaa kote Kenya.', 'اكتشف المتاجر والمنتجات في جميع أنحاء كينيا.')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{discoveryCountries.map(country => <TouchableOpacity key={country} onPress={() => { setSelectedDiscoveryCountry(country); setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, country, ''); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCountry === country ? '#FFFFFF' : '#4D376B', fontSize: 12, fontWeight: '800' }}>{country === 'All countries' ? deliveryTr('Dhammaan dalalka', 'All countries', 'Nchi zote', 'كل البلدان') : country}</Text></TouchableOpacity>)}</ScrollView>
         {selectedDiscoveryCountry === 'Kenya' ? (
           <View style={{ marginTop: 10 }}>
@@ -4273,7 +4274,7 @@ function AppContent() {
             <Text style={styles.label}>{deliveryTr('Lambarka telefoonka dukaanka', 'Shop phone number', 'Nambari ya simu ya duka', 'رقم هاتف المتجر')}</Text>
             <TextInput style={styles.input} placeholder={deliveryTr('Tusaale: +254 712 345 678', 'Example: +254 712 345 678', 'Mfano: +254 712 345 678', 'مثال: +254 712 345 678')} value={shopPhone} onChangeText={setShopPhone} keyboardType="phone-pad" />
             <Text style={styles.label}>{deliveryTr('Dalka dukaanka', 'Shop country', 'Nchi ya duka', 'بلد المتجر')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>{discoveryCountries.filter(country => country !== 'All countries').map(country => <TouchableOpacity key={country} onPress={() => setShopCountry(country)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: shopCountry === country ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCountry === country ? '#6D28D9' : '#FFFFFF' }}><Text style={{ color: shopCountry === country ? '#FFFFFF' : '#443B4D', fontSize: 12, fontWeight: '700' }}>{country}</Text></TouchableOpacity>)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>{shopCountries.map(country => <TouchableOpacity key={country} onPress={() => setShopCountry(country)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: shopCountry === country ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCountry === country ? '#6D28D9' : '#FFFFFF' }}><Text style={{ color: shopCountry === country ? '#FFFFFF' : '#443B4D', fontSize: 12, fontWeight: '700' }}>{country}</Text></TouchableOpacity>)}</View>
             {shopCountry === 'Kenya' && (
               <View style={{ marginTop: 8, marginBottom: 12 }}>
                 <Text style={styles.label}>{deliveryTr('County-ga dukaanka', 'Shop county', 'Kaunti ya duka', 'مقاطعة المتجر')}</Text>
