@@ -105,6 +105,7 @@ type Shop = {
   description: string | null;
   phone: string | null;
   country?: string | null;
+  county?: string | null;
   active: boolean;
 };
 
@@ -781,6 +782,8 @@ function AppContent() {
   const [shopDescription, setShopDescription] = useState('');
   const [shopPhone, setShopPhone] = useState('');
   const [shopCountry, setShopCountry] = useState('Kenya');
+  const [shopCounty, setShopCounty] = useState('');
+  const kenyaCounties = ['Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu', 'Garissa', 'Homa Bay', 'Isiolo', 'Kajiado', 'Kakamega', 'Kericho', 'Kiambu', 'Kilifi', 'Kirinyaga', 'Kisii', 'Kisumu', 'Kitui', 'Kwale', 'Laikipia', 'Lamu', 'Machakos', 'Makueni', 'Mandera', 'Marsabit', 'Meru', 'Migori', 'Mombasa', 'Murang’a', 'Nairobi', 'Nakuru', 'Nandi', 'Narok', 'Nyamira', 'Nyandarua', 'Nyeri', 'Samburu', 'Siaya', 'Taita-Taveta', 'Tana River', 'Tharaka-Nithi', 'Trans Nzoia', 'Turkana', 'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot'];
   const [myShop, setMyShop] = useState<Shop | null>(null);
   const [selectedShopContact, setSelectedShopContact] = useState<{ shop_name: string; phone: string } | null>(null);
   const [selectedShopContactLoading, setSelectedShopContactLoading] = useState(false);
@@ -1692,7 +1695,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('shops')
-        .select('id, shop_name, description, phone, country, active')
+        .select('id, shop_name, description, phone, country, county, active')
         .eq('owner_id', session.user.id)
         .maybeSingle();
 
@@ -1707,9 +1710,11 @@ function AppContent() {
         setShopDescription(data.description || '');
         setShopPhone(data.phone || '');
         setShopCountry(data.country || 'Kenya');
+        setShopCounty(data.county || '');
       } else {
         setShopPhone('');
         setShopCountry('Kenya');
+        setShopCounty('');
       }
     } catch (e: any) {
       Alert.alert('IMSIYA', e.message || tr('Dukaanka lama soo qaadi karin.', 'Could not load shop.'));
@@ -2112,6 +2117,7 @@ function AppContent() {
             description: shopDescription.trim(),
             phone: shopPhone.trim(),
             country: shopCountry.trim(),
+            county: shopCountry === 'Kenya' ? shopCounty.trim() || null : null,
           },
           {
             onConflict: 'owner_id',
@@ -4255,6 +4261,19 @@ function AppContent() {
             <TextInput style={styles.input} placeholder={deliveryTr('Tusaale: +254 712 345 678', 'Example: +254 712 345 678', 'Mfano: +254 712 345 678', 'مثال: +254 712 345 678')} value={shopPhone} onChangeText={setShopPhone} keyboardType="phone-pad" />
             <Text style={styles.label}>{deliveryTr('Dalka dukaanka', 'Shop country', 'Nchi ya duka', 'بلد المتجر')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>{discoveryCountries.filter(country => country !== 'All countries').map(country => <TouchableOpacity key={country} onPress={() => setShopCountry(country)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: shopCountry === country ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCountry === country ? '#6D28D9' : '#FFFFFF' }}><Text style={{ color: shopCountry === country ? '#FFFFFF' : '#443B4D', fontSize: 12, fontWeight: '700' }}>{country}</Text></TouchableOpacity>)}</View>
+            {shopCountry === 'Kenya' && (
+              <View style={{ marginTop: 8, marginBottom: 12 }}>
+                <Text style={styles.label}>{deliveryTr('County-ga dukaanka', 'Shop county', 'Kaunti ya duka', 'مقاطعة المتجر')}</Text>
+                <Text style={styles.myShopHint}>{deliveryTr('Dooro mid ka mid ah 47-ka County ee Kenya.', 'Choose one of Kenya’s 47 counties.', 'Chagua mojawapo ya kaunti 47 za Kenya.', 'اختر واحدة من مقاطعات كينيا الـ47.')}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+                  {kenyaCounties.map(county => (
+                    <TouchableOpacity key={county} onPress={() => setShopCounty(county)} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: shopCounty === county ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCounty === county ? '#6D28D9' : '#FFFFFF' }}>
+                      <Text style={{ color: shopCounty === county ? '#FFFFFF' : '#443B4D', fontSize: 11, fontWeight: '700' }}>{county}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
             <Text style={styles.myShopHint}>{deliveryTr('Dooro dalka dukaankaagu ka shaqeeyo si macaamiishu uga heli karaan Global Discovery.', 'Choose where your shop operates so customers can find it in Global Discovery.', 'Chagua nchi ambako duka lako linafanya kazi ili wateja wakupate.', 'اختر البلد الذي يعمل فيه متجرك ليتمكن العملاء من العثور عليه.')}</Text>
             <Text style={styles.myShopHint}>{deliveryTr('Macmiishu waxay lambarkan ka wici karaan bogga alaabtaada.', 'Customers can call this number from your product page.', 'Wateja wanaweza kupiga nambari hii kutoka ukurasa wa bidhaa yako.', 'يمكن للعملاء الاتصال بهذا الرقم من صفحة المنتج.')}</Text>
             <TouchableOpacity style={styles.primaryButton} onPress={createOrUpdateShop} disabled={shopLoading}>
