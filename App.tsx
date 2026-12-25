@@ -2905,25 +2905,19 @@ function AppContent() {
         );
       })()}
 
-      <View style={{ marginTop: 14, marginBottom: 8 }}>
-        <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
-        <Text style={{ color: '#77717F', fontSize: 12, marginBottom: 10 }}>{deliveryTr('Ka raadi dukaamo iyo alaabo guud ahaan Kenya.', 'Discover shops and products across Kenya.', 'Gundua maduka na bidhaa kote Kenya.', 'اكتشف المتاجر والمنتجات في جميع أنحاء كينيا.')}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>{discoveryCountries.map(country => <TouchableOpacity key={country} onPress={() => { setSelectedDiscoveryCountry(country); setSelectedDiscoveryCounty(''); setProductsPage(0); setProductsHasMore(true); void loadProducts(true, category, country, ''); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#F1ECF7', borderWidth: 1, borderColor: selectedDiscoveryCountry === country ? '#6D28D9' : '#E2D8ED' }}><Text style={{ color: selectedDiscoveryCountry === country ? '#FFFFFF' : '#4D376B', fontSize: 12, fontWeight: '800' }}>{country === 'All countries' ? deliveryTr('Dhammaan dalalka', 'All countries', 'Nchi zote', 'كل البلدان') : country}</Text></TouchableOpacity>)}</ScrollView>
-        {selectedDiscoveryCountry === 'Kenya' ? (
-          <TouchableOpacity
-            onPress={() => setDiscoveryCountyModalOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={deliveryTr('Dooro county', 'Choose county')}
-            style={{ marginTop: 10, minHeight: 52, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E2D8ED', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#776B83', fontSize: 11, fontWeight: '700', marginBottom: 3 }}>{deliveryTr('County-ga aad rabto', 'Choose a county')}</Text>
-              <Text style={{ color: '#4D376B', fontSize: 15, fontWeight: '900' }}>{selectedDiscoveryCounty || deliveryTr('Dhammaan counties', 'All counties')}</Text>
-            </View>
-            <Text style={{ color: '#6D28D9', fontSize: 20, fontWeight: '900' }}>⌄</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <TouchableOpacity
+        onPress={() => setDiscoveryCountyModalOpen(true)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={deliveryTr('Maamul Global Discovery', 'Manage Global Discovery')}
+        style={{ marginTop: 12, marginBottom: 10, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: '#E2D8ED', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#4D376B', fontSize: 15, fontWeight: '900' }}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
+          <Text style={{ color: '#776B83', fontSize: 12, fontWeight: '700', marginTop: 3 }}>{selectedDiscoveryCountry} · {selectedDiscoveryCounty || deliveryTr('Dhammaan counties', 'All counties')}</Text>
+        </View>
+        <Text style={{ color: '#6D28D9', fontSize: 22, fontWeight: '900', marginLeft: 12 }}>⌄</Text>
+      </TouchableOpacity>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Qaybaha", "Categories")}</Text>
         <TouchableOpacity onPress={() => { setCategory('Dhammaan'); setSearch(''); loadProducts(true, 'Dhammaan'); }}>
