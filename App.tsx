@@ -4299,8 +4299,7 @@ function AppContent() {
 
           )}
 
-          {expandedShopSection === 'details' && (
-          {myShop && (
+          {expandedShopSection === 'details' && myShop && (
             <View style={styles.myShopStatusPanel}>
               <View style={styles.myShopStatusTop}>
                 <View style={{ flex: 1 }}>
@@ -4337,7 +4336,6 @@ function AppContent() {
                 </Text>
               )}
             </View>
-          )}
           )}
 
 
