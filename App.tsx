@@ -12,6 +12,7 @@ import {
   StyleSheet,
   StatusBar,
   TouchableOpacity,
+  Pressable,
   TextInput,
   Alert,
   ActivityIndicator,
@@ -3709,9 +3710,9 @@ function AppContent() {
                   const chosen = selectedProductVariantId === variant.id;
                   const unavailable = Number(variant.stock) <= 0;
                   const optionLabel = colorVariants.length && variant.label.includes('/') ? variant.label.split('/').slice(1).join('/').trim() : variant.label;
-                  return <TouchableOpacity key={variant.id} disabled={unavailable} onPress={() => setSelectedProductVariantId(variant.id)} style={[styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }]}>
+                  return <Pressable key={variant.id} disabled={unavailable} accessibilityRole="button" accessibilityState={{ selected: chosen, disabled: unavailable }} onPress={() => setSelectedProductVariantId(String(variant.id))} style={({ pressed }) => [styles.categoryButton, chosen && styles.categorySelected, unavailable && { opacity: 0.4 }, pressed && !unavailable && { opacity: 0.72, transform: [{ scale: 0.98 }] }]}>
                     <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
-                  </TouchableOpacity>;
+                  </Pressable>;
                 })}</View>
               </> : null}
             </View>
