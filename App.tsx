@@ -820,6 +820,7 @@ function AppContent() {
   const [productVariantColors, setProductVariantColors] = useState<string[]>([]);
   const [productVariantModels, setProductVariantModels] = useState<string[]>([]);
   const [productVariantDetails, setProductVariantDetails] = useState<Record<string, { price: string; stock: string; image_url: string }>>({});
+  const [productVariantColorImages, setProductVariantColorImages] = useState<Record<string, string>>({});
   const [expandedVariantPriceOptions, setExpandedVariantPriceOptions] = useState<Record<string, boolean>>({});
   const [selectedProductVariantId, setSelectedProductVariantId] = useState('');
   const [addingProduct, setAddingProduct] = useState(false);
@@ -1566,6 +1567,7 @@ function AppContent() {
     setProductVariantColors([...new Set(oldVariants.map(v => v.label.split(' / ')[0]).filter(Boolean))]);
     setProductVariantModels([...new Set(oldVariants.map(v => v.label.split(' / ').slice(1).join(' / ')).filter(Boolean))]);
     setProductVariantDetails(Object.fromEntries(oldVariants.map(v => [v.label, { price: String(v.price), stock: String(v.stock), image_url: v.image_url || '' }])));
+    setProductVariantColorImages(Object.fromEntries([...new Set(oldVariants.map(v => getVariantColorName(v.label)).filter(Boolean))].map(color => [color, oldVariants.find(v => getVariantColorName(v.label).toLowerCase() === color.toLowerCase() && v.image_url)?.image_url || ''])));
   };
 
   const deleteSellerProduct = (productId: string) => {
@@ -2337,8 +2339,12 @@ function AppContent() {
           const variantPrice = details?.price?.trim() ? Number(details.price) : price;
           const variantStock = details?.stock?.trim() ? Number(details.stock) : stock;
           if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for option: ${label}`);
-          const selectedLocalImageIndex = details?.image_url ? productImages.indexOf(details.image_url) : -1;
-          const selectedVariantImageUrl = selectedLocalImageIndex >= 0 ? (savedImageUrls[selectedLocalImageIndex] || savedImageUrl) : (details?.image_url || existing?.image_url || null);
+          const variantColor = getVariantColorName(label);
+          const selectedColorPhoto = productVariantColorImages[variantColor] || '';
+          const selectedLocalImageIndex = selectedColorPhoto ? productImages.indexOf(selectedColorPhoto) : -1;
+          const selectedVariantImageUrl = selectedLocalImageIndex >= 0
+            ? (savedImageUrls[selectedLocalImageIndex] || savedImageUrl)
+            : (details?.image_url || existing?.image_url || null);
           return { id: existing?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: selectedVariantImageUrl };
         }),
       };
@@ -2360,6 +2366,7 @@ function AppContent() {
       setProductVariantColors([]);
       setProductVariantModels([]);
       setProductVariantDetails({});
+      setProductVariantColorImages({});
 
       Alert.alert('IMSIYA', editingProductId ? tr('Alaabta waa la cusboonaysiiyey.', 'Product updated.') : tr('Alaabta waa lagu daray dukaanka.', 'Product added to your shop.'));
       await Promise.all([loadProducts(), loadMySellerProducts()]);
@@ -4570,6 +4577,30 @@ function AppContent() {
                   </View>
                 </View>
               )}
+              {productVariantColors.length > 0 && (
+                <View style={{ marginTop: 14 }}>
+                  <Text style={styles.label}>{tr('Sawirka midab kasta', 'Photo for each color')}</Text>
+                  <Text style={styles.myShopHint}>{tr('Midab kasta hal mar u dooro sawir. Cabbirrada midabkaas dhammaantood way wadaagayaan sawirka.', 'Choose one photo per color. Every size of that color will use the same photo.')}</Text>
+                  {productVariantColors.map(color => (
+                    <View key={'color-photo-' + color} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, padding: 10, marginTop: 8 }}>
+                      <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 6 }}>{color}</Text>
+                      {productImages.length > 0 ? (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                          {productImages.map((uri, imageIndex) => {
+                            const selected = productVariantColorImages[color] === uri;
+                            return (
+                              <TouchableOpacity key={color + '-photo-' + imageIndex} onPress={() => setProductVariantColorImages(current => ({ ...current, [color]: selected ? '' : uri }))} style={{ marginRight: 8, padding: 3, borderRadius: 10, borderWidth: selected ? 3 : 1, borderColor: selected ? '#6B4AA0' : '#E7DDF1' }}>
+                                <Image source={{ uri }} style={{ width: 68, height: 68, borderRadius: 7 }} resizeMode="cover" />
+                                <Text style={{ color: selected ? '#6B4AA0' : '#756B80', fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{selected ? tr('La doortay', 'Selected') : tr('Dooro', 'Select')}</Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      ) : <Text style={styles.myShopHint}>{tr('Marka hore ku dar sawirrada alaabta kore.', 'Add product photos above first.')}</Text>}
+                    </View>
+                  ))}
+                </View>
+              )}
               {getProductVariantLabels().length > 0 && (
                 <View style={{ marginTop: 14 }}>
                   <Text style={styles.label}>{deliveryTr('Kaydka midab kasta iyo cabbir kasta', 'Stock for each color and size', 'Hisa kwa kila rangi na ukubwa', 'المخزون لكل لون ومقاس')}</Text>
@@ -4577,22 +4608,6 @@ function AppContent() {
                   {getProductVariantLabels().map(label => (
                     <View key={label} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, padding: 10, marginTop: 8 }}>
                       <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 6 }}>{label}</Text>
-                      <Text style={styles.myShopHint}>{tr('Sawirka midabkan / xulashadan', 'Photo for this color / option')}</Text>
-                      {productImages.length > 0 ? (
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 7 }}>
-                          {productImages.map((uri, imageIndex) => {
-                            const selected = productVariantDetails[label]?.image_url === uri;
-                            return (
-                              <TouchableOpacity key={label + '-variant-photo-' + imageIndex} onPress={() => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? '', stock: current[label]?.stock ?? productStock, image_url: selected ? '' : uri } }))} style={{ marginRight: 8, padding: 3, borderRadius: 10, borderWidth: selected ? 3 : 1, borderColor: selected ? '#6B4AA0' : '#E7DDF1' }}>
-                                <Image source={{ uri }} style={{ width: 66, height: 66, borderRadius: 7 }} resizeMode="cover" />
-                                <Text style={{ color: selected ? '#6B4AA0' : '#756B80', fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{selected ? tr('La doortay', 'Selected') : tr('Dooro', 'Select')}</Text>
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </ScrollView>
-                      ) : (
-                        <Text style={styles.myShopHint}>{tr('Marka hore ku dar sawirrada alaabta kore.', 'Add product photos above first.')}</Text>
-                      )}
                       <Text style={styles.myShopHint}>{tr('Tirada kaydka', 'Available quantity')}</Text>
                       <TextInput value={productVariantDetails[label]?.stock ?? productStock} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? '', stock: value, image_url: current[label]?.image_url ?? '' } }))} keyboardType="number-pad" placeholder="0" style={styles.input} />
                       <TouchableOpacity onPress={() => setExpandedVariantPriceOptions(current => ({ ...current, [label]: !current[label] }))} style={{ paddingVertical: 9 }}>
