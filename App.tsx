@@ -810,6 +810,7 @@ function AppContent() {
   const [productStock, setProductStock] = useState('10');
   const [productImages, setProductImages] = useState<string[]>([]);
   const [productImageMimeTypes, setProductImageMimeTypes] = useState<string[]>([]);
+  const [productImageBase64s, setProductImageBase64s] = useState<string[]>([]);
   const [productImageUploading, setProductImageUploading] = useState(false);
   const productImagePickerLock = useRef(false);
   const [productImagePicking, setProductImagePicking] = useState(false);
@@ -1499,6 +1500,7 @@ function AppContent() {
         allowsEditing: imageMode === 'crop',
         ...(imageMode === 'crop' ? { aspect: [4, 3] as [number, number] } : {}),
         quality: 0.85,
+        base64: true,
         allowsMultipleSelection: false,
       });
       const selectedAsset = !result.canceled ? result.assets?.[0] : undefined;
@@ -1510,6 +1512,10 @@ function AppContent() {
         setProductImageMimeTypes(current => {
           if (productImages.some(uri => uri === selectedAsset.uri) || current.length >= 5) return current;
           return [...current, selectedAsset.mimeType || 'image/jpeg'];
+        });
+        setProductImageBase64s(current => {
+          if (productImages.some(uri => uri === selectedAsset.uri) || current.length >= 5) return current;
+          return [...current, selectedAsset.base64 || ''];
         });
       }
     } catch (e: any) {
@@ -1543,6 +1549,7 @@ function AppContent() {
     setProductStock(String(product.stock));
     setProductImages(product.image_urls?.length ? product.image_urls : (product.image_url ? [product.image_url] : []));
     setProductImageMimeTypes([]);
+    setProductImageBase64s([]);
     setProductCategory(product.category);
     setProductCategoryIsShoes(isShoesProductCategory(product.category));
     setProductSizeOptions(product.size_options || []);
@@ -2274,10 +2281,20 @@ function AppContent() {
       for (let index = 0; index < productImages.length; index++) {
         let imageUrl = productImages[index].trim();
         if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
-          const imageResponse = await fetch(imageUrl);
-          if (!imageResponse.ok) throw new Error(tr('Sawirka telefoonka lama akhrin karin.', 'Could not read the image from your phone.'));
-          const imageBuffer = await imageResponse.arrayBuffer();
-          const mimeType = String(productImageMimeTypes[index] || imageResponse.headers.get('content-type') || 'image/jpeg').toLowerCase().split(';')[0];
+          const mimeType = String(productImageMimeTypes[index] || 'image/jpeg').toLowerCase().split(';')[0];
+          let imageBuffer: ArrayBuffer;
+          const selectedBase64 = productImageBase64s[index];
+          if (selectedBase64) {
+            const binary = typeof atob === 'function' ? atob(selectedBase64) : '';
+            if (!binary) throw new Error('Sawirka lama akhrin karin. Fadlan mar kale dooro sawirka.');
+            const bytes = new Uint8Array(binary.length);
+            for (let byteIndex = 0; byteIndex < binary.length; byteIndex++) bytes[byteIndex] = binary.charCodeAt(byteIndex);
+            imageBuffer = bytes.buffer;
+          } else {
+            const imageResponse = await fetch(imageUrl);
+            if (!imageResponse.ok) throw new Error(tr('Sawirka telefoonka lama akhrin karin.', 'Could not read the image from your phone.'));
+            imageBuffer = await imageResponse.arrayBuffer();
+          }
           const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : mimeType === 'image/jpeg' ? 'jpg' : '';
           if (!extension) throw new Error('Sawir kasta waa inuu noqdaa JPG, PNG ama WEBP.');
           if (imageBuffer.byteLength <= 0 || imageBuffer.byteLength > 5 * 1024 * 1024) throw new Error('Sawir kasta waa inuu ka yaraadaa 5 MB.');
@@ -2327,6 +2344,7 @@ function AppContent() {
       setProductStock('10');
       setProductImages([]);
       setProductImageMimeTypes([]);
+      setProductImageBase64s([]);
       setProductSizeOptions([]);
       setProductVariantColors([]);
       setProductVariantModels([]);
@@ -4534,14 +4552,15 @@ function AppContent() {
               )}
               {getProductVariantLabels().length > 0 && (
                 <View style={{ marginTop: 14 }}>
-                  <Text style={styles.label}>{deliveryTr('Qiimaha iyo kaydka nooc kasta', 'Price and stock for each option', 'Bei na hisa kwa kila chaguo', 'السعر والمخزون لكل خيار')}</Text>
+                  <Text style={styles.label}>{deliveryTr('Kaydka nooc kasta iyo qiime ikhtiyaari ah', 'Stock per option and optional price', 'Hisa kwa kila chaguo na bei ya hiari', 'المخزون لكل خيار وسعر اختياري')}</Text>
+                  <Text style={styles.myShopHint}>{deliveryTr('Qiimaha guud ee kore ayaa la adeegsanayaa haddii aadan qiime kale gelin.', 'The main price above is used unless you enter a different price here.', 'Bei kuu ya juu itatumika isipokuwa uweke bei tofauti hapa.', 'سيُستخدم السعر الرئيسي أعلاه ما لم تدخل سعراً مختلفاً هنا.')}</Text>
                   {getProductVariantLabels().map(label => (
                     <View key={label} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, padding: 10, marginTop: 8 }}>
                       <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 8 }}>{label}</Text>
                       <View style={{ flexDirection: 'row', gap: 8 }}>
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.myShopHint}>{tr('Qiime', 'Price')}</Text>
-                          <TextInput value={productVariantDetails[label]?.price ?? productPrice} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: value, stock: current[label]?.stock ?? productStock, image_url: current[label]?.image_url ?? '' } }))} keyboardType="decimal-pad" placeholder={productPrice || '0'} style={styles.input} />
+                          <Text style={styles.myShopHint}>{tr('Qiime dheeraad ah (ikhtiyaari)', 'Price override (optional)')}</Text>
+                          <TextInput value={productVariantDetails[label]?.price ?? ''} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: value, stock: current[label]?.stock ?? productStock, image_url: current[label]?.image_url ?? '' } }))} keyboardType="decimal-pad" placeholder={tr('Isticmaal qiimaha guud', 'Use main price')} style={styles.input} />
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.myShopHint}>{tr('Kayd', 'Stock')}</Text>
