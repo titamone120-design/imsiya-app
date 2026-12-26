@@ -1056,13 +1056,20 @@ function AppContent() {
       if (discoveryCountry !== 'All countries') {
         const { data: countryShops, error: countryError } = await supabase
           .from('shops')
-          .select('owner_id, county')
-          .eq('active', true)
-          .eq('country', discoveryCountry);
+          .select('owner_id, country, county')
+          .eq('active', true);
         if (countryError) throw countryError;
-        const matchingCountryShops = discoveryCountry === 'Kenya' && discoveryCounty
-          ? (countryShops || []).filter((shop: any) => String(shop.county || '').trim() === discoveryCounty)
-          : (countryShops || []);
+        // Include active Kenya shops with legacy/missing country data in the
+        // All counties view, so existing products are not silently hidden.
+        // When a specific county is selected, require an exact Kenya county.
+        const matchingCountryShops = (countryShops || []).filter((shop: any) => {
+          const shopCountry = String(shop.country || '').trim();
+          const shopCounty = String(shop.county || '').trim();
+          if (shopCountry === discoveryCountry) {
+            return discoveryCountry !== 'Kenya' || !discoveryCounty || shopCounty === discoveryCounty;
+          }
+          return discoveryCountry === 'Kenya' && !discoveryCounty && !shopCountry;
+        });
         countrySellerIds = matchingCountryShops.map((shop: any) => String(shop.owner_id)).filter(Boolean);
       }
       let query = supabase
