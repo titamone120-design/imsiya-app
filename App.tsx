@@ -3903,10 +3903,17 @@ function AppContent() {
         <Text style={styles.emptyText}>{tr("Cart-kaagu waa madhan yahay.", "Your cart is empty.")}</Text>
       ) : (
         <>
-          {cart.map(item => (
+          {cart.map(item => {
+            const selectedVariantImage = item.product_variants?.find(variant => variant.id === item.variant_id)?.image_url;
+            const cartImage = selectedVariantImage || item.image_urls?.[0] || item.image_url;
+            return (
             <View key={item.cartLineId || item.id} style={styles.cartItem}>
+              <View style={styles.cartProductImageWrap}>
+                {cartImage ? <Image source={{ uri: cartImage }} style={styles.cartProductImage} resizeMode="cover" /> : <View style={styles.cartProductImagePlaceholder}><Text style={{ fontSize: 25 }}>📦</Text></View>}
+              </View>
               <View style={styles.cartInfo}>
-                <Text style={styles.productName}>{item.name}</Text>
+                <Text style={styles.productName} numberOfLines={2}>{item.name}</Text>
+                {!!item.shop_name && <Text style={styles.cartShopName} numberOfLines={1}>{item.shop_name}</Text>}
                 {!!item.variant_label && <Text style={styles.shopStatusText}>{tr('Nooca:', 'Variant:')} {item.variant_label}</Text>}
                 <Text style={[styles.productPrice, { color: '#16834A', fontWeight: '900' }]}>
                   {money(item.price * item.quantity, language)}
@@ -3947,7 +3954,7 @@ function AppContent() {
                 </TouchableOpacity>
               </View>
             </View>
-          ))}
+          );})}
 
           {cart.some(item => item.original_price != null && item.original_price > item.price) ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 4 }}>
@@ -5142,9 +5149,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  cartInfo: {
-    flex: 1,
+  cartProductImageWrap: {
+    width: 76, height: 76, borderRadius: 12, overflow: 'hidden',
+    backgroundColor: '#F5F1F8', marginRight: 12,
   },
+  cartProductImage: { width: '100%', height: '100%' },
+  cartProductImagePlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  cartInfo: { flex: 1, minWidth: 0 },
+  cartShopName: { color: '#766D82', fontSize: 11, marginTop: 2, marginBottom: 2 },
   quantityControls: {
     flexDirection: 'row',
     alignItems: 'center',
