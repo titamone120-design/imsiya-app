@@ -2844,20 +2844,6 @@ function AppContent() {
         </View>
       </View>
 
-      <TouchableOpacity
-        onPress={() => setDiscoveryCountyModalOpen(true)}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={deliveryTr('Maamul Global Discovery', 'Manage Global Discovery')}
-        style={{ marginTop: 12, marginBottom: 10, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: '#E2D8ED', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: '#4D376B', fontSize: 15, fontWeight: '900' }}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
-          <Text style={{ color: '#776B83', fontSize: 12, fontWeight: '700', marginTop: 3 }}>{selectedDiscoveryCountry} · {selectedDiscoveryCounty || deliveryTr('Dhammaan counties', 'All counties')}</Text>
-        </View>
-        <Text style={{ color: '#6D28D9', fontSize: 22, fontWeight: '900', marginLeft: 12 }}>⌄</Text>
-      </TouchableOpacity>
-
       {(() => {
         const ad = activeAdvertisements.length > 0
           ? activeAdvertisements[activeAdvertisementIndex % activeAdvertisements.length]
@@ -4679,6 +4665,15 @@ function AppContent() {
       </Modal>
 
       <View style={[styles.header, { backgroundColor: themePalette.header, borderBottomWidth: themeMode === 'white' ? 1 : 0, borderBottomColor: themePalette.border }]}>
+        <TouchableOpacity
+          onPress={() => setDiscoveryCountyModalOpen(true)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={deliveryTr('Fur Global Discovery', 'Open Global Discovery')}
+          style={{ position: 'absolute', left: 14, bottom: 22, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
+        >
+          <Text style={{ fontSize: 23 }}>🌍</Text>
+        </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
           <Text style={[styles.headerSubtitle, { color: '#D5A65B' }]}>{deliveryTr('Suuq qof walba', 'A marketplace for everyone', 'Soko la kila mtu', 'سوق للجميع')}</Text>
