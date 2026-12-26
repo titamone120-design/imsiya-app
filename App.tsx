@@ -780,13 +780,14 @@ function AppContent() {
   const [selectedDiscoveryCounty, setSelectedDiscoveryCounty] = useState('');
   const [discoveryCountyModalOpen, setDiscoveryCountyModalOpen] = useState(false);
   const discoveryCountries = ['Kenya'];
-  const shopCountries = ['Kenya', 'Somalia', 'Tanzania', 'Uganda', 'Ethiopia', 'United Arab Emirates', 'Saudi Arabia', 'United Kingdom', 'United States', 'China', 'India'];
+  const shopCountries = ['Kenya'];
 
   const [shopName, setShopName] = useState('');
   const [shopDescription, setShopDescription] = useState('');
   const [shopPhone, setShopPhone] = useState('');
   const [shopCountry, setShopCountry] = useState('Kenya');
   const [shopCounty, setShopCounty] = useState('');
+  const [shopCountyModalOpen, setShopCountyModalOpen] = useState(false);
   const kenyaCounties = ['Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu', 'Garissa', 'Homa Bay', 'Isiolo', 'Kajiado', 'Kakamega', 'Kericho', 'Kiambu', 'Kilifi', 'Kirinyaga', 'Kisii', 'Kisumu', 'Kitui', 'Kwale', 'Laikipia', 'Lamu', 'Machakos', 'Makueni', 'Mandera', 'Marsabit', 'Meru', 'Migori', 'Mombasa', 'Murang’a', 'Nairobi', 'Nakuru', 'Nandi', 'Narok', 'Nyamira', 'Nyandarua', 'Nyeri', 'Samburu', 'Siaya', 'Taita-Taveta', 'Tana River', 'Tharaka-Nithi', 'Trans Nzoia', 'Turkana', 'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot'];
   const [myShop, setMyShop] = useState<Shop | null>(null);
   const [selectedShopContact, setSelectedShopContact] = useState<{ shop_name: string; phone: string } | null>(null);
@@ -2843,6 +2844,20 @@ function AppContent() {
         </View>
       </View>
 
+      <TouchableOpacity
+        onPress={() => setDiscoveryCountyModalOpen(true)}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={deliveryTr('Maamul Global Discovery', 'Manage Global Discovery')}
+        style={{ marginTop: 12, marginBottom: 10, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: '#E2D8ED', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#4D376B', fontSize: 15, fontWeight: '900' }}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
+          <Text style={{ color: '#776B83', fontSize: 12, fontWeight: '700', marginTop: 3 }}>{selectedDiscoveryCountry} · {selectedDiscoveryCounty || deliveryTr('Dhammaan counties', 'All counties')}</Text>
+        </View>
+        <Text style={{ color: '#6D28D9', fontSize: 22, fontWeight: '900', marginLeft: 12 }}>⌄</Text>
+      </TouchableOpacity>
+
       {(() => {
         const ad = activeAdvertisements.length > 0
           ? activeAdvertisements[activeAdvertisementIndex % activeAdvertisements.length]
@@ -2905,19 +2920,7 @@ function AppContent() {
         );
       })()}
 
-      <TouchableOpacity
-        onPress={() => setDiscoveryCountyModalOpen(true)}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={deliveryTr('Maamul Global Discovery', 'Manage Global Discovery')}
-        style={{ marginTop: 12, marginBottom: 10, minHeight: 58, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16, borderWidth: 1, borderColor: '#E2D8ED', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: '#4D376B', fontSize: 15, fontWeight: '900' }}>{tr('Suuqa Caalamiga ah', 'Global Discovery')}</Text>
-          <Text style={{ color: '#776B83', fontSize: 12, fontWeight: '700', marginTop: 3 }}>{selectedDiscoveryCountry} · {selectedDiscoveryCounty || deliveryTr('Dhammaan counties', 'All counties')}</Text>
-        </View>
-        <Text style={{ color: '#6D28D9', fontSize: 22, fontWeight: '900', marginLeft: 12 }}>⌄</Text>
-      </TouchableOpacity>
+
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{tr("Qaybaha", "Categories")}</Text>
         <TouchableOpacity onPress={() => { setCategory('Dhammaan'); setSearch(''); loadProducts(true, 'Dhammaan'); }}>
@@ -4276,20 +4279,17 @@ function AppContent() {
             <Text style={styles.label}>{deliveryTr('Lambarka telefoonka dukaanka', 'Shop phone number', 'Nambari ya simu ya duka', 'رقم هاتف المتجر')}</Text>
             <TextInput style={styles.input} placeholder={deliveryTr('Tusaale: +254 712 345 678', 'Example: +254 712 345 678', 'Mfano: +254 712 345 678', 'مثال: +254 712 345 678')} value={shopPhone} onChangeText={setShopPhone} keyboardType="phone-pad" />
             <Text style={styles.label}>{deliveryTr('Dalka dukaanka', 'Shop country', 'Nchi ya duka', 'بلد المتجر')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>{shopCountries.map(country => <TouchableOpacity key={country} onPress={() => setShopCountry(country)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: shopCountry === country ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCountry === country ? '#6D28D9' : '#FFFFFF' }}><Text style={{ color: shopCountry === country ? '#FFFFFF' : '#443B4D', fontSize: 12, fontWeight: '700' }}>{country}</Text></TouchableOpacity>)}</View>
-            {shopCountry === 'Kenya' && (
-              <View style={{ marginTop: 8, marginBottom: 12 }}>
-                <Text style={styles.label}>{deliveryTr('County-ga dukaanka', 'Shop county', 'Kaunti ya duka', 'مقاطعة المتجر')}</Text>
-                <Text style={styles.myShopHint}>{deliveryTr('Dooro mid ka mid ah 47-ka County ee Kenya.', 'Choose one of Kenya’s 47 counties.', 'Chagua mojawapo ya kaunti 47 za Kenya.', 'اختر واحدة من مقاطعات كينيا الـ47.')}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-                  {kenyaCounties.map(county => (
-                    <TouchableOpacity key={county} onPress={() => setShopCounty(county)} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: shopCounty === county ? '#6D28D9' : '#D8D2E0', backgroundColor: shopCounty === county ? '#6D28D9' : '#FFFFFF' }}>
-                      <Text style={{ color: shopCounty === county ? '#FFFFFF' : '#443B4D', fontSize: 11, fontWeight: '700' }}>{county}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            )}
+            <View style={{ alignSelf: 'flex-start', paddingVertical: 9, paddingHorizontal: 15, borderRadius: 18, borderWidth: 1, borderColor: '#6D28D9', backgroundColor: '#F2EAFB', marginBottom: 10 }}>
+              <Text style={{ color: '#4D376B', fontSize: 13, fontWeight: '900' }}>🇰🇪 Kenya</Text>
+            </View>
+            <View style={{ marginTop: 2, marginBottom: 12 }}>
+              <Text style={styles.label}>{deliveryTr('County-ga dukaanka', 'Shop county', 'Kaunti ya duka', 'مقاطعة المتجر')}</Text>
+              <Text style={styles.myShopHint}>{deliveryTr('Dooro mid ka mid ah 47-ka County ee Kenya.', 'Choose one of Kenya’s 47 counties.', 'Chagua mojawapo ya kaunti 47 za Kenya.', 'اختر واحدة من مقاطعات كينيا الـ47.')}</Text>
+              <TouchableOpacity onPress={() => setShopCountyModalOpen(true)} activeOpacity={0.85} style={{ minHeight: 48, borderRadius: 13, borderWidth: 1, borderColor: '#D8D2E0', backgroundColor: '#FFFFFF', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: shopCounty ? '#443B4D' : '#8B8492', fontSize: 14, fontWeight: '700' }}>{shopCounty || deliveryTr('Dooro county-ga', 'Select county')}</Text>
+                <Text style={{ color: '#6D28D9', fontSize: 20, fontWeight: '900' }}>⌄</Text>
+              </TouchableOpacity>
+            </View>
             <Text style={styles.myShopHint}>{deliveryTr('Dooro dalka dukaankaagu ka shaqeeyo si macaamiishu uga heli karaan Global Discovery.', 'Choose where your shop operates so customers can find it in Global Discovery.', 'Chagua nchi ambako duka lako linafanya kazi ili wateja wakupate.', 'اختر البلد الذي يعمل فيه متجرك ليتمكن العملاء من العثور عليه.')}</Text>
             <Text style={styles.myShopHint}>{deliveryTr('Macmiishu waxay lambarkan ka wici karaan bogga alaabtaada.', 'Customers can call this number from your product page.', 'Wateja wanaweza kupiga nambari hii kutoka ukurasa wa bidhaa yako.', 'يمكن للعملاء الاتصال بهذا الرقم من صفحة المنتج.')}</Text>
             <TouchableOpacity style={styles.primaryButton} onPress={createOrUpdateShop} disabled={shopLoading}>
@@ -4574,6 +4574,30 @@ function AppContent() {
   return (
     <View style={[styles.container, { backgroundColor: themePalette.page }]}>
       <StatusBar barStyle="dark-content" backgroundColor={themePalette.page} />
+      <Modal visible={shopCountyModalOpen} transparent animationType="slide" onRequestClose={() => setShopCountyModalOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(20,10,30,0.55)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: '72%' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <View>
+                <Text style={{ color: '#3D2D52', fontSize: 19, fontWeight: '900' }}>{deliveryTr('Dooro county-ga dukaanka', 'Choose shop county')}</Text>
+                <Text style={{ color: '#81758D', fontSize: 12, marginTop: 3 }}>{deliveryTr('47-ka county ee Kenya', 'All 47 counties in Kenya')}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShopCountyModalOpen(false)} accessibilityLabel={tr('Xir', 'Close')} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1ECF7', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#5B3B7A', fontSize: 23, lineHeight: 26 }}>×</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+              {kenyaCounties.map(county => (
+                <TouchableOpacity key={county} onPress={() => { setShopCounty(county); setShopCountyModalOpen(false); }} style={{ padding: 13, borderRadius: 12, marginBottom: 7, backgroundColor: shopCounty === county ? '#F0E7FA' : '#FFFFFF', borderWidth: 1, borderColor: shopCounty === county ? '#6D28D9' : '#EEE7F3', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ color: '#4D376B', fontSize: 14, fontWeight: '800' }}>{county}</Text>
+                  {shopCounty === county ? <Text style={{ color: '#6D28D9', fontWeight: '900' }}>✓</Text> : null}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       <Modal visible={discoveryCountyModalOpen} transparent animationType="slide" onRequestClose={() => setDiscoveryCountyModalOpen(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(20,10,30,0.55)', justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: '72%' }}>
