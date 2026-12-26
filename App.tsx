@@ -1491,10 +1491,12 @@ function AppContent() {
     productImagePickerLock.current = true;
     setProductImagePicking(true);
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('IMSIYA', tr('Fadlan oggolow in IMSIYA ay ka doorato sawirrada telefoonkaaga.', 'Please allow IMSIYA to access photos on your phone.'));
-        return;
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert('IMSIYA', tr('Fadlan oggolow in IMSIYA ay ka doorato sawirrada telefoonkaaga.', 'Please allow IMSIYA to access photos on your phone.'));
+          return;
+        }
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -1529,6 +1531,12 @@ function AppContent() {
 
   const chooseProductImageMode = () => {
     if (productImagePickerLock.current || productImagePicking || productImageUploading) return;
+    // React Native Alert.alert does not open a choice dialog on the web.
+    // Open the browser's file picker directly for web sellers.
+    if (Platform.OS === 'web') {
+      void pickProductImage('fit');
+      return;
+    }
     Alert.alert(
       tr('Sida sawirka loo hagaajinayo', 'Adjust product photo'),
       tr('Dooro habka sawirka ugu habboon alaabtaada.', 'Choose how you want the product photo to fit.'),
