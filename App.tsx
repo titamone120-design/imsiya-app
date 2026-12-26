@@ -2337,7 +2337,9 @@ function AppContent() {
           const variantPrice = details?.price?.trim() ? Number(details.price) : price;
           const variantStock = details?.stock?.trim() ? Number(details.stock) : stock;
           if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for option: ${label}`);
-          return { id: existing?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: details?.image_url || existing?.image_url || null };
+          const selectedLocalImageIndex = details?.image_url ? productImages.indexOf(details.image_url) : -1;
+          const selectedVariantImageUrl = selectedLocalImageIndex >= 0 ? (savedImageUrls[selectedLocalImageIndex] || savedImageUrl) : (details?.image_url || existing?.image_url || null);
+          return { id: existing?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: selectedVariantImageUrl };
         }),
       };
       const result = editingProductId
@@ -3777,7 +3779,9 @@ function AppContent() {
     if (!selectedProduct) return <View><Text style={styles.emptyText}>{tr('Alaabta lama helin.', 'Product not found.')}</Text><TouchableOpacity onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('home'); }}><Text style={styles.refreshText}>{tr('← Ku noqo Hoyga', '← Back to Home')}</Text></TouchableOpacity></View>;
     const selectedVariantForDetails = selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId);
     const baseDetailImages = selectedProduct.image_urls?.length ? selectedProduct.image_urls : (selectedProduct.image_url ? [selectedProduct.image_url] : []);
-    const productDetailImages = selectedVariantForDetails?.image_url ? [selectedVariantForDetails.image_url, ...baseDetailImages.filter(uri => uri !== selectedVariantForDetails.image_url)] : baseDetailImages;
+    // When a seller assigns a photo to a variant, show only that variant's photo.
+    // Fall back to the general product gallery only when no variant photo is assigned.
+    const productDetailImages = selectedVariantForDetails?.image_url ? [selectedVariantForDetails.image_url] : baseDetailImages;
     return (
       <View>
         <TouchableOpacity onPress={() => setScreen('home')}><Text style={styles.refreshText}>{tr('← Ku noqo alaabta', '← Back to Products')}</Text></TouchableOpacity>
@@ -4573,6 +4577,22 @@ function AppContent() {
                   {getProductVariantLabels().map(label => (
                     <View key={label} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, padding: 10, marginTop: 8 }}>
                       <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 6 }}>{label}</Text>
+                      <Text style={styles.myShopHint}>{tr('Sawirka midabkan / xulashadan', 'Photo for this color / option')}</Text>
+                      {productImages.length > 0 ? (
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 7 }}>
+                          {productImages.map((uri, imageIndex) => {
+                            const selected = productVariantDetails[label]?.image_url === uri;
+                            return (
+                              <TouchableOpacity key={label + '-variant-photo-' + imageIndex} onPress={() => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? '', stock: current[label]?.stock ?? productStock, image_url: selected ? '' : uri } }))} style={{ marginRight: 8, padding: 3, borderRadius: 10, borderWidth: selected ? 3 : 1, borderColor: selected ? '#6B4AA0' : '#E7DDF1' }}>
+                                <Image source={{ uri }} style={{ width: 66, height: 66, borderRadius: 7 }} resizeMode="cover" />
+                                <Text style={{ color: selected ? '#6B4AA0' : '#756B80', fontSize: 10, fontWeight: '800', textAlign: 'center' }}>{selected ? tr('La doortay', 'Selected') : tr('Dooro', 'Select')}</Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      ) : (
+                        <Text style={styles.myShopHint}>{tr('Marka hore ku dar sawirrada alaabta kore.', 'Add product photos above first.')}</Text>
+                      )}
                       <Text style={styles.myShopHint}>{tr('Tirada kaydka', 'Available quantity')}</Text>
                       <TextInput value={productVariantDetails[label]?.stock ?? productStock} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? '', stock: value, image_url: current[label]?.image_url ?? '' } }))} keyboardType="number-pad" placeholder="0" style={styles.input} />
                       <TouchableOpacity onPress={() => setExpandedVariantPriceOptions(current => ({ ...current, [label]: !current[label] }))} style={{ paddingVertical: 9 }}>
