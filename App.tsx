@@ -3627,11 +3627,12 @@ function AppContent() {
       if (session?.user?.id) {
         const { data: eligible, error: eligibilityError } = await supabase
           .from('order_items')
-          .select('id, orders!inner(customer_id, status, payment_status)')
+          .select('id, orders!inner(customer_id, status, payment_status), products!inner(seller_id)')
           .eq('product_id', productId)
           .eq('orders.customer_id', session.user.id)
           .eq('orders.payment_status', 'paid')
           .eq('orders.status', 'delivered')
+          .neq('products.seller_id', session.user.id)
           .limit(1)
           .maybeSingle();
         if (eligibilityError) throw eligibilityError;
@@ -3695,11 +3696,12 @@ function AppContent() {
     try {
       const { data: eligible, error: eligibilityError } = await supabase
         .from('order_items')
-        .select('id, orders!inner(customer_id, status, payment_status)')
+        .select('id, orders!inner(customer_id, status, payment_status), products!inner(seller_id)')
         .eq('product_id', selectedProduct.id)
         .eq('orders.customer_id', session.user.id)
         .eq('orders.payment_status', 'paid')
         .eq('orders.status', 'delivered')
+        .neq('products.seller_id', session.user.id)
         .limit(1)
         .maybeSingle();
       if (eligibilityError) throw eligibilityError;
