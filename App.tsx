@@ -820,6 +820,7 @@ function AppContent() {
   const [productVariantColors, setProductVariantColors] = useState<string[]>([]);
   const [productVariantModels, setProductVariantModels] = useState<string[]>([]);
   const [productVariantDetails, setProductVariantDetails] = useState<Record<string, { price: string; stock: string; image_url: string }>>({});
+  const [expandedVariantPriceOptions, setExpandedVariantPriceOptions] = useState<Record<string, boolean>>({});
   const [selectedProductVariantId, setSelectedProductVariantId] = useState('');
   const [addingProduct, setAddingProduct] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -4552,23 +4553,22 @@ function AppContent() {
               )}
               {getProductVariantLabels().length > 0 && (
                 <View style={{ marginTop: 14 }}>
-                  <Text style={styles.label}>{deliveryTr('Kaydka nooc kasta iyo qiime ikhtiyaari ah', 'Stock per option and optional price', 'Hisa kwa kila chaguo na bei ya hiari', 'المخزون لكل خيار وسعر اختياري')}</Text>
-                  <Text style={styles.myShopHint}>{deliveryTr('Qiimaha guud ee kore ayaa la adeegsanayaa haddii aadan qiime kale gelin.', 'The main price above is used unless you enter a different price here.', 'Bei kuu ya juu itatumika isipokuwa uweke bei tofauti hapa.', 'سيُستخدم السعر الرئيسي أعلاه ما لم تدخل سعراً مختلفاً هنا.')}</Text>
+                  <Text style={styles.label}>{deliveryTr('Kaydka midab kasta iyo cabbir kasta', 'Stock for each color and size', 'Hisa kwa kila rangi na ukubwa', 'المخزون لكل لون ومقاس')}</Text>
+                  <Text style={styles.myShopHint}>{deliveryTr('Qiimaha kore ayaa dhammaan xulashooyinka u shaqaynaya. Geli tirada kuu taalla xulasho kasta.', 'The main price applies to every option. Enter how many you have for each option.', 'Bei ya juu inatumika kwa chaguo zote. Weka idadi uliyo nayo kwa kila chaguo.', 'السعر الرئيسي ينطبق على جميع الخيارات. أدخل الكمية المتوفرة لكل خيار.')}</Text>
                   {getProductVariantLabels().map(label => (
                     <View key={label} style={{ borderWidth: 1, borderColor: '#E7DDF1', borderRadius: 12, padding: 10, marginTop: 8 }}>
-                      <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 8 }}>{label}</Text>
-                      <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.myShopHint}>{tr('Qiime dheeraad ah (ikhtiyaari)', 'Price override (optional)')}</Text>
-                          <TextInput value={productVariantDetails[label]?.price ?? ''} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: value, stock: current[label]?.stock ?? productStock, image_url: current[label]?.image_url ?? '' } }))} keyboardType="decimal-pad" placeholder={tr('Isticmaal qiimaha guud', 'Use main price')} style={styles.input} />
+                      <Text style={{ color: '#302044', fontWeight: '800', marginBottom: 6 }}>{label}</Text>
+                      <Text style={styles.myShopHint}>{tr('Tirada kaydka', 'Available quantity')}</Text>
+                      <TextInput value={productVariantDetails[label]?.stock ?? productStock} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? '', stock: value, image_url: current[label]?.image_url ?? '' } }))} keyboardType="number-pad" placeholder="0" style={styles.input} />
+                      <TouchableOpacity onPress={() => setExpandedVariantPriceOptions(current => ({ ...current, [label]: !current[label] }))} style={{ paddingVertical: 9 }}>
+                        <Text style={{ color: '#6B4AA0', fontWeight: '800' }}>{expandedVariantPriceOptions[label] ? '− ' : '+ '}{tr('Qiime ka duwan? (ikhtiyaari)', 'Different price? (optional)')}</Text>
+                      </TouchableOpacity>
+                      {expandedVariantPriceOptions[label] && (
+                        <View>
+                          <Text style={styles.myShopHint}>{tr('Buuxi oo keliya haddii xulashadani qiimo kale leedahay.', 'Only enter this if this option has a different price.')}</Text>
+                          <TextInput value={productVariantDetails[label]?.price ?? ''} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: value, stock: current[label]?.stock ?? productStock, image_url: current[label]?.image_url ?? '' } }))} keyboardType="decimal-pad" placeholder={tr('Isticmaal qiimaha guud', 'Leave blank to use main price')} style={styles.input} />
                         </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.myShopHint}>{tr('Kayd', 'Stock')}</Text>
-                          <TextInput value={productVariantDetails[label]?.stock ?? productStock} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? productPrice, stock: value, image_url: current[label]?.image_url ?? '' } }))} keyboardType="number-pad" placeholder={productStock || '0'} style={styles.input} />
-                        </View>
-                      </View>
-                      <Text style={[styles.myShopHint, { marginTop: 8 }]}>{tr('Sawirka noocan (URL ikhtiyaari ah)', 'Option image URL (optional)')}</Text>
-                      <TextInput value={productVariantDetails[label]?.image_url ?? ''} onChangeText={value => setProductVariantDetails(current => ({ ...current, [label]: { price: current[label]?.price ?? productPrice, stock: current[label]?.stock ?? productStock, image_url: value } }))} placeholder="https://..." autoCapitalize="none" style={styles.input} />
+                      )}
                     </View>
                   ))}
                 </View>
