@@ -4670,9 +4670,9 @@ function AppContent() {
           activeOpacity={0.8}
           accessibilityRole="button"
           accessibilityLabel={deliveryTr('Fur Global Discovery', 'Open Global Discovery')}
-          style={{ position: 'absolute', left: 14, bottom: 22, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
+          style={{ position: 'absolute', left: 14, bottom: 27, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
         >
-          <Text style={{ fontSize: 23 }}>🌍</Text>
+          <Text style={{ fontSize: 18 }}>🌍</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
