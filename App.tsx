@@ -2432,9 +2432,16 @@ function AppContent() {
                 accessibilityLabel={tr('Dooro midabka', 'Choose color') + ': ' + getVariantColorName(variant.label)}
                 onPress={() => {
                   setSelectedProduct(product);
-                  const colorChoice = product.product_variants?.find(item =>
-                    getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0
-                  ) || variant;
+                  const chosenColorKey = getVariantColorName(variant.label).toLowerCase();
+                  const matchingColorVariants = (product.product_variants || []).filter(item =>
+                    getVariantColorName(item.label).toLowerCase() === chosenColorKey
+                  );
+                  // Prefer an in-stock variant that has its own color photo, so the tapped color
+                  // immediately opens with that exact color image rather than another option's photo.
+                  const colorChoice = matchingColorVariants.find(item => Number(item.stock) > 0 && !!item.image_url)
+                    || matchingColorVariants.find(item => Number(item.stock) > 0)
+                    || matchingColorVariants.find(item => !!item.image_url)
+                    || variant;
                   setSelectedProductVariantId(colorChoice.id);
                   setSelectedShopContact(null);
                   setScreen('product');
@@ -3816,7 +3823,12 @@ function AppContent() {
                     const unavailable = !colorVariants.some(item => getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0);
                     const hex = getVariantColorHex(variant.label)!;
                     return <TouchableOpacity key={variant.id} disabled={unavailable} accessibilityRole="button" accessibilityLabel={getVariantColorName(variant.label)} accessibilityState={{ selected: chosen }} onPress={() => {
-                      const next = colorVariants.find(item => getVariantColorName(item.label).toLowerCase() === getVariantColorName(variant.label).toLowerCase() && Number(item.stock) > 0)
+                      const chosenColorKey = getVariantColorName(variant.label).toLowerCase();
+                      const matchingColorVariants = colorVariants.filter(item => getVariantColorName(item.label).toLowerCase() === chosenColorKey);
+                      // Show only the tapped color's assigned photo; prefer an available size with a photo.
+                      const next = matchingColorVariants.find(item => Number(item.stock) > 0 && !!item.image_url)
+                        || matchingColorVariants.find(item => Number(item.stock) > 0)
+                        || matchingColorVariants.find(item => !!item.image_url)
                         || variant;
                       setSelectedProductVariantId(next.id);
                     }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: hex, borderWidth: chosen ? 3 : 1, borderColor: chosen ? '#6B4AA0' : '#D8D0E0', alignItems: 'center', justifyContent: 'center', opacity: unavailable ? 0.35 : 1, elevation: chosen ? 2 : 0 }}>
