@@ -3843,7 +3843,9 @@ function AppContent() {
             ? colorVariants.filter(variant => getVariantColorName(variant.label).toLowerCase() === selectedColorName.toLowerCase())
             : selectedProduct.product_variants;
           const availableVariantsForColor = variantsForColor.filter(variant => Number(variant.stock) > 0);
-          const hasColorDimension = colorVariants.some(variant => variant.label.includes('/'));
+          // A product with configured size options must show the size selector after
+          // a color is chosen, even when older saved variant labels lack a slash.
+          const hasColorDimension = colorVariants.some(variant => /\\s*\\/\\s*/.test(variant.label)) || !!selectedProduct.size_options?.length;
           return (
             <View style={{ marginTop: 14, marginBottom: 8 }}>
               {colorVariants.length > 0 ? <>
@@ -3871,7 +3873,7 @@ function AppContent() {
               </> : null}
               {(hasColorDimension || colorVariants.length === 0) ? <>
                 <Text style={styles.label}>{isShoesProductCategory(selectedProduct.category) ? deliveryTr('Dooro cabbirka kabaha', 'Choose shoe size', 'Chagua ukubwa wa kiatu', 'اختر مقاس الحذاء') : deliveryTr('Dooro cabbirka / nooca', 'Choose size / option', 'Chagua ukubwa / chaguo', 'اختر المقاس / الخيار')}</Text>
-                <View style={styles.categoryChoices}>{availableVariantsForColor.map(variant => {
+                <View style={styles.categoryChoices}>{variantsForColor.map(variant => {
                   const chosen = String(selectedProductVariantId) === String(variant.id);
                   const unavailable = Number(variant.stock) <= 0;
                   const optionLabel = colorVariants.length && variant.label.includes('/') ? variant.label.split('/').slice(1).join('/').trim() : variant.label;
