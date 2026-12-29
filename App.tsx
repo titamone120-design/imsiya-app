@@ -2289,8 +2289,10 @@ function AppContent() {
       if (productImages.length > 5) throw new Error(tr('Ugu badnaan 5 sawir ayaa la oggol yahay.', 'A maximum of 5 photos is allowed.'));
       setProductImageUploading(productImages.some(uri => !/^https?:\/\//i.test(uri)));
       const savedImageUrls: string[] = [];
+      const savedImageUrlByPhoto = new Map<string, string>();
       for (let index = 0; index < productImages.length; index++) {
-        let imageUrl = productImages[index].trim();
+        const originalPhoto = productImages[index];
+        let imageUrl = originalPhoto.trim();
         if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
           const mimeType = String(productImageMimeTypes[index] || 'image/jpeg').toLowerCase().split(';')[0];
           let imageBuffer: ArrayBuffer;
@@ -2318,7 +2320,10 @@ function AppContent() {
           if (uploadError) throw uploadError;
           imageUrl = supabase.storage.from('product-images').getPublicUrl(imagePath).data.publicUrl;
         }
-        if (imageUrl) savedImageUrls.push(imageUrl);
+        if (imageUrl) {
+          savedImageUrls.push(imageUrl);
+          savedImageUrlByPhoto.set(originalPhoto, imageUrl);
+        }
       }
       const savedImageUrl = savedImageUrls[0] || null;
       const productPayload = {
@@ -2341,9 +2346,10 @@ function AppContent() {
           if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for option: ${label}`);
           const variantColor = getVariantColorName(label);
           const selectedColorPhoto = productVariantColorImages[variantColor] || '';
-          const selectedLocalImageIndex = selectedColorPhoto ? productImages.indexOf(selectedColorPhoto) : -1;
-          const selectedVariantImageUrl = selectedLocalImageIndex >= 0
-            ? (savedImageUrls[selectedLocalImageIndex] || savedImageUrl)
+          // Resolve the exact photo selected for this color. The picker may hold
+          // either a fresh local URI or an already-uploaded public URL (edit mode).
+          const selectedVariantImageUrl = selectedColorPhoto
+            ? (savedImageUrlByPhoto.get(selectedColorPhoto) || selectedColorPhoto)
             : (details?.image_url || existing?.image_url || null);
           return { id: existing?.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `option-${index}`, label, price: variantPrice, stock: variantStock, image_url: selectedVariantImageUrl };
         }),
