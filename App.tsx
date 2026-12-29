@@ -4337,7 +4337,7 @@ function AppContent() {
   const renderShop = () => (
     <View style={styles.myShopScreen}>
       <View style={[styles.myShopHeader, { backgroundColor: '#5700B8', borderRadius: 22, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 14, minHeight: 140, borderWidth: 0, overflow: 'hidden', shadowColor: '#4B1487', shadowOpacity: 0.16, shadowRadius: 10, elevation: 4, position: 'relative' }]}>
-        <Image source={require('./assets/imsiya-shop-icon.webp')} style={{ width: 100, height: 100, borderRadius: 25, marginRight: 14 }} resizeMode="contain" />
+        <Image source={require('./assets/imsiya-shop-icon.webp')} style={{ width: 88, height: 88, borderRadius: 22, marginRight: 12 }} resizeMode="contain" />
         <View style={{ width: 2, alignSelf: 'stretch', backgroundColor: '#E9D5FF', opacity: 0.95, marginRight: 12 }} />
         <View style={[styles.myShopHeaderCopy, { flex: 1, zIndex: 1 }]}>
           <Text style={[styles.myShopEyebrow, { color: '#FFE52E', fontSize: 16, letterSpacing: 0.5, fontWeight: '900' }]}>{tr("IMSIYA IIBIYE", "IMSIYA SELLER")}</Text>
@@ -4434,8 +4434,8 @@ function AppContent() {
               { key: 'orders', icon: '📋', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
             ].map(item => (
               <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} activeOpacity={0.86} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: expandedShopSection === item.key ? 1.5 : 1, borderColor: expandedShopSection === item.key ? '#7B22D5' : '#EEE7F5', borderRadius: 22, paddingVertical: 10, paddingHorizontal: 10, minHeight: 82, shadowColor: '#4B1487', shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 }}>
-                <View style={{ width: 70, height: 70, borderRadius: 35, backgroundColor: '#F1E5FF', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}>
-                  <Text style={{ fontSize: 34 }}>{item.icon}</Text>
+                <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#F1E5FF', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}>
+                  <Text style={{ fontSize: 29 }}>{item.icon}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#26133F', fontSize: 18, fontWeight: '900' }}>{item.title}</Text>
