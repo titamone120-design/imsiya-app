@@ -4433,15 +4433,15 @@ function AppContent() {
               { key: 'products', icon: '📦', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
               { key: 'orders', icon: '📋', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
             ].map(item => (
-              <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} activeOpacity={0.86} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: expandedShopSection === item.key ? 1.5 : 1, borderColor: expandedShopSection === item.key ? '#7B22D5' : '#EEE7F5', borderRadius: 22, paddingVertical: 10, paddingHorizontal: 10, minHeight: 82, shadowColor: '#4B1487', shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 }}>
+              <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} activeOpacity={0.86} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#7B22D5', borderWidth: expandedShopSection === item.key ? 1.5 : 1, borderColor: expandedShopSection === item.key ? '#5E149F' : '#7B22D5', borderRadius: 22, paddingVertical: 10, paddingHorizontal: 10, minHeight: 82, shadowColor: '#4B1487', shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 }}>
                 <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#7419C8', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}>
                   <Text style={{ fontSize: 29 }}>{item.icon}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#26133F', fontSize: 18, fontWeight: '900' }}>{item.title}</Text>
-                  <Text style={{ color: '#756B83', fontSize: 13, lineHeight: 18, marginTop: 2 }}>{item.subtitle}</Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>{item.title}</Text>
+                  <Text style={{ color: '#F1E5FF', fontSize: 13, lineHeight: 18, marginTop: 2 }}>{item.subtitle}</Text>
                 </View>
-                <Text style={{ color: '#7419C8', fontSize: 29, fontWeight: '700', marginLeft: 8 }}>›</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 29, fontWeight: '700', marginLeft: 8 }}>›</Text>
               </TouchableOpacity>
             ))}
           </View>
