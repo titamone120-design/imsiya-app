@@ -3862,7 +3862,7 @@ function AppContent() {
                 <Text style={styles.myShopHint}>{deliveryTr('Midabka la doortay: ', 'Selected color: ', 'Rangi iliyochaguliwa: ', 'اللون المختار: ')}{selectedColorName}</Text>
               </> : null}
               {(hasColorDimension || colorVariants.length === 0) ? <>
-                <Text style={styles.label}>{deliveryTr('Dooro cabbirka / nooca', 'Choose size / option', 'Chagua ukubwa / chaguo', 'اختر المقاس / الخيار')}</Text>
+                <Text style={styles.label}>{isShoesProductCategory(selectedProduct.category) ? deliveryTr('Dooro cabbirka kabaha', 'Choose shoe size', 'Chagua ukubwa wa kiatu', 'اختر مقاس الحذاء') : deliveryTr('Dooro cabbirka / nooca', 'Choose size / option', 'Chagua ukubwa / chaguo', 'اختر المقاس / الخيار')}</Text>
                 <View style={styles.categoryChoices}>{variantsForColor.map(variant => {
                   const chosen = String(selectedProductVariantId) === String(variant.id);
                   const unavailable = Number(variant.stock) <= 0;
@@ -3871,6 +3871,7 @@ function AppContent() {
                     <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
                   </Pressable>;
                 })}</View>
+                {selectedVariantForDetails ? <Text style={styles.myShopHint}>{deliveryTr('Xulashadaada: ', 'Your selection: ', 'Chaguo lako: ', 'اختيارك: ')}{selectedVariantForDetails.label.replace(/\\s*\\/\\s*/, ' · ')}</Text> : null}
               </> : null}
             </View>
           );
