@@ -3835,13 +3835,14 @@ function AppContent() {
         <Text style={[styles.productPrice, { fontSize: 22, marginVertical: 10 }]}>{money(Number(selectedProduct.product_variants?.find(v => v.id === selectedProductVariantId)?.price ?? selectedProduct.price), language)}</Text>
         {selectedProduct.original_price != null && selectedProduct.original_price > selectedProduct.price ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}><Text style={{ color: '#8A8292', fontSize: 14, textDecorationLine: 'line-through' }}>{money(selectedProduct.original_price, language)}</Text><Text style={{ color: '#16834A', fontSize: 13, fontWeight: '900' }}>-{Math.round((1 - selectedProduct.price / selectedProduct.original_price) * 100)}%</Text></View> : null}
         {!!selectedProduct.description?.trim() && <Text style={styles.shopStatusText}>{selectedProduct.description.trim()}</Text>}
-        {!!selectedProduct.size_options?.length && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
+        {!!selectedProduct.size_options?.length && !selectedProduct.product_variants?.some(variant => !!getVariantColorHex(variant.label)) && <Text style={styles.shopStatusText}>{deliveryTr('Cabbirrada la heli karo:', 'Available sizes:', 'Ukubwa unaopatikana:', 'المقاسات المتاحة:')} {selectedProduct.size_options.join(', ')}</Text>}
         {!!selectedProduct.product_variants?.length && (() => {
           const colorVariants = selectedProduct.product_variants.filter(variant => !!getVariantColorHex(variant.label));
           const selectedColorName = getVariantColorName(selectedVariantForDetails?.label || colorVariants.find(variant => Number(variant.stock) > 0)?.label || '');
           const variantsForColor = colorVariants.length
             ? colorVariants.filter(variant => getVariantColorName(variant.label).toLowerCase() === selectedColorName.toLowerCase())
             : selectedProduct.product_variants;
+          const availableVariantsForColor = variantsForColor.filter(variant => Number(variant.stock) > 0);
           const hasColorDimension = colorVariants.some(variant => variant.label.includes('/'));
           return (
             <View style={{ marginTop: 14, marginBottom: 8 }}>
@@ -3870,7 +3871,7 @@ function AppContent() {
               </> : null}
               {(hasColorDimension || colorVariants.length === 0) ? <>
                 <Text style={styles.label}>{isShoesProductCategory(selectedProduct.category) ? deliveryTr('Dooro cabbirka kabaha', 'Choose shoe size', 'Chagua ukubwa wa kiatu', 'اختر مقاس الحذاء') : deliveryTr('Dooro cabbirka / nooca', 'Choose size / option', 'Chagua ukubwa / chaguo', 'اختر المقاس / الخيار')}</Text>
-                <View style={styles.categoryChoices}>{variantsForColor.map(variant => {
+                <View style={styles.categoryChoices}>{availableVariantsForColor.map(variant => {
                   const chosen = String(selectedProductVariantId) === String(variant.id);
                   const unavailable = Number(variant.stock) <= 0;
                   const optionLabel = colorVariants.length && variant.label.includes('/') ? variant.label.split('/').slice(1).join('/').trim() : variant.label;
@@ -3878,6 +3879,7 @@ function AppContent() {
                     <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
                   </Pressable>;
                 })}</View>
+                {availableVariantsForColor.length === 0 ? <Text style={styles.shopStatusText}>{deliveryTr('Cabbirro lagama hayo midabkan.', 'No sizes are available in this color.', 'Hakuna ukubwa unaopatikana kwa rangi hii.', 'لا توجد مقاسات متاحة بهذا اللون.')}</Text> : null}
                 {selectedVariantForDetails ? <Text style={styles.myShopHint}>{deliveryTr('Xulashadaada: ', 'Your selection: ', 'Chaguo lako: ', 'اختيارك: ')}{selectedVariantForDetails.label.split('/').join(' · ')}</Text> : null}
               </> : null}
             </View>
