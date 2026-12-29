@@ -4429,13 +4429,13 @@ function AppContent() {
 
           <View style={{ gap: 12, marginTop: 2, marginBottom: 20 }}>
             {[
-              { key: 'details', icon: '⚙️', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details & $5 monthly subscription') },
-              { key: 'products', icon: '📦', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
-              { key: 'orders', icon: '📋', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
+              { key: 'details', icon: '⚙︎', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details & $5 monthly subscription') },
+              { key: 'products', icon: '▣', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
+              { key: 'orders', icon: '▤', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
             ].map(item => (
               <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} activeOpacity={0.86} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: expandedShopSection === item.key ? 1.5 : 1, borderColor: expandedShopSection === item.key ? '#7B22D5' : '#EEE7F5', borderRadius: 22, paddingVertical: 10, paddingHorizontal: 10, minHeight: 82, shadowColor: '#4B1487', shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 }}>
-                <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#7419C8', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}>
-                  <Text style={{ fontSize: 29 }}>{item.icon}</Text>
+                <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#F3E8FF', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}>
+                  <Text style={{ fontSize: 29, color: '#7419C8', fontWeight: '700' }}>{item.icon}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#26133F', fontSize: 18, fontWeight: '900' }}>{item.title}</Text>
