@@ -4338,7 +4338,7 @@ function AppContent() {
     <View style={styles.myShopScreen}>
       <View style={[styles.myShopHeader, { backgroundColor: '#5700B8', borderRadius: 22, paddingVertical: 19, paddingHorizontal: 18, marginBottom: 24, minHeight: 150, borderWidth: 0, overflow: 'hidden', shadowColor: '#4B1487', shadowOpacity: 0.16, shadowRadius: 10, elevation: 4, position: 'relative' }]}>
         <View style={{ width: 88, height: 88, borderRadius: 25, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
-          <Text style={{ fontSize: 58, color: '#5B16B8', fontWeight: '900' }}>▥</Text>
+          <Text style={{ fontSize: 52 }}>🏪</Text>
         </View>
         <View style={{ width: 2, alignSelf: 'stretch', backgroundColor: '#E9D5FF', opacity: 0.95, marginRight: 18 }} />
         <View style={[styles.myShopHeaderCopy, { flex: 1, zIndex: 1 }]}>
@@ -4431,13 +4431,13 @@ function AppContent() {
 
           <View style={{ gap: 12, marginTop: 2, marginBottom: 20 }}>
             {[
-              { key: 'details', icon: '⚙︎', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details & $5 monthly subscription') },
-              { key: 'products', icon: '▣', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
-              { key: 'orders', icon: '▤', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
+              { key: 'details', icon: '⚙️', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details & $5 monthly subscription') },
+              { key: 'products', icon: '📦', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
+              { key: 'orders', icon: '📋', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
             ].map(item => (
               <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} activeOpacity={0.86} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: expandedShopSection === item.key ? 1.5 : 1, borderColor: expandedShopSection === item.key ? '#7B22D5' : '#EEE7F5', borderRadius: 22, paddingVertical: 16, paddingHorizontal: 16, minHeight: 94, shadowColor: '#4B1487', shadowOpacity: 0.08, shadowRadius: 8, elevation: 2 }}>
                 <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: '#F1E5FF', alignItems: 'center', justifyContent: 'center', marginRight: 13 }}>
-                  <Text style={{ fontSize: item.key === 'details' ? 48 : 44, color: '#6516C5', fontWeight: '900' }}>{item.icon}</Text>
+                  <Text style={{ fontSize: item.key === 'details' ? 44 : 40 }}>{item.icon}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#26133F', fontSize: 20, fontWeight: '900' }}>{item.title}</Text>
