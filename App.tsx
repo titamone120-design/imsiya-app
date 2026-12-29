@@ -4337,9 +4337,7 @@ function AppContent() {
   const renderShop = () => (
     <View style={styles.myShopScreen}>
       <View style={[styles.myShopHeader, { backgroundColor: '#5700B8', borderRadius: 22, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 14, minHeight: 140, borderWidth: 0, overflow: 'hidden', shadowColor: '#4B1487', shadowOpacity: 0.16, shadowRadius: 10, elevation: 4, position: 'relative' }]}>
-        <View style={{ width: 100, height: 100, borderRadius: 25, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 14 }}>
-          <Text style={{ fontSize: 54 }}>🏪</Text>
-        </View>
+        <Image source={require('./assets/imsiya-shop-icon.webp')} style={{ width: 100, height: 100, borderRadius: 25, marginRight: 14 }} resizeMode="contain" />
         <View style={{ width: 2, alignSelf: 'stretch', backgroundColor: '#E9D5FF', opacity: 0.95, marginRight: 12 }} />
         <View style={[styles.myShopHeaderCopy, { flex: 1, zIndex: 1 }]}>
           <Text style={[styles.myShopEyebrow, { color: '#FFE52E', fontSize: 16, letterSpacing: 0.5, fontWeight: '900' }]}>{tr("IMSIYA IIBIYE", "IMSIYA SELLER")}</Text>
