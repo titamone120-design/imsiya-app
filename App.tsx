@@ -2326,6 +2326,23 @@ function AppContent() {
         }
       }
       const savedImageUrl = savedImageUrls[0] || null;
+      // Resolve color-photo selections case-insensitively. This prevents a selected
+      // White/Black photo from being silently missed because of key casing/spacing.
+      const getSelectedPhotoForColor = (color: string) => {
+        const entry = Object.entries(productVariantColorImages).find(([key]) =>
+          key.trim().toLocaleLowerCase() === color.trim().toLocaleLowerCase()
+        );
+        return entry?.[1] || '';
+      };
+      if (productVariantColors.length > 0) {
+        const missingPhotoColors = productVariantColors.filter(color => !getSelectedPhotoForColor(color));
+        if (missingPhotoColors.length > 0) {
+          throw new Error(tr(
+            'Sawirka midabadan lama xirin: ' + missingPhotoColors.join(', ') + '. Fadlan midab kasta sawirkiisa dooro mar kale.',
+            'A photo is not linked to these colors: ' + missingPhotoColors.join(', ') + '. Please select a photo for each color again.'
+          ));
+        }
+      }
       const productPayload = {
         seller_id: session.user.id,
         shop_id: myShop.id,
@@ -2345,7 +2362,7 @@ function AppContent() {
           const variantStock = details?.stock?.trim() ? Number(details.stock) : stock;
           if (!Number.isFinite(variantPrice) || variantPrice <= 0 || !Number.isInteger(variantStock) || variantStock < 0) throw new Error(`Invalid price or stock for option: ${label}`);
           const variantColor = getVariantColorName(label);
-          const selectedColorPhoto = productVariantColorImages[variantColor] || '';
+          const selectedColorPhoto = getSelectedPhotoForColor(variantColor);
           // Resolve the exact photo selected for this color. The picker may hold
           // either a fresh local URI or an already-uploaded public URL (edit mode).
           const selectedVariantImageUrl = selectedColorPhoto
