@@ -3871,7 +3871,7 @@ function AppContent() {
                     <Text style={[styles.categoryText, chosen && styles.categorySelectedText]}>{optionLabel}{unavailable ? ` · ${tr('Waa dhammaatay', 'Out of stock')}` : ` · ${tr('Kaydka:', 'Stock:')} ${variant.stock}`}</Text>
                   </Pressable>;
                 })}</View>
-                {selectedVariantForDetails ? <Text style={styles.myShopHint}>{deliveryTr('Xulashadaada: ', 'Your selection: ', 'Chaguo lako: ', 'اختيارك: ')}{selectedVariantForDetails.label.replace(/\\s*\\/\\s*/, ' · ')}</Text> : null}
+                {selectedVariantForDetails ? <Text style={styles.myShopHint}>{deliveryTr('Xulashadaada: ', 'Your selection: ', 'Chaguo lako: ', 'اختيارك: ')}{selectedVariantForDetails.label.split('/').join(' · ')}</Text> : null}
               </> : null}
             </View>
           );
