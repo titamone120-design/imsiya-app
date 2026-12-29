@@ -4336,12 +4336,14 @@ function AppContent() {
 
   const renderShop = () => (
     <View style={styles.myShopScreen}>
-      <View style={styles.myShopHeader}>
-        <View style={styles.myShopHeaderIcon}><Text style={styles.myShopHeaderEmoji}>🏪</Text></View>
-        <View style={styles.myShopHeaderCopy}>
-          <Text style={styles.myShopEyebrow}>{tr("IMSIYA IIBIYE", "IMSIYA SELLER")}</Text>
-          <Text style={styles.myShopTitle}>{tr("Dukaankayga", "My Shop")}</Text>
-          <Text style={styles.myShopSubtitle}>{tr("Maamul dukaankaaga iyo alaabta aad iibiso.", "Manage your shop and the products you sell.")}</Text>
+      <View style={[styles.myShopHeader, { backgroundColor: '#5B0DB4', borderRadius: 24, padding: 22, marginBottom: 22, minHeight: 178, borderWidth: 0, overflow: 'hidden', shadowColor: '#4B1487', shadowOpacity: 0.18, shadowRadius: 12, elevation: 5 }]}>
+        <View style={{ width: 78, height: 78, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
+          <Text style={{ fontSize: 42 }}>🏪</Text>
+        </View>
+        <View style={[styles.myShopHeaderCopy, { flex: 1 }]}>
+          <Text style={[styles.myShopEyebrow, { color: '#FFE36E', fontSize: 13, letterSpacing: 1.2, fontWeight: '900' }]}>{tr("IMSIYA IIBIYE", "IMSIYA SELLER")}</Text>
+          <Text style={[styles.myShopTitle, { color: '#FFFFFF', fontSize: 30, marginTop: 5 }]}>{tr("Dukaankayga", "My Shop")}</Text>
+          <Text style={[styles.myShopSubtitle, { color: '#F5EAFE', fontSize: 14, lineHeight: 21, marginTop: 5 }]}>{tr("Maamul dukaankaaga iyo alaabta aad iibiso.", "Manage your shop and the products you sell.")}</Text>
         </View>
       </View>
       {shopLoading ? (
@@ -4424,19 +4426,21 @@ function AppContent() {
           )}
 
 
-          <View style={{ gap: 10, marginTop: 4, marginBottom: 16 }}>
+          <View style={{ gap: 12, marginTop: 2, marginBottom: 20 }}>
             {[
-              { key: 'details', icon: '🏪', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details and $5 monthly subscription') },
+              { key: 'details', icon: '⚙️', title: tr('Maamulka Dukaanka', 'Shop Management'), subtitle: tr('Xogta dukaanka iyo rukhsadda $5 bishii', 'Shop details & $5 monthly subscription') },
               { key: 'products', icon: '📦', title: tr('Alaabtayda', 'My Products'), subtitle: tr('Ku dar, tafatir ama tirtir alaabta', 'Add, edit or remove products') },
               { key: 'orders', icon: '🧾', title: tr('Dalabyada', 'Orders'), subtitle: tr('La soco dalabyada macaamiisha', 'Manage customer orders') },
             ].map(item => (
-              <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: expandedShopSection === item.key ? '#6D28D9' : '#E9E2F1', borderRadius: 15, padding: 14 }}>
-                <Text style={{ fontSize: 24, marginRight: 12 }}>{item.icon}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#3D2D52', fontSize: 16, fontWeight: '900' }}>{item.title}</Text>
-                  <Text style={{ color: '#81778C', fontSize: 12, marginTop: 3 }}>{item.subtitle}</Text>
+              <TouchableOpacity key={item.key} onPress={() => setExpandedShopSection(current => current === item.key ? '' : item.key)} activeOpacity={0.86} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: expandedShopSection === item.key ? 1.5 : 1, borderColor: expandedShopSection === item.key ? '#7B22D5' : '#EEE7F5', borderRadius: 22, paddingVertical: 18, paddingHorizontal: 16, minHeight: 94, shadowColor: '#4B1487', shadowOpacity: 0.08, shadowRadius: 9, elevation: 2 }}>
+                <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: '#F1E5FF', alignItems: 'center', justifyContent: 'center', marginRight: 15 }}>
+                  <Text style={{ fontSize: 27 }}>{item.icon}</Text>
                 </View>
-                <Text style={{ color: '#6D28D9', fontSize: 22, fontWeight: '800' }}>{expandedShopSection === item.key ? '−' : '›'}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#26133F', fontSize: 17, fontWeight: '900' }}>{item.title}</Text>
+                  <Text style={{ color: '#756B83', fontSize: 13, lineHeight: 19, marginTop: 4 }}>{item.subtitle}</Text>
+                </View>
+                <Text style={{ color: '#7419C8', fontSize: 29, fontWeight: '700', marginLeft: 8 }}>›</Text>
               </TouchableOpacity>
             ))}
           </View>
