@@ -824,6 +824,7 @@ function AppContent() {
   const [expandedVariantPriceOptions, setExpandedVariantPriceOptions] = useState<Record<string, boolean>>({});
   const [selectedProductVariantId, setSelectedProductVariantId] = useState('');
   const [addingProduct, setAddingProduct] = useState(false);
+  const [productSaveError, setProductSaveError] = useState('');
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [sellerProducts, setSellerProducts] = useState<Product[]>([]);
   const [sellerProductsLoading, setSellerProductsLoading] = useState(false);
@@ -2282,9 +2283,22 @@ function AppContent() {
       return;
     }
 
+    setProductSaveError('');
     setAddingProduct(true);
 
     try {
+      // Validate each color-photo assignment before uploading any files.
+      // On web, Alert.alert is not rendered, so the inline error below is essential.
+      const findColorPhoto = (color: string) => Object.entries(productVariantColorImages).find(
+        ([key]) => key.trim().toLocaleLowerCase() === color.trim().toLocaleLowerCase()
+      )?.[1] || '';
+      const unassignedColors = productVariantColors.filter(color => !findColorPhoto(color) || !productImages.includes(findColorPhoto(color)));
+      if (unassignedColors.length) {
+        throw new Error(tr(
+          'Sawir u dooro midab kasta: ' + unassignedColors.join(', '),
+          'Choose a photo for each color: ' + unassignedColors.join(', ')
+        ));
+      }
       if (productImages.length < 1) throw new Error(tr('Fadlan ku dar ugu yaraan hal sawir.', 'Please add at least one photo.'));
       if (productImages.length > 5) throw new Error(tr('Ugu badnaan 5 sawir ayaa la oggol yahay.', 'A maximum of 5 photos is allowed.'));
       setProductImageUploading(productImages.some(uri => !/^https?:\/\//i.test(uri)));
@@ -2334,15 +2348,6 @@ function AppContent() {
         );
         return entry?.[1] || '';
       };
-      if (productVariantColors.length > 0) {
-        const missingPhotoColors = productVariantColors.filter(color => !getSelectedPhotoForColor(color));
-        if (missingPhotoColors.length > 0) {
-          throw new Error(tr(
-            'Sawirka midabadan lama xirin: ' + missingPhotoColors.join(', ') + '. Fadlan midab kasta sawirkiisa dooro mar kale.',
-            'A photo is not linked to these colors: ' + missingPhotoColors.join(', ') + '. Please select a photo for each color again.'
-          ));
-        }
-      }
       const productPayload = {
         seller_id: session.user.id,
         shop_id: myShop.id,
@@ -2394,7 +2399,9 @@ function AppContent() {
       Alert.alert('IMSIYA', editingProductId ? tr('Alaabta waa la cusboonaysiiyey.', 'Product updated.') : tr('Alaabta waa lagu daray dukaanka.', 'Product added to your shop.'));
       await Promise.all([loadProducts(), loadMySellerProducts()]);
     } catch (e: any) {
-      Alert.alert('IMSIYA', e.message || tr('Alaabta lama dari karin.', 'Could not add the product.'));
+      const message = e?.message || tr('Alaabta lama dari karin.', 'Could not add the product.');
+      setProductSaveError(message);
+      if (Platform.OS !== 'web') Alert.alert('IMSIYA', message);
     } finally {
       setAddingProduct(false);
       setProductImageUploading(false);
@@ -4662,6 +4669,7 @@ function AppContent() {
                 </View>
               )}
             </View>
+            {!!productSaveError && <Text style={[styles.errorText, { marginTop: 10, marginBottom: 10 }]}>{productSaveError}</Text>}
             <TouchableOpacity style={[styles.primaryButton, addingProduct && styles.disabledButton]} onPress={addProduct} disabled={addingProduct}>
               {addingProduct || productImageUploading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{editingProductId ? tr("Kaydi isbeddelka", "Save Changes") : tr("Ku dar alaabta", "Add Product")}</Text>}
             </TouchableOpacity>
