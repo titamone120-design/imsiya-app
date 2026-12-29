@@ -4336,15 +4336,18 @@ function AppContent() {
 
   const renderShop = () => (
     <View style={styles.myShopScreen}>
-      <View style={[styles.myShopHeader, { backgroundColor: '#5B0DB4', borderRadius: 24, padding: 22, marginBottom: 22, minHeight: 178, borderWidth: 0, overflow: 'hidden', shadowColor: '#4B1487', shadowOpacity: 0.18, shadowRadius: 12, elevation: 5 }]}>
-        <View style={{ width: 78, height: 78, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
-          <Text style={{ fontSize: 42 }}>🏪</Text>
+      <View style={[styles.myShopHeader, { backgroundColor: '#5B0DB4', borderRadius: 24, padding: 20, marginBottom: 22, minHeight: 178, borderWidth: 0, overflow: 'hidden', shadowColor: '#4B1487', shadowOpacity: 0.18, shadowRadius: 12, elevation: 5, position: 'relative' }]}>
+        <View style={{ width: 82, height: 82, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 15 }}>
+          <Text style={{ fontSize: 43 }}>🏪</Text>
         </View>
-        <View style={[styles.myShopHeaderCopy, { flex: 1 }]}>
-          <Text style={[styles.myShopEyebrow, { color: '#FFE36E', fontSize: 13, letterSpacing: 1.2, fontWeight: '900' }]}>{tr("IMSIYA IIBIYE", "IMSIYA SELLER")}</Text>
+        <View style={{ width: 2, alignSelf: 'stretch', backgroundColor: '#E9D5FF', opacity: 0.9, marginRight: 16 }} />
+        <View style={[styles.myShopHeaderCopy, { flex: 1, zIndex: 1 }]}>
+          <Text style={[styles.myShopEyebrow, { color: '#FFE52E', fontSize: 13, letterSpacing: 1.1, fontWeight: '900' }]}>{tr("IMSIYA IIBIYE", "IMSIYA SELLER")}</Text>
           <Text style={[styles.myShopTitle, { color: '#FFFFFF', fontSize: 30, marginTop: 5 }]}>{tr("Dukaankayga", "My Shop")}</Text>
           <Text style={[styles.myShopSubtitle, { color: '#F5EAFE', fontSize: 14, lineHeight: 21, marginTop: 5 }]}>{tr("Maamul dukaankaaga iyo alaabta aad iibiso.", "Manage your shop and the products you sell.")}</Text>
         </View>
+        <Text style={{ position: 'absolute', right: 8, top: 12, fontSize: 76, opacity: 0.12 }}>🌍</Text>
+        <View style={{ position: 'absolute', right: -18, bottom: 10, width: 150, height: 5, borderRadius: 8, backgroundColor: '#A855F7', transform: [{ rotate: '-17deg' }] }} />
       </View>
       {shopLoading ? (
         <View style={styles.myShopLoading}><ActivityIndicator size="large" color="#4D376B" /><Text style={styles.myShopHint}>{tr("Dukaanka waa la soo rarayaa...", "Loading your shop...")}</Text></View>
