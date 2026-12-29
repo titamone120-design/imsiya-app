@@ -2087,7 +2087,7 @@ function AppContent() {
       Alert.alert('IMSIYA', tr('Tirada alaabta intaas kama badnaan karto.', 'The quantity cannot exceed the available stock.'));
       return;
     }
-    Alert.alert('IMSIYA', tr('Alaabta waxaa lagu daray cart-ka.', 'Product added to cart.'));
+    // Add silently: update the cart and its badge without a confirmation popup.
   };
 
   const changeQuantity = (cartLineId: string, amount: number) => {
