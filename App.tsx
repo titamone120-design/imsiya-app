@@ -3845,7 +3845,7 @@ function AppContent() {
           const availableVariantsForColor = variantsForColor.filter(variant => Number(variant.stock) > 0);
           // A product with configured size options must show the size selector after
           // a color is chosen, even when older saved variant labels lack a slash.
-          const hasColorDimension = colorVariants.some(variant => /\\s*\\/\\s*/.test(variant.label)) || !!selectedProduct.size_options?.length;
+          const hasColorDimension = colorVariants.some(variant => variant.label.includes('/')) || !!selectedProduct.size_options?.length;
           return (
             <View style={{ marginTop: 14, marginBottom: 8 }}>
               {colorVariants.length > 0 ? <>
