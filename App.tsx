@@ -701,7 +701,7 @@ function AppContent() {
   const [localDataReadyForUser, setLocalDataReadyForUser] = useState<string | null>(null);
 
   const [expandedShopSection, setExpandedShopSection] = useState('');
-  const [screen, setScreen] = useState<'home' | 'product-search' | 'subcategories' | 'category-products' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
+  const [screen, setScreen] = useState<'home' | 'product-search' | 'subcategories' | 'category-products' | 'county-shops' | 'cart' | 'shop' | 'admin' | 'profile' | 'favorites' | 'orders' | 'seller-orders' | 'wallet' | 'product' | 'rewards' | 'advertisements' | 'cargo' | 'jobs'>('home');
   const [marketType, setMarketType] = useState<'cargo'|'job'>('cargo');
   const [marketRows, setMarketRows] = useState<any[]>([]);
   const [marketForm, setMarketForm] = useState(false);
@@ -781,6 +781,8 @@ function AppContent() {
   const [selectedDiscoveryCountry, setSelectedDiscoveryCountry] = useState('Kenya');
   const [selectedDiscoveryCounty, setSelectedDiscoveryCounty] = useState('');
   const [discoveryCountyModalOpen, setDiscoveryCountyModalOpen] = useState(false);
+  const [countyShopRows, setCountyShopRows] = useState<any[]>([]);
+  const [countyShopsLoading, setCountyShopsLoading] = useState(false);
   const discoveryCountries = ['Kenya'];
   const shopCountries = ['Kenya'];
 
@@ -2927,6 +2929,50 @@ function AppContent() {
     </View>;
   };
 
+  const loadCountyShops = async (county: string) => {
+    setCountyShopsLoading(true);
+    setCountyShopRows([]);
+    try {
+      const { data, error } = await supabase
+        .from('shops')
+        .select('id, owner_id, shop_name, description, phone, country, county, active')
+        .eq('active', true)
+        .ilike('country', 'Kenya')
+        .ilike('county', county)
+        .order('shop_name', { ascending: true });
+      if (error) throw error;
+      setCountyShopRows(data || []);
+    } catch (error: any) {
+      console.warn('County shops could not be loaded:', error?.message || error);
+      setCountyShopRows([]);
+    } finally {
+      setCountyShopsLoading(false);
+    }
+  };
+
+  const renderCountyShops = () => (
+    <View style={{ paddingBottom: 28 }}>
+      <TouchableOpacity onPress={() => { setScreen('home'); }} style={{ alignSelf: 'flex-start', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#F1EAF8', marginBottom: 14 }}>
+        <Text style={{ color: '#5A3788', fontWeight: '900' }}>← {tr('Ku noqo suuqa', 'Back to marketplace')}</Text>
+      </TouchableOpacity>
+      <Text style={styles.sectionTitle}>{selectedDiscoveryCounty} {tr('Dukaamada', 'Shops')}</Text>
+      <Text style={[styles.shopStatusText, { marginTop: 3, marginBottom: 14 }]}>{tr('Dukaamada ka diiwaangashan county-gan.', 'Shops registered in this county.')}</Text>
+      {countyShopsLoading ? <ActivityIndicator size="large" color="#6B4AA0" /> : countyShopRows.length === 0 ? (
+        <Text style={styles.emptyText}>{tr('Weli dukaamo kama diiwaangashana county-gan.', 'No active shops are registered in this county yet.')}</Text>
+      ) : countyShopRows.map((shop: any) => (
+        <View key={shop.id} style={{ backgroundColor: themePalette.card, borderWidth: 1, borderColor: themePalette.border, borderRadius: 16, padding: 15, marginBottom: 10 }}>
+          <Text style={{ color: themePalette.text, fontSize: 17, fontWeight: '900' }}>{shop.shop_name}</Text>
+          <Text style={{ color: themePalette.muted, fontSize: 12, marginTop: 4 }}>📍 {shop.county}, Kenya</Text>
+          {shop.description ? <Text style={{ color: themePalette.text, fontSize: 13, marginTop: 8 }}>{shop.description}</Text> : null}
+          <TouchableOpacity style={[styles.secondaryButton, { marginTop: 12 }]} onPress={() => { setSearch(''); setCategory('Dhammaan'); setProductsPage(0); setProductsHasMore(true); setScreen('category-products'); void loadProducts(true, 'Dhammaan', 'Kenya', selectedDiscoveryCounty); }}>
+            <Text style={styles.secondaryButtonText}>{tr('Eeg alaabta dukaamada county-gan', 'Browse products in this county')}</Text>
+          </TouchableOpacity>
+          {shop.phone ? <TouchableOpacity onPress={() => Linking.openURL('tel:' + shop.phone)} style={{ marginTop: 10 }}><Text style={{ color: '#6B4AA0', fontWeight: '800' }}>☎ {shop.phone}</Text></TouchableOpacity> : null}
+        </View>
+      ))}
+    </View>
+  );
+
   const renderHome = () => (
     <>
       <View style={styles.homeSearchWrap}>
@@ -4756,7 +4802,7 @@ function AppContent() {
                 <Text style={{ color: !selectedDiscoveryCounty ? '#FFFFFF' : '#4D376B', fontSize: 14, fontWeight: '900' }}>{deliveryTr('Dhammaan counties', 'All counties')}</Text>
               </TouchableOpacity>
               {kenyaCounties.map(county => (
-                <TouchableOpacity key={county} onPress={() => { setSelectedDiscoveryCounty(county); setProductsPage(0); setProductsHasMore(true); setDiscoveryCountyModalOpen(false); void loadProducts(true, category, 'Kenya', county); }} style={{ padding: 14, borderRadius: 12, marginBottom: 7, backgroundColor: selectedDiscoveryCounty === county ? '#F0E7FA' : '#FFFFFF', borderWidth: 1, borderColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#EEE7F3', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <TouchableOpacity key={county} onPress={() => { setSelectedDiscoveryCounty(county); setProductsPage(0); setProductsHasMore(true); setDiscoveryCountyModalOpen(false); setScreen('county-shops'); void loadCountyShops(county); }} style={{ padding: 14, borderRadius: 12, marginBottom: 7, backgroundColor: selectedDiscoveryCounty === county ? '#F0E7FA' : '#FFFFFF', borderWidth: 1, borderColor: selectedDiscoveryCounty === county ? '#6D28D9' : '#EEE7F3', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={{ color: '#4D376B', fontSize: 14, fontWeight: '800' }}>{county}</Text>
                   {selectedDiscoveryCounty === county ? <Text style={{ color: '#6D28D9', fontWeight: '900' }}>✓</Text> : null}
                 </TouchableOpacity>
@@ -4846,6 +4892,7 @@ function AppContent() {
         {screen === 'product-search' && renderProductSearch()}
         {screen === 'subcategories' && renderSubcategories()}
         {screen === 'category-products' && renderCategoryProducts()}
+        {screen === 'county-shops' && renderCountyShops()}
         {screen === 'cargo' && renderMarketplace('cargo')}
         {screen === 'jobs' && renderMarketplace('job')}
         {screen === 'cart' && renderCart()}
