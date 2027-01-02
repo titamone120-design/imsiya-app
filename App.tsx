@@ -1069,12 +1069,14 @@ function AppContent() {
         // All counties view, so existing products are not silently hidden.
         // When a specific county is selected, require an exact Kenya county.
         const matchingCountryShops = (countryShops || []).filter((shop: any) => {
-          const shopCountry = String(shop.country || '').trim();
-          const shopCounty = String(shop.county || '').trim();
-          if (shopCountry === discoveryCountry) {
-            return discoveryCountry !== 'Kenya' || !discoveryCounty || shopCounty === discoveryCounty;
+          const shopCountry = String(shop.country || '').trim().toLocaleLowerCase();
+          const shopCounty = String(shop.county || '').trim().toLocaleLowerCase();
+          const requestedCountry = String(discoveryCountry || '').trim().toLocaleLowerCase();
+          const requestedCounty = String(discoveryCounty || '').trim().toLocaleLowerCase();
+          if (shopCountry === requestedCountry) {
+            return requestedCountry !== 'kenya' || !requestedCounty || shopCounty === requestedCounty;
           }
-          return discoveryCountry === 'Kenya' && !discoveryCounty && !shopCountry;
+          return requestedCountry === 'kenya' && !requestedCounty && !shopCountry;
         });
         countrySellerIds = matchingCountryShops.map((shop: any) => String(shop.owner_id)).filter(Boolean);
       }
