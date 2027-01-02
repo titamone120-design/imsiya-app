@@ -87,6 +87,19 @@ Deno.serve(async (req: Request) => {
       if (removeError) throw removeError;
     }
 
+    // Identity documents are private and must be removed with the account.
+    const { data: identityObjects, error: identityStorageError } = await admin.storage
+      .from("seller-identity-documents").list(targetId, { limit: 1000 });
+    if (identityStorageError) throw identityStorageError;
+    const identityPaths = (identityObjects ?? [])
+      .filter((item: any) => item.name && item.id)
+      .map((item: any) => targetId + "/" + item.name);
+    for (let i = 0; i < identityPaths.length; i += 100) {
+      const { error: removeIdentityError } = await admin.storage
+        .from("seller-identity-documents").remove(identityPaths.slice(i, i + 100));
+      if (removeIdentityError) throw removeIdentityError;
+    }
+
     // Foreign keys are set to NULL for retained financial/order history.
     const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
     if (deleteError) throw deleteError;
