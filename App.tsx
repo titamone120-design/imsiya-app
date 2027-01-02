@@ -3746,6 +3746,17 @@ function AppContent() {
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D8C8E8', backgroundColor: '#FBF8FF' }]} onPress={() => { setScreen('advertisements'); void loadMySellerProducts(); void loadSellerAdvertisementPayments(); }}><Text style={styles.profileActionText}>📣  {tr('Xayeysiisyada badeecadaha', 'Product Advertisements')}</Text></TouchableOpacity>
           {myShop?.active === true && <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('wallet'); void loadSellerWallet(); }}><Text style={styles.profileActionText}>💰  {tr("Wallet-kayga iibka", "Seller Wallet")}</Text></TouchableOpacity>}
           <TouchableOpacity style={styles.profileAction} onPress={() => { setScreen('orders'); loadMyOrders(); }}><Text style={styles.profileActionText}>📦  {tr("Dalabyadayda", "My Orders")}</Text></TouchableOpacity>
+          <View style={[styles.shopStatusCard, { borderColor: '#6B4AA0', borderWidth: 1.5, marginTop: 12 }]}>
+            <Text style={[styles.shopStatusTitle, { color: '#4D376B' }]}>🛡️ {tr('IMSIYA Customer Protection', 'IMSIYA Customer Protection')}</Text>
+            <Text style={styles.shopStatusText}>{tr('Haddii aad lacag bixisay oo aadan alaabta helin, ama aad dhibaato kala kulantay dukaan, nala soo xiriir.', 'If you paid but did not receive your item, or have a problem with a shop, contact IMSIYA support.')}</Text>
+            <Text style={[styles.shopStatusText, { fontWeight: '800', marginTop: 5 }]}>+254 111 870 966</Text>
+            <TouchableOpacity style={[styles.profileAction, { backgroundColor: '#EAF7EE', borderColor: '#B7DFC3', marginTop: 10 }]} onPress={() => { void Linking.openURL('https://wa.me/254111870966?text=' + encodeURIComponent('Hello IMSIYA Support, I need help with an order.')); }}>
+              <Text style={[styles.profileActionText, { color: '#176B35' }]}>WhatsApp IMSIYA Support</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.profileAction, { marginTop: 8 }]} onPress={() => { void Linking.openURL('tel:+254111870966'); }}>
+              <Text style={styles.profileActionText}>☎ {tr('Wac IMSIYA', 'Call IMSIYA')}</Text>
+            </TouchableOpacity>
+          </View>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('rewards'); loadMonthlyRewards(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🎁  {tr('IMSIYA Rewards — Abaalmarin bille ah', 'IMSIYA Rewards — Monthly Gifts')}  ✨</Text></TouchableOpacity>
           <TouchableOpacity style={styles.profileAction} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setScreen('cart'); }}><Text style={styles.profileActionText}>🛒  {tr("Cart-kayga", "My Cart")} ({cart.length})</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.profileAction, { borderColor: '#F0C6C2', marginTop: 10 }]} onPress={requestAccountDeletion}><Text style={[styles.profileActionText, { color: '#B3261E' }]}>🗑️  {tr('Codso tirtirka akoonka', 'Request account deletion')}</Text></TouchableOpacity>
