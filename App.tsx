@@ -1557,10 +1557,14 @@ function AppContent() {
     try {
       const uploadImage = async (image: {uri:string;mimeType:string}, side: string) => {
         const response = await fetch(image.uri);
-        const blob = await response.blob();
+        if (!response.ok) throw new Error(tr('Sawirka aqoonsiga lama akhrin karin.', 'Could not read the identity image.'));
+        const buffer = await response.arrayBuffer();
+        if (!buffer.byteLength || buffer.byteLength > 5 * 1024 * 1024) {
+          throw new Error(tr('Sawir kasta waa inuu ka yaraadaa 5MB.', 'Each identity image must be 5MB or smaller.'));
+        }
         const ext = image.mimeType === 'image/png' ? 'png' : image.mimeType === 'image/webp' ? 'webp' : 'jpg';
-        const path = userId + '/identity-' + Date.now() + '-' + side + '.' + ext;
-        const { error } = await bucket.upload(path, blob, { contentType: image.mimeType, upsert: false });
+        const path = userId + '/identity-' + Date.now() + '-' + side + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        const { error } = await bucket.upload(path, buffer, { contentType: image.mimeType, upsert: false });
         if (error) throw error;
         uploadedPaths.push(path);
         return path;
