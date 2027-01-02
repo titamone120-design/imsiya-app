@@ -16,7 +16,7 @@ on:
       - ".github/workflows/build-android.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-release-apk
@@ -115,3 +115,11 @@ jobs:
           path: android/app/build/outputs/apk/release/IMSIYA.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: imsiya-android-${{ github.run_number }}
+          name: IMSIYA Android APK ${{ github.run_number }}
+          files: android/app/build/outputs/apk/release/IMSIYA.apk
+          generate_release_notes: false
