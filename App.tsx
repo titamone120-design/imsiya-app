@@ -799,6 +799,43 @@ function AppContent() {
   const [selectedShopContactLoading, setSelectedShopContactLoading] = useState(false);
 
   const [shopLoading, setShopLoading] = useState(false);
+  const [sellerLegalName, setSellerLegalName] = useState('');
+  const [sellerIdentityDocumentType, setSellerIdentityDocumentType] = useState<'national_id' | 'passport'>('national_id');
+  const [sellerIdentityFront, setSellerIdentityFront] = useState<{uri:string;mimeType:string;fileSize?:number} | null>(null);
+  const [sellerIdentityBack, setSellerIdentityBack] = useState<{uri:string;mimeType:string;fileSize?:number} | null>(null);
+  const [sellerIdentityVerification, setSellerIdentityVerification] = useState<any | null>(null);
+  const [sellerIdentityUploading, setSellerIdentityUploading] = useState(false);
+  const [pendingSellerVerifications, setPendingSellerVerifications] = useState<any[]>([]);
+  useEffect(() => {
+    let active = true;
+    const loadIdentity = async () => {
+      const userId = session?.user?.id;
+      if (!userId) {
+        setSellerIdentityVerification(null);
+        setSellerLegalName('');
+        setSellerIdentityFront(null);
+        setSellerIdentityBack(null);
+        return;
+      }
+      const { data, error } = await supabase
+        .from('seller_identity_verifications')
+        .select('user_id, legal_name, document_type, document_path, document_back_path, verification_status, submitted_at, rejection_reason')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        console.warn('Seller identity status could not be loaded:', error.message);
+        return;
+      }
+      setSellerIdentityVerification(data || null);
+      if (data) {
+        setSellerLegalName(data.legal_name || '');
+        setSellerIdentityDocumentType(data.document_type || 'national_id');
+      }
+    };
+    void loadIdentity();
+    return () => { active = false; };
+  }, [session?.user?.id]);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -1248,6 +1285,13 @@ function AppContent() {
       };
 
       applyResult('Seller applications', sellersResult, setPendingSellers);
+      const verificationResult = await supabase
+        .from('seller_identity_verifications')
+        .select('user_id, legal_name, document_type, document_path, document_back_path, verification_status, submitted_at, reviewed_at, rejection_reason')
+        .order('submitted_at', { ascending: false })
+        .limit(100);
+      if (verificationResult.error) errors.push('Seller identity verification: ' + verificationResult.error.message);
+      else setPendingSellerVerifications(verificationResult.data || []);
       applyResult('Customer orders', ordersResult, setAdminOrders);
       applyResult('Shop subscriptions', subscriptionsResult, setAdminSubscriptions);
       applyResult('Seller wallet', walletResult, setAdminWallet);
@@ -1423,11 +1467,140 @@ function AppContent() {
     }
   };
 
+  const openSellerIdentityDocument = async (path: string) => {
+    if (!isAdmin || !path) return;
+    try {
+      const { data, error } = await supabase.storage
+        .from('seller-identity-documents')
+        .createSignedUrl(path, 300);
+      if (error) throw error;
+      if (!data?.signedUrl) throw new Error('Could not create a secure document link.');
+      await Linking.openURL(data.signedUrl);
+    } catch (e: any) {
+      Alert.alert('IMSIYA Admin', e.message || tr('Dukumentiga lama furi karin.', 'Could not open the identity document.'));
+    }
+  };
+
+  const reviewSellerIdentity = async (sellerId: string, nextStatus: 'approved' | 'rejected') => {
+    if (!isAdmin || !session?.user?.id) return;
+    try {
+      const { error } = await supabase
+        .from('seller_identity_verifications')
+        .update({
+          verification_status: nextStatus,
+          reviewed_by: session.user.id,
+          reviewed_at: new Date().toISOString(),
+          rejection_reason: nextStatus === 'rejected' ? 'Please upload a clear, valid ID or Passport image.' : null,
+        })
+        .eq('user_id', sellerId);
+      if (error) throw error;
+      Alert.alert('IMSIYA Admin', nextStatus === 'approved'
+        ? tr('Aqoonsiga iibiyaha waa la xaqiijiyey.', 'Seller identity has been verified.')
+        : tr('Dukumentiga waa la diiday. Iibiyuhu ha soo geliyo sawir cad.', 'Document rejected. The seller must upload a clear image.'));
+      await loadAdminData();
+    } catch (e: any) {
+      Alert.alert('IMSIYA Admin', e.message || tr('Xaqiijinta aqoonsiga way fashilantay.', 'Identity review failed.'));
+    }
+  };
+
+  const pickSellerIdentityDocument = async (side: 'front' | 'back') => {
+    try {
+      if (Platform.OS !== 'web') {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert('IMSIYA', tr('Fadlan oggolow in IMSIYA ay sawirrada ka doorato telefoonkaaga.', 'Please allow IMSIYA to access your photos.'));
+          return;
+        }
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.82,
+        allowsMultipleSelection: false,
+      });
+      const asset = !result.canceled ? result.assets?.[0] : undefined;
+      if (!asset?.uri) return;
+      const mimeType = asset.mimeType || 'image/jpeg';
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+        Alert.alert('IMSIYA', tr('Isticmaal JPG, PNG ama WEBP.', 'Use a JPG, PNG or WEBP image.'));
+        return;
+      }
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        Alert.alert('IMSIYA', tr('Sawirku waa inuu ka yaraadaa 5MB.', 'The image must be smaller than 5MB.'));
+        return;
+      }
+      const selected = { uri: asset.uri, mimeType, fileSize: asset.fileSize };
+      if (side === 'front') setSellerIdentityFront(selected);
+      else setSellerIdentityBack(selected);
+    } catch (e: any) {
+      Alert.alert('IMSIYA', e.message || tr('Sawirka aqoonsiga lama dooran karin.', 'Could not select the identity image.'));
+    }
+  };
+
+  const submitSellerIdentityVerification = async () => {
+    const userId = session?.user?.id;
+    if (!userId) {
+      Alert.alert('IMSIYA', tr('Marka hore akoonka gal.', 'Please sign in first.'));
+      return;
+    }
+    if (sellerLegalName.trim().length < 2 || !sellerIdentityFront) {
+      Alert.alert('IMSIYA', tr('Geli magacaaga sharci ah oo dooro sawirka aqoonsiga.', 'Enter your legal name and select your identity document image.'));
+      return;
+    }
+    if (sellerIdentityDocumentType === 'national_id' && !sellerIdentityBack) {
+      Alert.alert('IMSIYA', tr('Ka dooro labada dhinac ee National ID-ga.', 'Please select both the front and back of your National ID.'));
+      return;
+    }
+    setSellerIdentityUploading(true);
+    const bucket = supabase.storage.from('seller-identity-documents');
+    const uploadedPaths: string[] = [];
+    try {
+      const uploadImage = async (image: {uri:string;mimeType:string}, side: string) => {
+        const response = await fetch(image.uri);
+        const blob = await response.blob();
+        const ext = image.mimeType === 'image/png' ? 'png' : image.mimeType === 'image/webp' ? 'webp' : 'jpg';
+        const path = userId + '/identity-' + Date.now() + '-' + side + '.' + ext;
+        const { error } = await bucket.upload(path, blob, { contentType: image.mimeType, upsert: false });
+        if (error) throw error;
+        uploadedPaths.push(path);
+        return path;
+      };
+      const frontPath = await uploadImage(sellerIdentityFront, 'front');
+      const backPath = sellerIdentityDocumentType === 'national_id' && sellerIdentityBack
+        ? await uploadImage(sellerIdentityBack, 'back')
+        : null;
+      const { error } = await supabase.from('seller_identity_verifications').upsert({
+        user_id: userId,
+        legal_name: sellerLegalName.trim(),
+        document_type: sellerIdentityDocumentType,
+        document_path: frontPath,
+        document_back_path: backPath,
+      }, { onConflict: 'user_id' });
+      if (error) throw error;
+      const previousPaths = [sellerIdentityVerification?.document_path, sellerIdentityVerification?.document_back_path].filter(Boolean);
+      if (previousPaths.length) {
+        const { error: removeError } = await bucket.remove(previousPaths);
+        if (removeError) console.warn('Previous identity document cleanup failed:', removeError.message);
+      }
+      const { data } = await supabase.from('seller_identity_verifications')
+        .select('user_id, legal_name, document_type, document_path, document_back_path, verification_status, submitted_at, rejection_reason')
+        .eq('user_id', userId).single();
+      setSellerIdentityVerification(data || null);
+      setSellerIdentityFront(null);
+      setSellerIdentityBack(null);
+      Alert.alert('IMSIYA', tr('Aqoonsiga waa la gudbiyey. Maamulka IMSIYA ayaa dib u eegi doona.', 'Identity submitted. IMSIYA administrators will review it.'));
+    } catch (e: any) {
+      if (uploadedPaths.length) await bucket.remove(uploadedPaths);
+      Alert.alert('IMSIYA', e.message || tr('Aqoonsiga lama gudbin karin.', 'Could not submit identity verification.'));
+    } finally {
+      setSellerIdentityUploading(false);
+    }
+  };
+
   const approveSeller = async (sellerId: string) => {
     if (!isAdmin) return;
     try {
-      // This protected RPC approves the seller and activates the shop only if
-      // Cyzora has already verified a current $5 subscription.
+      // Identity verification is a prerequisite; the protected RPC enforces it again.
       const { data: shopActivated, error } = await supabase.rpc('admin_approve_seller', {
         p_seller_id: sellerId,
       });
@@ -2948,7 +3121,7 @@ function AppContent() {
     try {
       const { data, error } = await supabase
         .from('shops')
-        .select('id, owner_id, shop_name, description, phone, country, county, active')
+        .select('id, owner_id, shop_name, description, phone, country, county, active, identity_verified')
         .eq('active', true)
         .ilike('country', 'Kenya')
         .ilike('county', county)
@@ -2974,7 +3147,10 @@ function AppContent() {
         <Text style={styles.emptyText}>{tr('Weli dukaamo kama diiwaangashana county-gan.', 'No active shops are registered in this county yet.')}</Text>
       ) : countyShopRows.map((shop: any) => (
         <View key={shop.id} style={{ backgroundColor: themePalette.card, borderWidth: 1, borderColor: themePalette.border, borderRadius: 16, padding: 15, marginBottom: 10 }}>
-          <Text style={{ color: themePalette.text, fontSize: 17, fontWeight: '900' }}>{shop.shop_name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <Text style={{ color: themePalette.text, fontSize: 17, fontWeight: '900' }}>{shop.shop_name}</Text>
+            {shop.identity_verified ? <Text style={{ color: '#176B35', fontSize: 11, fontWeight: '900', backgroundColor: '#EAF7EE', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8 }}>✓ {tr('La xaqiijiyey', 'Verified')}</Text> : null}
+          </View>
           <Text style={{ color: themePalette.muted, fontSize: 12, marginTop: 4 }}>📍 {shop.county}, Kenya</Text>
           {shop.description ? <Text style={{ color: themePalette.text, fontSize: 13, marginTop: 8 }}>{shop.description}</Text> : null}
           <TouchableOpacity style={[styles.secondaryButton, { marginTop: 12 }]} onPress={() => { setSearch(''); setCategory('Dhammaan'); setProductsPage(0); setProductsHasMore(true); setScreen('category-products'); void loadProducts(true, 'Dhammaan', 'Kenya', selectedDiscoveryCounty); }}>
@@ -3738,6 +3914,7 @@ function AppContent() {
             <Text style={styles.shopStatusTitle}>{tr("Xogta akoonka", "Account Details")}</Text>
             <Text style={styles.shopStatusText}>{tr("Iimayl:", "Email:")} {session.user.email || '—'}</Text>
             <Text style={styles.shopStatusText}>{tr("Nooca akoonka: ", "Account type: ")}{myShop ? tr("Iibiye", "Seller") : profileRole === 'admin' || profileRole === 'super_admin' ? 'Admin' : tr("Macmiil", "Customer")}</Text>
+            {sellerIdentityVerification?.verification_status === 'approved' ? <Text style={{ color: '#176B35', fontWeight: '900', marginTop: 5 }}>✓ {tr('Aqoonsiga iibiyaha waa la xaqiijiyey', 'Seller identity verified')}</Text> : null}
           </View>
           {isAdmin && <TouchableOpacity style={[styles.profileAction, { borderColor: '#D5A65B', backgroundColor: '#FFF8E9' }]} onPress={() => { setScreen('admin'); loadAdminData(); }}><Text style={[styles.profileActionText, { color: '#6B3B00' }]}>🛡️  {tr('Maamulka IMSIYA', 'IMSIYA Admin Dashboard')}</Text></TouchableOpacity>}
           <TouchableOpacity style={styles.profileAction} onPress={() => setLanguagePickerOpen(true)}><Text style={styles.profileActionText}>🌐  {tr('Luqadda', 'Language')}: {selectedLanguage[1]} {selectedLanguage[2]}</Text></TouchableOpacity>
@@ -4276,15 +4453,40 @@ function AppContent() {
         </View>
       ))}
 
+      <Text style={styles.sectionTitle}>{tr('Xaqiijinta aqoonsiga iibiyeyaasha', 'Seller Identity Verification')} ({pendingSellerVerifications.length})</Text>
+      {pendingSellerVerifications.length === 0 ? <Text style={styles.emptyText}>{tr('Weli aqoonsi lama soo gudbin.', 'No identity documents have been submitted yet.')}</Text> : pendingSellerVerifications.map(verification => (
+        <View key={'identity-' + verification.user_id} style={styles.shopStatusCard}>
+          <Text style={styles.shopStatusTitle}>{verification.legal_name || tr('Magac lama bixin', 'Name not provided')}</Text>
+          <Text style={styles.shopStatusText}>{verification.document_type === 'passport' ? 'Passport' : 'National ID'} · {verification.verification_status}</Text>
+          <Text style={styles.shopStatusText}>Seller ID: {verification.user_id}</Text>
+          <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => void openSellerIdentityDocument(verification.document_path)}>
+            <Text style={styles.secondaryButtonText}>{tr('Fur sawirka hore', 'View front image')}</Text>
+          </TouchableOpacity>
+          {verification.document_back_path ? <TouchableOpacity style={[styles.secondaryButton, { marginTop: 6 }]} onPress={() => void openSellerIdentityDocument(verification.document_back_path)}>
+            <Text style={styles.secondaryButtonText}>{tr('Fur sawirka dambe', 'View back image')}</Text>
+          </TouchableOpacity> : null}
+          {verification.verification_status !== 'approved' && <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+            <TouchableOpacity style={[styles.primaryButton, { flex: 1, marginTop: 0 }]} onPress={() => void reviewSellerIdentity(verification.user_id, 'approved')}>
+              <Text style={styles.buttonText}>{tr('Xaqiiji', 'Verify')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.secondaryButton, { flex: 1, marginTop: 0, borderColor: '#D97757' }]} onPress={() => void reviewSellerIdentity(verification.user_id, 'rejected')}>
+              <Text style={[styles.secondaryButtonText, { color: '#B42318' }]}>{tr('Diid', 'Reject')}</Text>
+            </TouchableOpacity>
+          </View>}
+          {verification.rejection_reason ? <Text style={[styles.shopStatusText, { color: '#B42318', marginTop: 6 }]}>{verification.rejection_reason}</Text> : null}
+        </View>
+      ))}
+
       <Text style={styles.sectionTitle}>{tr("Codsiyada iibiyeyaasha", "Seller Applications")} ({pendingSellers.length})</Text>
       {pendingSellers.length === 0 ? <Text style={styles.emptyText}>{tr('Weli codsiyo dukaamo lama diiwaangelin.', 'No seller applications have been recorded yet.')}</Text> : pendingSellers.map(seller => (
         <View key={seller.id} style={styles.shopStatusCard}>
           <Text style={styles.shopStatusTitle}>{seller.shop_name || tr('Dukaan aan magac lahayn', 'Unnamed shop')}</Text>
           <Text style={styles.shopStatusText}>{seller.description || tr('Sharaxaad lama bixin', 'No description provided')}</Text>
           <Text style={styles.shopStatusText}>{seller.approved ? tr('Xaalad: La ansixiyey', 'Status: Approved') : tr('Xaalad: Ansixin sugaya', 'Status: Awaiting approval')}</Text>
+          <Text style={styles.shopStatusText}>{tr('Xaqiijinta aqoonsiga:', 'Identity verification:')} {pendingSellerVerifications.find(v => v.user_id === seller.id)?.verification_status || tr('Lama soo gudbin', 'Not submitted')}</Text>
           <Text style={styles.shopStatusText}>Seller ID: {seller.id}</Text>
           <Text style={styles.shopStatusText}>{tr('La codsaday:', 'Applied:')} {seller.created_at ? new Date(seller.created_at).toLocaleString() : '—'}</Text>
-          {!seller.approved && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => approveSeller(seller.id)}>
+          {!seller.approved && pendingSellerVerifications.some(v => v.user_id === seller.id && v.verification_status === 'approved') && <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => approveSeller(seller.id)}>
             <Text style={styles.secondaryButtonText}>{tr('Ansixi iibiyahan', 'Approve this seller')}</Text>
           </TouchableOpacity>}
         </View>
@@ -4476,6 +4678,40 @@ function AppContent() {
             <Text style={styles.myShopHint}>{deliveryTr('Macmiishu waxay lambarkan ka wici karaan bogga alaabtaada.', 'Customers can call this number from your product page.', 'Wateja wanaweza kupiga nambari hii kutoka ukurasa wa bidhaa yako.', 'يمكن للعملاء الاتصال بهذا الرقم من صفحة المنتج.')}</Text>
             <TouchableOpacity style={styles.primaryButton} onPress={createOrUpdateShop} disabled={shopLoading}>
               <Text style={styles.buttonText}>{tr("Kaydi xogta dukaanka", "Save Shop Details")}</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.myShopPanel}>
+            <Text style={styles.myShopSectionTitle}>🛡️ {tr('Xaqiijinta aqoonsiga iibiyaha', 'Seller Identity Verification')}</Text>
+            <Text style={styles.myShopHint}>{tr('Si aad dukaan u furato, soo gudbi National ID ama Passport. Sawirrada waxaa lagu kaydinayaa meel gaar ah oo macaamiisha kale aysan arki karin.', 'To open a shop, submit a National ID or Passport. Images are stored privately and cannot be viewed by other customers.')}</Text>
+            <Text style={styles.label}>{tr('Magacaaga oo buuxa (sida ku qoran aqoonsiga)', 'Full legal name (as shown on your document)')}</Text>
+            <TextInput style={styles.input} value={sellerLegalName} onChangeText={setSellerLegalName} placeholder={tr('Magaca sharci ah', 'Legal full name')} />
+            <Text style={styles.label}>{tr('Nooca aqoonsiga', 'Document type')}</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+              <TouchableOpacity style={[styles.secondaryButton, { flex: 1, marginTop: 0, backgroundColor: sellerIdentityDocumentType === 'national_id' ? '#EFE6FA' : '#FFFFFF', borderColor: sellerIdentityDocumentType === 'national_id' ? '#6B4AA0' : '#D8D2E0' }]} onPress={() => { setSellerIdentityDocumentType('national_id'); setSellerIdentityBack(null); }}>
+                <Text style={styles.secondaryButtonText}>National ID</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.secondaryButton, { flex: 1, marginTop: 0, backgroundColor: sellerIdentityDocumentType === 'passport' ? '#EFE6FA' : '#FFFFFF', borderColor: sellerIdentityDocumentType === 'passport' ? '#6B4AA0' : '#D8D2E0' }]} onPress={() => { setSellerIdentityDocumentType('passport'); setSellerIdentityBack(null); }}>
+                <Text style={styles.secondaryButtonText}>Passport</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity style={styles.secondaryButton} onPress={() => void pickSellerIdentityDocument('front')}>
+              <Text style={styles.secondaryButtonText}>{sellerIdentityDocumentType === 'passport' ? tr('Dooro bogga xogta Passport-ka', 'Choose Passport biodata page') : tr('Dooro dhinaca hore ee ID-ga', 'Choose front of National ID')}</Text>
+            </TouchableOpacity>
+            {sellerIdentityFront ? <Image source={{ uri: sellerIdentityFront.uri }} style={{ width: 150, height: 92, borderRadius: 10, marginTop: 8 }} resizeMode="cover" /> : null}
+            {sellerIdentityDocumentType === 'national_id' ? <>
+              <TouchableOpacity style={[styles.secondaryButton, { marginTop: 8 }]} onPress={() => void pickSellerIdentityDocument('back')}>
+                <Text style={styles.secondaryButtonText}>{tr('Dooro dhinaca dambe ee ID-ga', 'Choose back of National ID')}</Text>
+              </TouchableOpacity>
+              {sellerIdentityBack ? <Image source={{ uri: sellerIdentityBack.uri }} style={{ width: 150, height: 92, borderRadius: 10, marginTop: 8 }} resizeMode="cover" /> : null}
+            </> : null}
+            {sellerIdentityVerification ? <View style={{ marginTop: 12, padding: 10, borderRadius: 10, backgroundColor: sellerIdentityVerification.verification_status === 'approved' ? '#EAF7EE' : sellerIdentityVerification.verification_status === 'rejected' ? '#FFF1F0' : '#F4EFFA' }}>
+              <Text style={{ color: sellerIdentityVerification.verification_status === 'approved' ? '#176B35' : sellerIdentityVerification.verification_status === 'rejected' ? '#B42318' : '#5B3B7A', fontWeight: '900' }}>
+                {tr('Xaaladda aqoonsiga:', 'Identity status:')} {sellerIdentityVerification.verification_status === 'approved' ? tr('La xaqiijiyey ✓', 'Verified ✓') : sellerIdentityVerification.verification_status === 'rejected' ? tr('Waa la diiday', 'Rejected') : tr('Dib-u-eegis sugaya', 'Pending review')}
+              </Text>
+              {sellerIdentityVerification.rejection_reason ? <Text style={{ color: '#B42318', fontSize: 12, marginTop: 4 }}>{sellerIdentityVerification.rejection_reason}</Text> : null}
+            </View> : null}
+            <TouchableOpacity style={[styles.primaryButton, { marginTop: 12 }]} onPress={() => void submitSellerIdentityVerification()} disabled={sellerIdentityUploading}>
+              {sellerIdentityUploading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{tr('Gudbi aqoonsiga si loo xaqiijiyo', 'Submit identity for verification')}</Text>}
             </TouchableOpacity>
           </View>
 
