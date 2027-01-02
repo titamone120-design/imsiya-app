@@ -4648,6 +4648,7 @@ function AppContent() {
       ) : (
         <>
           {expandedShopSection === 'details' && (
+          <>
           <View style={styles.myShopPanel}>
             <View style={styles.myShopSectionHeading}>
               <Text style={styles.myShopSectionIcon}>✦</Text>
@@ -4714,6 +4715,7 @@ function AppContent() {
               {sellerIdentityUploading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{tr('Gudbi aqoonsiga si loo xaqiijiyo', 'Submit identity for verification')}</Text>}
             </TouchableOpacity>
           </View>
+          </>
 
           )}
 
