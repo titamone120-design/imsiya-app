@@ -794,6 +794,7 @@ function AppContent() {
   const [shopCountyModalOpen, setShopCountyModalOpen] = useState(false);
   const kenyaCounties = ['Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu', 'Garissa', 'Homa Bay', 'Isiolo', 'Kajiado', 'Kakamega', 'Kericho', 'Kiambu', 'Kilifi', 'Kirinyaga', 'Kisii', 'Kisumu', 'Kitui', 'Kwale', 'Laikipia', 'Lamu', 'Machakos', 'Makueni', 'Mandera', 'Marsabit', 'Meru', 'Migori', 'Mombasa', 'Murang’a', 'Nairobi', 'Nakuru', 'Nandi', 'Narok', 'Nyamira', 'Nyandarua', 'Nyeri', 'Samburu', 'Siaya', 'Taita-Taveta', 'Tana River', 'Tharaka-Nithi', 'Trans Nzoia', 'Turkana', 'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot'];
   const [myShop, setMyShop] = useState<Shop | null>(null);
+  const [shopSubscriptionNotifications, setShopSubscriptionNotifications] = useState<any[]>([]);
   const [selectedShopContact, setSelectedShopContact] = useState<{ shop_name: string; phone: string } | null>(null);
   const [selectedShopContactLoading, setSelectedShopContactLoading] = useState(false);
 
@@ -1747,6 +1748,18 @@ function AppContent() {
       if (error) throw error;
 
       setMyShop(data as Shop | null);
+      if (data?.id) {
+        const { data: notices, error: noticesError } = await supabase
+          .from('shop_subscription_notifications')
+          .select('id, notification_type, title, message, expires_at, created_at, read_at')
+          .eq('shop_id', data.id)
+          .order('created_at', { ascending: false })
+          .limit(10);
+        if (noticesError) throw noticesError;
+        setShopSubscriptionNotifications(notices || []);
+      } else {
+        setShopSubscriptionNotifications([]);
+      }
       await loadMySellerProducts();
       await loadSellerAdvertisementPayments();
 
@@ -4472,6 +4485,29 @@ function AppContent() {
                 <Text style={styles.myShopHint}>
                   {shopApprovalMessageFor(languageRef.current)}
                 </Text>
+              )}
+              {shopSubscriptionNotifications.length > 0 && (
+                <View style={{ marginTop: 14, marginBottom: 12, padding: 13, borderRadius: 16, borderWidth: 1, borderColor: '#E5D5F5', backgroundColor: '#FAF6FF' }}>
+                  <Text style={{ color: '#5B238A', fontSize: 15, fontWeight: '900', marginBottom: 9 }}>🔔 {tr('Ogeysiisyada rukhsadda', 'Shop subscription reminders')}</Text>
+                  {shopSubscriptionNotifications.map((notice: any) => (
+                    <View key={notice.id} style={{ paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#EDE3F5' }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <Text style={{ flex: 1, color: '#32134F', fontSize: 13, fontWeight: '800' }}>{notice.title}</Text>
+                        {!notice.read_at && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#7B22D5' }} />}
+                      </View>
+                      <Text style={{ color: '#62556F', fontSize: 12, lineHeight: 18, marginTop: 4 }}>{notice.message}</Text>
+                      <Text style={{ color: '#7B22D5', fontSize: 11, fontWeight: '700', marginTop: 4 }}>{tr('Dhacaya:', 'Expires:')} {new Date(notice.expires_at).toLocaleDateString()}</Text>
+                      {!notice.read_at && (
+                        <TouchableOpacity onPress={async () => {
+                          const { error } = await supabase.from('shop_subscription_notifications').update({ read_at: new Date().toISOString() }).eq('id', notice.id);
+                          if (!error) setShopSubscriptionNotifications(current => current.map(item => item.id === notice.id ? { ...item, read_at: new Date().toISOString() } : item));
+                        }} style={{ alignSelf: 'flex-start', marginTop: 6 }}>
+                          <Text style={{ color: '#6D28A8', fontSize: 12, fontWeight: '800' }}>{tr('Akhris ku calaamadee', 'Mark as read')}</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  ))}
+                </View>
               )}
               <Text style={styles.myShopHint}>{tr("Qiimaha adeegga dukaanka", "Shop subscription")}</Text>
               <Text style={styles.myShopSubscription}>$5 <Text style={styles.myShopSubscriptionPeriod}>{tr("USD / bishii", "USD / month")}</Text></Text>
