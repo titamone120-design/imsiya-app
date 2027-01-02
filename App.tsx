@@ -75,6 +75,8 @@ type Product = {
   description?: string;
   seller_id?: string;
   shop_name?: string;
+  shop_county?: string;
+  shop_country?: string;
   size_options?: string[];
   product_variants?: ProductVariant[];
 };
@@ -1102,23 +1104,25 @@ function AppContent() {
       if (error) throw error;
 
       const sellerIds = [...new Set((data || []).map((item: any) => item.seller_id).filter(Boolean))];
-      const shopNames = new Map<string, string>();
+      const shopNames = new Map<string, { name: string; county: string; country: string }>();
       if (sellerIds.length) {
         const { data: shops, error: shopsError } = await supabase
           .from('shops')
-          .select('owner_id, shop_name, country')
+          .select('owner_id, shop_name, country, county')
           .in('owner_id', sellerIds)
           .eq('active', true);
         if (shopsError) console.warn('Could not load product shop names:', shopsError.message);
         (shops || []).forEach((shop: any) => {
-          if (shop.owner_id && shop.shop_name) shopNames.set(shop.owner_id, shop.shop_name);
+          if (shop.owner_id && shop.shop_name) shopNames.set(shop.owner_id, { name: shop.shop_name, county: String(shop.county || ''), country: String(shop.country || '') });
         });
       }
 
       const formatted: Product[] = (data || []).map((item: any) => ({
         id: item.id,
         seller_id: item.seller_id,
-        shop_name: item.seller_id ? shopNames.get(item.seller_id) || '' : '',
+        shop_name: item.seller_id ? shopNames.get(item.seller_id)?.name || '' : '',
+        shop_county: item.seller_id ? shopNames.get(item.seller_id)?.county || '' : '',
+        shop_country: item.seller_id ? shopNames.get(item.seller_id)?.country || '' : '',
         name: item.name,
         price: Number(item.price || 0),
         original_price: item.original_price == null ? null : Number(item.original_price),
@@ -2158,7 +2162,7 @@ function AppContent() {
             ignoreDuplicates: false,
           }
         )
-        .select('id, shop_name, description, phone, country, active')
+        .select('id, shop_name, description, phone, country, county, active')
         .single();
 
       if (error) throw error;
@@ -2451,6 +2455,7 @@ function AppContent() {
         <Text numberOfLines={2} style={[styles.productName, featured && styles.featuredProductName]}>{product.name}</Text>
       </TouchableOpacity>
       {!!product.shop_name && <Text numberOfLines={1} style={[styles.productShopName, featured && styles.featuredProductShopName]}>{product.shop_name}</Text>}
+      {!!product.shop_county && <Text numberOfLines={1} style={{ color: '#81758D', fontSize: 11, marginTop: 2 }}>📍 {product.shop_county}, {product.shop_country || 'Kenya'}</Text>}
       {!!product.product_variants?.some(variant => !!getVariantColorHex(variant.label)) && (
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 7, marginBottom: 2 }}>
           {[...new Map(product.product_variants.filter(variant => !!getVariantColorHex(variant.label)).map(variant => [getVariantColorName(variant.label).toLowerCase(), variant])).values()].slice(0, 7).map(variant => {
