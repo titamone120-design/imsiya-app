@@ -4909,7 +4909,7 @@ function AppContent() {
           accessibilityLabel={deliveryTr('Fur Global Discovery', 'Open Global Discovery')}
           style={{ position: 'absolute', left: 12, bottom: 18, width: 46, height: 46, borderRadius: 0, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: 36, fontWeight: '900', lineHeight: 42 }}>≡</Text>
+          <Text style={{ color: themeMode === 'white' ? '#111111' : '#FFFFFF', fontSize: 36, fontWeight: '900', lineHeight: 42 }}>≡</Text>
         </TouchableOpacity>
         <View style={styles.headerCenterBrand}>
           <Text style={[styles.headerLogo, { color: themePalette.headerText }]}>IMSIYA</Text>
