@@ -1073,10 +1073,13 @@ function AppContent() {
           const shopCounty = String(shop.county || '').trim().toLocaleLowerCase();
           const requestedCountry = String(discoveryCountry || '').trim().toLocaleLowerCase();
           const requestedCounty = String(discoveryCounty || '').trim().toLocaleLowerCase();
-          if (shopCountry === requestedCountry) {
-            return requestedCountry !== 'kenya' || !requestedCounty || shopCounty === requestedCounty;
+          if (requestedCountry === 'kenya' && requestedCounty) {
+            return shopCountry === 'kenya' && shopCounty === requestedCounty;
           }
-          return requestedCountry === 'kenya' && !requestedCounty && !shopCountry;
+          if (requestedCountry === 'kenya') {
+            return shopCountry === 'kenya' || !shopCountry;
+          }
+          return shopCountry === requestedCountry;
         });
         countrySellerIds = matchingCountryShops.map((shop: any) => String(shop.owner_id)).filter(Boolean);
       }
@@ -2123,6 +2126,12 @@ function AppContent() {
       Alert.alert('IMSIYA', tr('Geli magaca dukaanka.', 'Enter your shop name.'));
       return;
     }
+    const normalizedShopCountry = shopCountry.trim();
+    const normalizedShopCounty = shopCounty.trim();
+    if (normalizedShopCountry.toLocaleLowerCase() === 'kenya' && !normalizedShopCounty) {
+      Alert.alert('IMSIYA', tr('Fadlan dooro county-ga dukaankaagu ku yaallo.', 'Please select the county where your shop is located.'));
+      return;
+    }
 
     setShopLoading(true);
 
@@ -2156,8 +2165,8 @@ function AppContent() {
             shop_name: shopName.trim(),
             description: shopDescription.trim(),
             phone: shopPhone.trim(),
-            country: shopCountry.trim(),
-            county: shopCountry === 'Kenya' ? shopCounty.trim() || null : null,
+            country: normalizedShopCountry,
+            county: normalizedShopCountry.toLocaleLowerCase() === 'kenya' ? normalizedShopCounty : null,
           },
           {
             onConflict: 'owner_id',
@@ -2168,6 +2177,12 @@ function AppContent() {
         .single();
 
       if (error) throw error;
+      if (
+        normalizedShopCountry.toLocaleLowerCase() === 'kenya' &&
+        String(data?.county || '').trim().toLocaleLowerCase() !== normalizedShopCounty.toLocaleLowerCase()
+      ) {
+        throw new Error(tr('County-ga dukaanka lama kaydin. Fadlan mar kale isku day.', 'The shop county was not saved. Please try again.'));
+      }
       setMyShop(data as Shop);
 
       Alert.alert(
