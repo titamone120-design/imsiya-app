@@ -2375,7 +2375,7 @@ function AppContent() {
 
       Alert.alert(
         'IMSIYA',
-        tr('Codsiga dukaanka waa la kaydiyey. Si dukaanku u furmo, bixi $5 bishii, maamulka ayaana xaqiijinaya oggolaanshaha.', 'Shop application saved. Pay $5 per month to open the shop; an administrator will verify the payment.')
+        tr('Codsiga dukaanka waa la kaydiyey. Gudbi National ID ama Passport, bixi $5 bishii; maamulka ayaa xaqiijinaya aqoonsiga iyo lacagta.', 'Shop application saved. Submit your National ID or Passport and pay $5 per month; an administrator will verify your identity and payment.')
       );
     } catch (e: any) {
       Alert.alert('IMSIYA', e.message || tr('Dukaanka lama kaydin karin.', 'Could not save shop details.'));
